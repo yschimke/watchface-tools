@@ -39,11 +39,12 @@ fun main(args: Array<String>) {
       signing = signing,
       debugKeyDirectory = debugKeyDir,
       concurrency = concurrency,
+      authToken = env["PUSH_SERVER_TOKEN"],
     )
   server.start()
   println(
     "watchface-push-server listening on http://$host:${server.boundPort} " +
-      "(sdk=${sdk != null}, signing=${signing::class.simpleName})",
+      "(sdk=${sdk != null}, signing=${signing::class.simpleName}, auth=${server.requiresAuth})",
   )
   when (signing) {
     is PushServerSigning.Configured ->

@@ -19,6 +19,7 @@ import java.io.InputStream
 import java.net.InetSocketAddress
 import java.net.URLDecoder
 import java.nio.charset.StandardCharsets
+import java.security.MessageDigest
 import java.util.concurrent.Executors
 import java.util.zip.ZipInputStream
 
@@ -65,16 +66,30 @@ class PushServer(
   private val maxUncompressedBytes: Int = DEFAULT_MAX_UNCOMPRESSED_BYTES,
   private val maxZipEntries: Int = DEFAULT_MAX_ZIP_ENTRIES,
   concurrency: Int = DEFAULT_CONCURRENCY,
+  /**
+   * Shared bearer token required on every `/v1/` route when non-blank (`PUSH_SERVER_TOKEN`).
+   * `/v1/pack?signWithEnv=true` returns APKs signed with the marketplace key, so on a network
+   * shared with other containers the token is what keeps a compromised neighbour from minting
+   * signed packages. `/healthz` and `/readyz` stay open for container health checks.
+   */
+  authToken: String? = null,
 ) : Closeable {
+  private val authTokenBytes: ByteArray? =
+    authToken?.trim()?.takeIf { it.isNotEmpty() }?.toByteArray(StandardCharsets.UTF_8)
+
+  /** True when this server requires a bearer token on `/v1/` routes. */
+  val requiresAuth: Boolean
+    get() = authTokenBytes != null
+
   private val executor = Executors.newFixedThreadPool(concurrency.coerceAtLeast(1))
   private val server: HttpServer =
     HttpServer.create(InetSocketAddress(host, port), 0).apply {
       this.executor = this@PushServer.executor
       createContext("/healthz") { handleHealthz(it) }
       createContext("/readyz") { handleReadyz(it) }
-      createContext("/v1/estimate") { handleEstimate(it) }
-      createContext("/v1/validate") { handleValidate(it) }
-      createContext("/v1/pack") { handlePack(it) }
+      createContext("/v1/estimate") { authorized(it) { handleEstimate(it) } }
+      createContext("/v1/validate") { authorized(it) { handleValidate(it) } }
+      createContext("/v1/pack") { authorized(it) { handlePack(it) } }
     }
 
   val boundPort: Int
@@ -87,6 +102,25 @@ class PushServer(
   override fun close() {
     server.stop(2)
     executor.shutdownNow()
+  }
+
+  private inline fun authorized(exchange: HttpExchange, handler: () -> Unit) {
+    val expected = authTokenBytes
+    if (expected != null) {
+      val presented =
+        exchange.requestHeaders
+          .getFirst("Authorization")
+          ?.takeIf { it.startsWith(BEARER_PREFIX, ignoreCase = true) }
+          ?.substring(BEARER_PREFIX.length)
+          ?.trim()
+          ?.toByteArray(StandardCharsets.UTF_8)
+      if (presented == null || !MessageDigest.isEqual(presented, expected)) {
+        exchange.responseHeaders.add("WWW-Authenticate", "Bearer")
+        sendJsonError(exchange, 401, "unauthorized", "missing or invalid bearer token")
+        return
+      }
+    }
+    handler()
   }
 
   private fun handleHealthz(exchange: HttpExchange) {
@@ -380,6 +414,7 @@ class PushServer(
   }
 
   companion object {
+    private const val BEARER_PREFIX: String = "Bearer "
     const val DEFAULT_MAX_BODY_BYTES: Int = 32 * 1024 * 1024
     const val DEFAULT_MAX_UNCOMPRESSED_BYTES: Int = 64 * 1024 * 1024
     const val DEFAULT_MAX_ZIP_ENTRIES: Int = 1000
