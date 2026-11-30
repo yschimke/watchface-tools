@@ -81,6 +81,52 @@ class PushServerTest {
   }
 
   @Test
+  fun bearerTokenGuardsV1RoutesButNotHealthChecks() {
+    PushServer(
+        host = "127.0.0.1",
+        port = 0,
+        signing = PushServerSigning.Unconfigured("none"),
+        engine = FakePackagerEngine(sdkReady = true),
+        authToken = "s3cret",
+      )
+      .use { server ->
+        server.start()
+        assertTrue(server.requiresAuth)
+        val base = "http://127.0.0.1:${server.boundPort}"
+        val zip = zipOf(minimalBundle())
+        fun estimate(authorization: String?): HttpResponse<String> {
+          val builder =
+            HttpRequest.newBuilder(URI("$base/v1/estimate"))
+              .POST(HttpRequest.BodyPublishers.ofByteArray(zip))
+          authorization?.let { builder.header("Authorization", it) }
+          return client.send(builder.build(), HttpResponse.BodyHandlers.ofString())
+        }
+
+        assertEquals(401, estimate(null).statusCode())
+        assertEquals(401, estimate("Bearer wrong").statusCode())
+        assertEquals(401, estimate("Basic s3cret").statusCode())
+        assertEquals(200, estimate("Bearer s3cret").statusCode())
+
+        val ready =
+          client.send(
+            HttpRequest.newBuilder(URI("$base/readyz")).GET().build(),
+            HttpResponse.BodyHandlers.ofString(),
+          )
+        assertEquals(200, ready.statusCode())
+      }
+
+    // A blank token is the same as none: the guard is opt-in.
+    PushServer(
+        host = "127.0.0.1",
+        port = 0,
+        signing = PushServerSigning.Unconfigured("none"),
+        engine = FakePackagerEngine(sdkReady = true),
+        authToken = " ",
+      )
+      .use { assertEquals(false, it.requiresAuth) }
+  }
+
+  @Test
   fun estimateReturnsJsonReportWithoutSdk() {
     val engine = FakePackagerEngine(sdkReady = false)
     PushServer(
