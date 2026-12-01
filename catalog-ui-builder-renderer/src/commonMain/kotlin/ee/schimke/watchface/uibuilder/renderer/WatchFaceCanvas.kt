@@ -270,7 +270,7 @@ private fun WatchFaceNode(
                   drawCircle(Color(0x33FFFFFF), style = Stroke(1.dp.toPx()))
                 }
               }
-            else face.clip(clip)
+            else face.clip(clip),
           ) {
             for ((layerAmbient, alpha) in layers) {
               // Ambient holds the wrist still: the sway is the interactive layer's only.
@@ -290,7 +290,7 @@ private fun WatchFaceNode(
                 Box(
                   Modifier.matchParentSize()
                     .graphicsLayer { this.alpha = alpha }
-                    .background(background, if (editing) clip else RectangleShape)
+                    .background(background, if (editing) clip else RectangleShape),
                 ) {
                   node.slots["content"]
                     .orEmpty()
@@ -372,14 +372,14 @@ private fun WatchFaceNode(
                 startAngle = node.float("startAngle"),
                 endAngle = node.float("endAngle", 360f),
                 clockwise = node.string("direction") != "COUNTER_CLOCKWISE",
-              )
+              ),
             )
           }
       Box(
         modifier.drawBehind {
           val k = face.dpPerPx.dp.toPx()
           for (drawing in shapes) drawWffShape(drawing, k, forExport)
-        }
+        },
       )
     }
     WatchFaceXmlExporter.PART_IMAGE -> {
@@ -486,7 +486,7 @@ private fun WatchFaceNode(
                 )
             }
           }
-        }
+        },
       )
     }
     WatchFaceXmlExporter.COMPLICATION_SLOT -> {
@@ -651,10 +651,12 @@ private fun wffPlace(
           // As the layer would: scaled, then turned, both about the pivot. The opacity is applied
           // inside the turn, over the node's own box there, as the editor's turned layer applies
           // it; a layer outside the turn would cut off what the turn moves past the box.
-          withTransform({
-            rotate(degrees, pivot)
-            scale(scaleX, scaleY, pivot)
-          }) {
+          withTransform(
+            {
+              rotate(degrees, pivot)
+              scale(scaleX, scaleY, pivot)
+            },
+          ) {
             if (alpha < 1f)
               drawContext.canvas.saveLayer(
                 Rect(Offset.Zero, size),
@@ -663,7 +665,7 @@ private fun wffPlace(
             this@drawWithContent.drawContent()
             if (alpha < 1f) drawContext.canvas.restore()
           }
-        }
+        },
     )
   else
     box.graphicsLayer {
@@ -790,7 +792,7 @@ internal fun DrawScope.drawWffShape(
       width =
         drawing.strokeWidth.dp.toPx().let {
           if (drawing.strokeWidth > 0f) it.coerceAtLeast(1f) else it
-        }
+        },
     )
   val fill: Brush? =
     drawing.fillGradient?.brush(pxPerWffPx)
