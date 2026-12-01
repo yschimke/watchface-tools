@@ -29,7 +29,7 @@ rcPlayers = "3.12.1"
 # action installs the CLI at this plugin version (cli-version: auto), so bump it here only.
 composePreviewPlugin = "2.107.0"
 composePreviewAnnotations = "3.28.2"
-compose-multiplatform = "1.12.2"
+compose-multiplatform = "1.13.0"
 uiBuilderSource = "source"
 
 
