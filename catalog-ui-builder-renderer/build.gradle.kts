@@ -45,11 +45,12 @@ val uiBuilderCheckout =
 
 val runtimeAssets =
   tasks.register<Sync>("runtimeAssets") {
-    // Compose Multiplatform 1.13+ registers `unpackSkikoRuntimeForWasmJs` and wires `skiko.mjs` /
-    // `skiko.wasm` directly into `wasmJsDevelopmentExecutableCompileSync`.
+    // Compose Multiplatform 1.13+ replaced `processSkikoRuntimeForKWasm` with
+    // `unpackSkikoRuntimeForWasmJs`.
     dependsOn("wasmJsDevelopmentExecutableCompileSync")
     dependsOn("wasmJsProcessResources")
     from(layout.buildDirectory.dir("compileSync/wasmJs/main/developmentExecutable/kotlin"))
+    from(tasks.named("unpackSkikoRuntimeForWasmJs")) { include("skiko.mjs", "skiko.wasm") }
     from(layout.buildDirectory.dir("kotlin-multiplatform-resources/aggregated-resources/wasmJs"))
     from(layout.projectDirectory.dir("src/wasmJsMain/resources")) { include("index.html") }
     from(uiBuilderCheckout.map { it.resolve("assets/js-joda") }) { include("js-joda.esm.js") }
