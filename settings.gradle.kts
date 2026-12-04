@@ -1,7 +1,13 @@
 pluginManagement {
   includeBuild("build-logic")
   repositories {
-    google()
+    google {
+      mavenContent {
+        includeGroupAndSubgroups("androidx")
+        includeGroupAndSubgroups("com.android")
+        includeGroupAndSubgroups("com.google")
+      }
+    }
     gradlePluginPortal()
     mavenCentral()
   }
@@ -9,10 +15,19 @@ pluginManagement {
 
 dependencyResolutionManagement {
   repositories {
-    google()
+    google {
+      mavenContent {
+        includeGroupAndSubgroups("androidx")
+        includeGroupAndSubgroups("com.android")
+        includeGroupAndSubgroups("com.google")
+      }
+    }
     mavenCentral()
     // validator-push depends on com.github.xgouchet:AXML, which is only published on JitPack.
-    maven("https://jitpack.io") { content { includeGroup("com.github.xgouchet") } }
+    exclusiveContent {
+      forRepository { maven("https://jitpack.io") }
+      filter { includeGroup("com.github.xgouchet") }
+    }
   }
 }
 
