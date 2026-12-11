@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.13.1](https://github.com/yschimke/watchface-tools/compare/v0.13.0...v0.13.1) (2026-12-11)
+
+
+### Bug Fixes
+
+* **catalog-renderer:** drop processSkikoRuntimeForKWasm for Compose Multiplatform 1.13 ([#113](https://github.com/yschimke/watchface-tools/issues/113)) ([b9d6a4f](https://github.com/yschimke/watchface-tools/commit/b9d6a4f73e9633d4a8b0e504ce57ffb42f3781fc))
+* **deps:** update dependency com.android.tools.build:apksig to v9.5.3 ([#114](https://github.com/yschimke/watchface-tools/issues/114)) ([584c3d2](https://github.com/yschimke/watchface-tools/commit/584c3d235de8b3ddd8210925ca56dc7df9ac2c0c))
+* **deps:** update dependency ee.schimke.composeai:preview-annotations to v3.30.0 ([#116](https://github.com/yschimke/watchface-tools/issues/116)) ([ea4faec](https://github.com/yschimke/watchface-tools/commit/ea4faec2396fa48377949847a65b07af5d710afc))
+* **deps:** update dependency ee.schimke.composeai:preview-annotations to v3.30.2 ([#124](https://github.com/yschimke/watchface-tools/issues/124)) ([56218e4](https://github.com/yschimke/watchface-tools/commit/56218e4b34f39f5bbb32b4eae7df1e6e19fea111))
+* **deps:** update dependency ee.schimke.composeai:preview-annotations to v3.30.4 ([#129](https://github.com/yschimke/watchface-tools/issues/129)) ([ec0fded](https://github.com/yschimke/watchface-tools/commit/ec0fded59e6a374bc43360daa17885b7e4c80d0e))
+* **deps:** update kotlin to v2.5.0 ([#121](https://github.com/yschimke/watchface-tools/issues/121)) ([6a9a970](https://github.com/yschimke/watchface-tools/commit/6a9a9706694562c4bc4e3b0357ab67169c5d254c))
+
 ## [0.13.0](https://github.com/yschimke/watchface-tools/compare/v0.12.1...v0.13.0) (2026-12-01)
 
 
