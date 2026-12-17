@@ -445,6 +445,10 @@ private fun PartDraw(node: WatchFaceNode, p: Props, context: TreeContext, box: P
       cornerRadiusY = p.float("cornerRadiusY") ?: p.float("cornerRadiusX") ?: 0f,
       startAngle = p.float("startAngle") ?: 0f,
       endAngle = p.float("endAngle") ?: 360f,
+      startX = p.float("startX") ?: 0f,
+      startY = p.float("startY") ?: 0f,
+      endX = p.float("endX") ?: w,
+      endY = p.float("endY") ?: h,
       clockwise = p["direction"] != "COUNTER_CLOCKWISE",
     )
     return
