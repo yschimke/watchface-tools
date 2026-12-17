@@ -571,6 +571,12 @@ private fun PartDraw(node: WatchFaceNode, p: Props, context: TreeContext, box: P
       // An unset shape is an ellipse, as for the shorthand form.
       val shape = SHAPE_TYPES[s["shape"] ?: "ellipse"] ?: continue
       val paints = shapeNode.slots["content"].orEmpty()
+      // A shape's own transforms (an arc's `endAngle` following the time, say) are not played.
+      for (other in shapeNode.slots.values.flatten()) {
+        if (other.component != "wff/fill" && other.component != "wff/stroke") {
+          context.note(other, "a ${other.component} inside a shape is not played; drawn static")
+        }
+      }
       for (paint in paints) {
         if (paint.slots.values.any { it.isNotEmpty() }) {
           context.note(paint, "a gradient in this paint is not played; drawn with its flat colour")
