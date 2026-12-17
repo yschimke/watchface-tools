@@ -7,15 +7,22 @@ The `rc-watchface` catalog, a **superset** of [`../ui-builder-catalog`](../ui-bu
   `rc-watchface` design and plays as Remote Compose through `:watchface-remote`'s
   `RemoteWatchFaceTree` without writing WFF XML;
 - the `rc/…` builtins are components only Remote Compose can draw (progress rings, a seconds trail,
-  tick rings, curved text, a world clock). A design that uses one is a Remote Compose face: the
-  WFF exporter refuses it by name.
+  tick rings, curved text, a world clock, and the thirty surveyed feature components in
+  [`../docs/design/watch-face-features.md`](../docs/design/watch-face-features.md)). A design that
+  uses one is a Remote Compose face: the WFF exporter refuses it by name.
+
+The feature builtins come from `features.json`, which `:watchface-remote`'s `FeatureManifestTest`
+writes from the `WatchFaceFeatures` registry (`./gradlew :watchface-remote:jvmTest
+-Pwatchface.features.update`); regenerate this catalog after changing it.
 
 Everything here is **generated** by `generate.py` from the WFF catalog; edit that script, never the
 JSON. CI runs `generate.py --check` and `../ui-builder-catalog/validate.py ui-builder-catalog-remote`,
 which also checks the `supersetOf` promise in `catalog.json`.
 
 Templates: `remote-watch-face` (the analog dial with a tick ring, day and step rings, curved text, a
-world clock and a seconds trail) and the two WFF templates, repinned to this catalog.
+world clock and a seconds trail), three archetypes made only of feature components
+(`dive-watch-face`, `dress-watch-face`, `lcd-watch-face`), and the two WFF templates, repinned to
+this catalog.
 
 ![The remote-watch-face template, played by the CMP player](../watchface-remote/renders/remote-watch-face-template.png)
 

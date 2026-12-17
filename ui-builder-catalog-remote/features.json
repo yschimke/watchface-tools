@@ -1,0 +1,1804 @@
+{
+    "$comment": "GENERATED from WatchFaceFeatures by FeatureManifestTest; do not edit. Rewrite with ./gradlew :watchface-remote:jvmTest -Pwatchface.features.update",
+    "groups": [
+        "Dial finishes",
+        "Markers",
+        "Hands",
+        "Complications",
+        "Movements",
+        "Digital displays",
+        "Data dials"
+    ],
+    "features": [
+        {
+            "id": "rc/sunburst-dial",
+            "displayName": "Sunburst dial",
+            "group": "Dial finishes",
+            "composable": "ee.schimke.watchface.remote.RemoteSunburstDial",
+            "description": "Brushed rays whose sheen turns with the light.",
+            "seenOn": [
+                "dress",
+                "dive",
+                "haute horlogerie"
+            ],
+            "properties": [
+                {
+                    "name": "centerX",
+                    "jsonType": "number",
+                    "default": "225",
+                    "notes": "Centre x, face px."
+                },
+                {
+                    "name": "centerY",
+                    "jsonType": "number",
+                    "default": "225",
+                    "notes": "Centre y, face px."
+                },
+                {
+                    "name": "radius",
+                    "jsonType": "number",
+                    "default": "225",
+                    "notes": "Dial radius."
+                },
+                {
+                    "name": "color",
+                    "jsonType": "string",
+                    "default": "#FF1F3A5F",
+                    "notes": "`#aarrggbb` or `[CONFIGURATION.<id>.<n>]`."
+                },
+                {
+                    "name": "highlight",
+                    "jsonType": "string",
+                    "default": "#FF5D86B8",
+                    "notes": "The sheen's colour."
+                },
+                {
+                    "name": "rays",
+                    "jsonType": "integer",
+                    "default": "90",
+                    "notes": "Brushing rays."
+                }
+            ]
+        },
+        {
+            "id": "rc/guilloche-dial",
+            "displayName": "Guilloché dial",
+            "group": "Dial finishes",
+            "composable": "ee.schimke.watchface.remote.RemoteGuillocheDial",
+            "description": "Engine-turned engraving: concentric, wave or clous de Paris.",
+            "seenOn": [
+                "dress",
+                "haute horlogerie"
+            ],
+            "properties": [
+                {
+                    "name": "pattern",
+                    "jsonType": "string",
+                    "default": "wave",
+                    "notes": "The engraving.",
+                    "allowedValues": [
+                        "concentric",
+                        "wave",
+                        "hobnail"
+                    ]
+                },
+                {
+                    "name": "centerX",
+                    "jsonType": "number",
+                    "default": "225",
+                    "notes": "Centre x, face px."
+                },
+                {
+                    "name": "centerY",
+                    "jsonType": "number",
+                    "default": "225",
+                    "notes": "Centre y, face px."
+                },
+                {
+                    "name": "radius",
+                    "jsonType": "number",
+                    "default": "225",
+                    "notes": "Dial radius."
+                },
+                {
+                    "name": "color",
+                    "jsonType": "string",
+                    "default": "#FFE9E4D8",
+                    "notes": "`#aarrggbb` or `[CONFIGURATION.<id>.<n>]`."
+                },
+                {
+                    "name": "lineColor",
+                    "jsonType": "string",
+                    "default": "#40000000",
+                    "notes": "The engraved lines."
+                },
+                {
+                    "name": "density",
+                    "jsonType": "integer",
+                    "default": "30",
+                    "notes": "Lines from centre to rim."
+                }
+            ]
+        },
+        {
+            "id": "rc/dial-vignette",
+            "displayName": "Fumé dial",
+            "group": "Dial finishes",
+            "composable": "ee.schimke.watchface.remote.RemoteDialVignette",
+            "description": "A smoked dial, light in the middle and dark at the rim.",
+            "seenOn": [
+                "dress",
+                "haute horlogerie",
+                "dive"
+            ],
+            "properties": [
+                {
+                    "name": "centerX",
+                    "jsonType": "number",
+                    "default": "225",
+                    "notes": "Centre x, face px."
+                },
+                {
+                    "name": "centerY",
+                    "jsonType": "number",
+                    "default": "225",
+                    "notes": "Centre y, face px."
+                },
+                {
+                    "name": "radius",
+                    "jsonType": "number",
+                    "default": "225",
+                    "notes": "Dial radius."
+                },
+                {
+                    "name": "centerColor",
+                    "jsonType": "string",
+                    "default": "#FF2F5240",
+                    "notes": "`#aarrggbb` or `[CONFIGURATION.<id>.<n>]`."
+                },
+                {
+                    "name": "edgeColor",
+                    "jsonType": "string",
+                    "default": "#FF08120D",
+                    "notes": "`#aarrggbb` or `[CONFIGURATION.<id>.<n>]`."
+                }
+            ]
+        },
+        {
+            "id": "rc/sector-dial",
+            "displayName": "Sector dial",
+            "group": "Dial finishes",
+            "composable": "ee.schimke.watchface.remote.RemoteSectorDial",
+            "description": "Two-tone zones for minutes, hours and centre, with a crosshair.",
+            "seenOn": [
+                "field",
+                "dress"
+            ],
+            "properties": [
+                {
+                    "name": "centerX",
+                    "jsonType": "number",
+                    "default": "225",
+                    "notes": "Centre x, face px."
+                },
+                {
+                    "name": "centerY",
+                    "jsonType": "number",
+                    "default": "225",
+                    "notes": "Centre y, face px."
+                },
+                {
+                    "name": "radius",
+                    "jsonType": "number",
+                    "default": "218",
+                    "notes": "Dial radius."
+                },
+                {
+                    "name": "color",
+                    "jsonType": "string",
+                    "default": "#FFE6E1D3",
+                    "notes": "`#aarrggbb` or `[CONFIGURATION.<id>.<n>]`."
+                },
+                {
+                    "name": "accent",
+                    "jsonType": "string",
+                    "default": "#FFCBC3AE",
+                    "notes": "The hour ring."
+                },
+                {
+                    "name": "lineColor",
+                    "jsonType": "string",
+                    "default": "#FF6D6656",
+                    "notes": "Dividing lines."
+                }
+            ]
+        },
+        {
+            "id": "rc/crystal-glare",
+            "displayName": "Crystal glare",
+            "group": "Dial finishes",
+            "composable": "ee.schimke.watchface.remote.RemoteCrystalGlare",
+            "description": "A domed crystal's reflection; hidden in ambient.",
+            "seenOn": [
+                "haute horlogerie",
+                "dress",
+                "dive"
+            ],
+            "properties": [
+                {
+                    "name": "centerX",
+                    "jsonType": "number",
+                    "default": "225",
+                    "notes": "Centre x, face px."
+                },
+                {
+                    "name": "centerY",
+                    "jsonType": "number",
+                    "default": "225",
+                    "notes": "Centre y, face px."
+                },
+                {
+                    "name": "radius",
+                    "jsonType": "number",
+                    "default": "225",
+                    "notes": "Crystal radius."
+                },
+                {
+                    "name": "intensity",
+                    "jsonType": "number",
+                    "default": "0.35",
+                    "notes": "0–1."
+                }
+            ]
+        },
+        {
+            "id": "rc/hour-indices",
+            "displayName": "Hour indices",
+            "group": "Markers",
+            "composable": "ee.schimke.watchface.remote.RemoteHourIndices",
+            "description": "Twelve indices: painted, applied with a bevel, dots, triangles or diamonds.",
+            "seenOn": [
+                "dress",
+                "dive",
+                "pilot",
+                "minimal"
+            ],
+            "properties": [
+                {
+                    "name": "style",
+                    "jsonType": "string",
+                    "default": "applied",
+                    "notes": "The index shape.",
+                    "allowedValues": [
+                        "baton",
+                        "applied",
+                        "dot",
+                        "triangle",
+                        "diamond"
+                    ]
+                },
+                {
+                    "name": "centerX",
+                    "jsonType": "number",
+                    "default": "225",
+                    "notes": "Centre x, face px."
+                },
+                {
+                    "name": "centerY",
+                    "jsonType": "number",
+                    "default": "225",
+                    "notes": "Centre y, face px."
+                },
+                {
+                    "name": "radius",
+                    "jsonType": "number",
+                    "default": "196",
+                    "notes": "Where the indices start, from the centre."
+                },
+                {
+                    "name": "length",
+                    "jsonType": "number",
+                    "default": "38",
+                    "notes": "Index length."
+                },
+                {
+                    "name": "indexWidth",
+                    "jsonType": "number",
+                    "default": "11",
+                    "notes": "Index width."
+                },
+                {
+                    "name": "color",
+                    "jsonType": "string",
+                    "default": "#FFD9D9D9",
+                    "notes": "`#aarrggbb` or `[CONFIGURATION.<id>.<n>]`."
+                },
+                {
+                    "name": "doubleAtTwelve",
+                    "jsonType": "boolean",
+                    "default": "true",
+                    "notes": "Double the twelve o'clock index."
+                },
+                {
+                    "name": "skip",
+                    "jsonType": "string",
+                    "default": "",
+                    "notes": "Hours left out, `3` or `3,6`."
+                }
+            ]
+        },
+        {
+            "id": "rc/numeral-ring",
+            "displayName": "Numerals",
+            "group": "Markers",
+            "composable": "ee.schimke.watchface.remote.RemoteNumeralRing",
+            "description": "Arabic or Roman hour numerals, upright or along the rim.",
+            "seenOn": [
+                "dress",
+                "pilot",
+                "field"
+            ],
+            "properties": [
+                {
+                    "name": "numerals",
+                    "jsonType": "string",
+                    "default": "arabic",
+                    "notes": "Arabic or Roman.",
+                    "allowedValues": [
+                        "arabic",
+                        "roman"
+                    ]
+                },
+                {
+                    "name": "set",
+                    "jsonType": "string",
+                    "default": "all",
+                    "notes": "Every hour or only 12, 3, 6 and 9.",
+                    "allowedValues": [
+                        "all",
+                        "cardinal"
+                    ]
+                },
+                {
+                    "name": "centerX",
+                    "jsonType": "number",
+                    "default": "225",
+                    "notes": "Centre x, face px."
+                },
+                {
+                    "name": "centerY",
+                    "jsonType": "number",
+                    "default": "225",
+                    "notes": "Centre y, face px."
+                },
+                {
+                    "name": "radius",
+                    "jsonType": "number",
+                    "default": "165",
+                    "notes": "Radius of the numerals' centres."
+                },
+                {
+                    "name": "fontSize",
+                    "jsonType": "number",
+                    "default": "34",
+                    "notes": "Font size."
+                },
+                {
+                    "name": "color",
+                    "jsonType": "string",
+                    "default": "#FFF2F2F2",
+                    "notes": "`#aarrggbb` or `[CONFIGURATION.<id>.<n>]`."
+                },
+                {
+                    "name": "radial",
+                    "jsonType": "boolean",
+                    "default": "false",
+                    "notes": "Turn each numeral to the rim."
+                },
+                {
+                    "name": "fourAsIIII",
+                    "jsonType": "boolean",
+                    "default": "true",
+                    "notes": "Write Roman four as IIII."
+                },
+                {
+                    "name": "skip",
+                    "jsonType": "string",
+                    "default": "",
+                    "notes": "Hours left out, `3` or `3,6`."
+                }
+            ]
+        },
+        {
+            "id": "rc/railroad-track",
+            "displayName": "Railroad track",
+            "group": "Markers",
+            "composable": "ee.schimke.watchface.remote.RemoteRailroadTrack",
+            "description": "Two rails with sixty minute sleepers.",
+            "seenOn": [
+                "pilot",
+                "field",
+                "dress"
+            ],
+            "properties": [
+                {
+                    "name": "centerX",
+                    "jsonType": "number",
+                    "default": "225",
+                    "notes": "Centre x, face px."
+                },
+                {
+                    "name": "centerY",
+                    "jsonType": "number",
+                    "default": "225",
+                    "notes": "Centre y, face px."
+                },
+                {
+                    "name": "radius",
+                    "jsonType": "number",
+                    "default": "214",
+                    "notes": "Outer rail radius."
+                },
+                {
+                    "name": "trackWidth",
+                    "jsonType": "number",
+                    "default": "12",
+                    "notes": "Distance between the rails."
+                },
+                {
+                    "name": "color",
+                    "jsonType": "string",
+                    "default": "#FFE0E0E0",
+                    "notes": "`#aarrggbb` or `[CONFIGURATION.<id>.<n>]`."
+                }
+            ]
+        },
+        {
+            "id": "rc/lume-plots",
+            "displayName": "Lume plots",
+            "group": "Markers",
+            "composable": "ee.schimke.watchface.remote.RemoteLumePlots",
+            "description": "Luminous hour plots that glow in ambient.",
+            "seenOn": [
+                "dive",
+                "pilot",
+                "field"
+            ],
+            "properties": [
+                {
+                    "name": "centerX",
+                    "jsonType": "number",
+                    "default": "225",
+                    "notes": "Centre x, face px."
+                },
+                {
+                    "name": "centerY",
+                    "jsonType": "number",
+                    "default": "225",
+                    "notes": "Centre y, face px."
+                },
+                {
+                    "name": "radius",
+                    "jsonType": "number",
+                    "default": "200",
+                    "notes": "Radius of the plots."
+                },
+                {
+                    "name": "size",
+                    "jsonType": "number",
+                    "default": "9",
+                    "notes": "Plot radius."
+                },
+                {
+                    "name": "dayColor",
+                    "jsonType": "string",
+                    "default": "#FFEDE6D0",
+                    "notes": "Interactive colour."
+                },
+                {
+                    "name": "glowColor",
+                    "jsonType": "string",
+                    "default": "#FF8CFFC1",
+                    "notes": "Ambient glow."
+                }
+            ]
+        },
+        {
+            "id": "rc/styled-hands",
+            "displayName": "Styled hands",
+            "group": "Hands",
+            "composable": "ee.schimke.watchface.remote.RemoteStyledHands",
+            "description": "Hour and minute hands: dauphine, sword, baton, leaf, arrow or skeleton, with a shadow.",
+            "seenOn": [
+                "dress",
+                "dive",
+                "pilot",
+                "field",
+                "haute horlogerie"
+            ],
+            "properties": [
+                {
+                    "name": "style",
+                    "jsonType": "string",
+                    "default": "dauphine",
+                    "notes": "The hand shape.",
+                    "allowedValues": [
+                        "dauphine",
+                        "sword",
+                        "baton",
+                        "leaf",
+                        "arrow",
+                        "skeleton"
+                    ]
+                },
+                {
+                    "name": "centerX",
+                    "jsonType": "number",
+                    "default": "225",
+                    "notes": "Centre x, face px."
+                },
+                {
+                    "name": "centerY",
+                    "jsonType": "number",
+                    "default": "225",
+                    "notes": "Centre y, face px."
+                },
+                {
+                    "name": "hourLength",
+                    "jsonType": "number",
+                    "default": "118",
+                    "notes": "Hour hand length."
+                },
+                {
+                    "name": "minuteLength",
+                    "jsonType": "number",
+                    "default": "178",
+                    "notes": "Minute hand length."
+                },
+                {
+                    "name": "handWidth",
+                    "jsonType": "number",
+                    "default": "16",
+                    "notes": "Hand width."
+                },
+                {
+                    "name": "color",
+                    "jsonType": "string",
+                    "default": "#FFE6E6E6",
+                    "notes": "`#aarrggbb` or `[CONFIGURATION.<id>.<n>]`."
+                },
+                {
+                    "name": "lumeColor",
+                    "jsonType": "string",
+                    "default": "#FFDCEFD4",
+                    "notes": "Lume inlay (arrow and skeleton)."
+                },
+                {
+                    "name": "shadow",
+                    "jsonType": "boolean",
+                    "default": "true",
+                    "notes": "Cast a shadow on the dial."
+                }
+            ]
+        },
+        {
+            "id": "rc/styled-seconds-hand",
+            "displayName": "Seconds hand",
+            "group": "Hands",
+            "composable": "ee.schimke.watchface.remote.RemoteStyledSecondsHand",
+            "description": "Needle, lollipop, counterweight or arrow; sweeping or ticking; hidden in ambient.",
+            "seenOn": [
+                "dress",
+                "dive",
+                "minimal",
+                "chronograph"
+            ],
+            "properties": [
+                {
+                    "name": "style",
+                    "jsonType": "string",
+                    "default": "needle",
+                    "notes": "The hand shape.",
+                    "allowedValues": [
+                        "needle",
+                        "lollipop",
+                        "counterweight",
+                        "arrow"
+                    ]
+                },
+                {
+                    "name": "centerX",
+                    "jsonType": "number",
+                    "default": "225",
+                    "notes": "Centre x, face px."
+                },
+                {
+                    "name": "centerY",
+                    "jsonType": "number",
+                    "default": "225",
+                    "notes": "Centre y, face px."
+                },
+                {
+                    "name": "length",
+                    "jsonType": "number",
+                    "default": "196",
+                    "notes": "Length from the pivot."
+                },
+                {
+                    "name": "tail",
+                    "jsonType": "number",
+                    "default": "48",
+                    "notes": "Tail behind the pivot."
+                },
+                {
+                    "name": "handWidth",
+                    "jsonType": "number",
+                    "default": "3",
+                    "notes": "Hand width."
+                },
+                {
+                    "name": "color",
+                    "jsonType": "string",
+                    "default": "#FFE53935",
+                    "notes": "`#aarrggbb` or `[CONFIGURATION.<id>.<n>]`."
+                },
+                {
+                    "name": "sweep",
+                    "jsonType": "boolean",
+                    "default": "true",
+                    "notes": "Sweep at frame rate instead of ticking."
+                }
+            ]
+        },
+        {
+            "id": "rc/hand-cap",
+            "displayName": "Hand cap",
+            "group": "Hands",
+            "composable": "ee.schimke.watchface.remote.RemoteHandCap",
+            "description": "The polished boss over the pivot, with a jewel.",
+            "seenOn": [
+                "dress",
+                "haute horlogerie",
+                "chronograph"
+            ],
+            "properties": [
+                {
+                    "name": "centerX",
+                    "jsonType": "number",
+                    "default": "225",
+                    "notes": "Centre x, face px."
+                },
+                {
+                    "name": "centerY",
+                    "jsonType": "number",
+                    "default": "225",
+                    "notes": "Centre y, face px."
+                },
+                {
+                    "name": "radius",
+                    "jsonType": "number",
+                    "default": "10",
+                    "notes": "Cap radius."
+                },
+                {
+                    "name": "color",
+                    "jsonType": "string",
+                    "default": "#FFCFCFCF",
+                    "notes": "`#aarrggbb` or `[CONFIGURATION.<id>.<n>]`."
+                },
+                {
+                    "name": "jewel",
+                    "jsonType": "string",
+                    "default": "#FF9E1B1B",
+                    "notes": "The jewel; `none` for none."
+                }
+            ]
+        },
+        {
+            "id": "rc/date-window",
+            "displayName": "Date window",
+            "group": "Complications",
+            "composable": "ee.schimke.watchface.remote.RemoteDateWindow",
+            "description": "The date in a framed aperture, with the weekday and a cyclops lens if asked.",
+            "seenOn": [
+                "dress",
+                "dive",
+                "field",
+                "pilot"
+            ],
+            "properties": [
+                {
+                    "name": "x",
+                    "jsonType": "number",
+                    "default": "330",
+                    "notes": "Left edge."
+                },
+                {
+                    "name": "y",
+                    "jsonType": "number",
+                    "default": "205",
+                    "notes": "Top edge."
+                },
+                {
+                    "name": "width",
+                    "jsonType": "number",
+                    "default": "52",
+                    "notes": "Width of the date (doubled with the day)."
+                },
+                {
+                    "name": "height",
+                    "jsonType": "number",
+                    "default": "40",
+                    "notes": "Height."
+                },
+                {
+                    "name": "showDay",
+                    "jsonType": "boolean",
+                    "default": "false",
+                    "notes": "Show the weekday too."
+                },
+                {
+                    "name": "magnified",
+                    "jsonType": "boolean",
+                    "default": "false",
+                    "notes": "Under a cyclops lens."
+                },
+                {
+                    "name": "fontSize",
+                    "jsonType": "number",
+                    "default": "26",
+                    "notes": "Font size."
+                },
+                {
+                    "name": "textColor",
+                    "jsonType": "string",
+                    "default": "#FF111111",
+                    "notes": "`#aarrggbb` or `[CONFIGURATION.<id>.<n>]`."
+                },
+                {
+                    "name": "windowColor",
+                    "jsonType": "string",
+                    "default": "#FFF4F1E8",
+                    "notes": "`#aarrggbb` or `[CONFIGURATION.<id>.<n>]`."
+                },
+                {
+                    "name": "frameColor",
+                    "jsonType": "string",
+                    "default": "#FFB8B8B8",
+                    "notes": "`#aarrggbb` or `[CONFIGURATION.<id>.<n>]`."
+                }
+            ]
+        },
+        {
+            "id": "rc/pointer-date",
+            "displayName": "Pointer date",
+            "group": "Complications",
+            "composable": "ee.schimke.watchface.remote.RemotePointerDate",
+            "description": "Days 1–31 round the dial and a crescent-tipped hand.",
+            "seenOn": [
+                "field",
+                "haute horlogerie"
+            ],
+            "properties": [
+                {
+                    "name": "centerX",
+                    "jsonType": "number",
+                    "default": "225",
+                    "notes": "Centre x, face px."
+                },
+                {
+                    "name": "centerY",
+                    "jsonType": "number",
+                    "default": "225",
+                    "notes": "Centre y, face px."
+                },
+                {
+                    "name": "radius",
+                    "jsonType": "number",
+                    "default": "190",
+                    "notes": "Radius of the day numerals."
+                },
+                {
+                    "name": "fontSize",
+                    "jsonType": "number",
+                    "default": "12",
+                    "notes": "Font size."
+                },
+                {
+                    "name": "color",
+                    "jsonType": "string",
+                    "default": "#FFBDBDBD",
+                    "notes": "`#aarrggbb` or `[CONFIGURATION.<id>.<n>]`."
+                },
+                {
+                    "name": "handColor",
+                    "jsonType": "string",
+                    "default": "#FFD32F2F",
+                    "notes": "`#aarrggbb` or `[CONFIGURATION.<id>.<n>]`."
+                }
+            ]
+        },
+        {
+            "id": "rc/moon-phase",
+            "displayName": "Moon phase",
+            "group": "Complications",
+            "composable": "ee.schimke.watchface.remote.RemoteMoonPhase",
+            "description": "The moon's phase, computed from the date, in a starry aperture.",
+            "seenOn": [
+                "haute horlogerie",
+                "dress"
+            ],
+            "properties": [
+                {
+                    "name": "centerX",
+                    "jsonType": "number",
+                    "default": "225",
+                    "notes": "Centre x, face px."
+                },
+                {
+                    "name": "centerY",
+                    "jsonType": "number",
+                    "default": "310",
+                    "notes": "Centre y, face px."
+                },
+                {
+                    "name": "radius",
+                    "jsonType": "number",
+                    "default": "30",
+                    "notes": "Moon radius."
+                },
+                {
+                    "name": "skyColor",
+                    "jsonType": "string",
+                    "default": "#FF0C1A3A",
+                    "notes": "`#aarrggbb` or `[CONFIGURATION.<id>.<n>]`."
+                },
+                {
+                    "name": "moonColor",
+                    "jsonType": "string",
+                    "default": "#FFF2E3AE",
+                    "notes": "`#aarrggbb` or `[CONFIGURATION.<id>.<n>]`."
+                },
+                {
+                    "name": "shadowColor",
+                    "jsonType": "string",
+                    "default": "#FF1D2B4C",
+                    "notes": "The unlit moon."
+                },
+                {
+                    "name": "frameColor",
+                    "jsonType": "string",
+                    "default": "#FFB8B8B8",
+                    "notes": "`#aarrggbb` or `[CONFIGURATION.<id>.<n>]`."
+                }
+            ]
+        },
+        {
+            "id": "rc/power-reserve",
+            "displayName": "Power reserve",
+            "group": "Complications",
+            "composable": "ee.schimke.watchface.remote.RemotePowerReserve",
+            "description": "A fan gauge with a hand at the battery level (or any fraction).",
+            "seenOn": [
+                "haute horlogerie",
+                "pilot"
+            ],
+            "properties": [
+                {
+                    "name": "centerX",
+                    "jsonType": "number",
+                    "default": "150",
+                    "notes": "Centre x, face px."
+                },
+                {
+                    "name": "centerY",
+                    "jsonType": "number",
+                    "default": "225",
+                    "notes": "Centre y, face px."
+                },
+                {
+                    "name": "radius",
+                    "jsonType": "number",
+                    "default": "46",
+                    "notes": "Gauge radius."
+                },
+                {
+                    "name": "level",
+                    "jsonType": "string",
+                    "default": "battery",
+                    "notes": "What the hand shows, 0–1: `battery`, `steps`, a constant, or a value the host sets."
+                },
+                {
+                    "name": "startAngle",
+                    "jsonType": "number",
+                    "default": "-60",
+                    "notes": "Where the fan starts, degrees from twelve."
+                },
+                {
+                    "name": "sweepAngle",
+                    "jsonType": "number",
+                    "default": "120",
+                    "notes": "The fan's sweep."
+                },
+                {
+                    "name": "color",
+                    "jsonType": "string",
+                    "default": "#FFD0D0D0",
+                    "notes": "`#aarrggbb` or `[CONFIGURATION.<id>.<n>]`."
+                },
+                {
+                    "name": "lowColor",
+                    "jsonType": "string",
+                    "default": "#FFE53935",
+                    "notes": "The low end."
+                },
+                {
+                    "name": "handColor",
+                    "jsonType": "string",
+                    "default": "#FFFFFFFF",
+                    "notes": "`#aarrggbb` or `[CONFIGURATION.<id>.<n>]`."
+                },
+                {
+                    "name": "label",
+                    "jsonType": "string",
+                    "default": "RESERVE",
+                    "notes": "Caption."
+                }
+            ]
+        },
+        {
+            "id": "rc/retrograde-day",
+            "displayName": "Retrograde day",
+            "group": "Complications",
+            "composable": "ee.schimke.watchface.remote.RemoteRetrogradeDay",
+            "description": "The weekday on a fan whose hand flies back each week.",
+            "seenOn": [
+                "haute horlogerie"
+            ],
+            "properties": [
+                {
+                    "name": "centerX",
+                    "jsonType": "number",
+                    "default": "225",
+                    "notes": "Centre x, face px."
+                },
+                {
+                    "name": "centerY",
+                    "jsonType": "number",
+                    "default": "150",
+                    "notes": "Centre y, face px."
+                },
+                {
+                    "name": "radius",
+                    "jsonType": "number",
+                    "default": "62",
+                    "notes": "Fan radius."
+                },
+                {
+                    "name": "startAngle",
+                    "jsonType": "number",
+                    "default": "-60",
+                    "notes": "Sunday's angle."
+                },
+                {
+                    "name": "sweepAngle",
+                    "jsonType": "number",
+                    "default": "120",
+                    "notes": "Sunday to Saturday."
+                },
+                {
+                    "name": "color",
+                    "jsonType": "string",
+                    "default": "#FFD0D0D0",
+                    "notes": "`#aarrggbb` or `[CONFIGURATION.<id>.<n>]`."
+                },
+                {
+                    "name": "handColor",
+                    "jsonType": "string",
+                    "default": "#FF4FC3F7",
+                    "notes": "`#aarrggbb` or `[CONFIGURATION.<id>.<n>]`."
+                }
+            ]
+        },
+        {
+            "id": "rc/subdial",
+            "displayName": "Sub-dial",
+            "group": "Complications",
+            "composable": "ee.schimke.watchface.remote.RemoteSubdial",
+            "description": "A recessed register: small seconds, minutes, hours or 24 hours.",
+            "seenOn": [
+                "chronograph",
+                "dress",
+                "haute horlogerie"
+            ],
+            "properties": [
+                {
+                    "name": "kind",
+                    "jsonType": "string",
+                    "default": "small-seconds",
+                    "notes": "What it counts.",
+                    "allowedValues": [
+                        "small-seconds",
+                        "minutes",
+                        "hours",
+                        "hours-24"
+                    ]
+                },
+                {
+                    "name": "centerX",
+                    "jsonType": "number",
+                    "default": "225",
+                    "notes": "Centre x, face px."
+                },
+                {
+                    "name": "centerY",
+                    "jsonType": "number",
+                    "default": "310",
+                    "notes": "Centre y, face px."
+                },
+                {
+                    "name": "radius",
+                    "jsonType": "number",
+                    "default": "52",
+                    "notes": "Radius."
+                },
+                {
+                    "name": "color",
+                    "jsonType": "string",
+                    "default": "#FF1B1B1B",
+                    "notes": "`#aarrggbb` or `[CONFIGURATION.<id>.<n>]`."
+                },
+                {
+                    "name": "scaleColor",
+                    "jsonType": "string",
+                    "default": "#FFD6D6D6",
+                    "notes": "`#aarrggbb` or `[CONFIGURATION.<id>.<n>]`."
+                },
+                {
+                    "name": "handColor",
+                    "jsonType": "string",
+                    "default": "#FFFFFFFF",
+                    "notes": "`#aarrggbb` or `[CONFIGURATION.<id>.<n>]`."
+                },
+                {
+                    "name": "snailed",
+                    "jsonType": "boolean",
+                    "default": "true",
+                    "notes": "Engrave concentric rings."
+                }
+            ]
+        },
+        {
+            "id": "rc/tachymeter",
+            "displayName": "Tachymeter",
+            "group": "Complications",
+            "composable": "ee.schimke.watchface.remote.RemoteTachymeterScale",
+            "description": "Speed over a measured kilometre round the rim.",
+            "seenOn": [
+                "chronograph"
+            ],
+            "properties": [
+                {
+                    "name": "centerX",
+                    "jsonType": "number",
+                    "default": "225",
+                    "notes": "Centre x, face px."
+                },
+                {
+                    "name": "centerY",
+                    "jsonType": "number",
+                    "default": "225",
+                    "notes": "Centre y, face px."
+                },
+                {
+                    "name": "radius",
+                    "jsonType": "number",
+                    "default": "222",
+                    "notes": "Outer radius."
+                },
+                {
+                    "name": "scaleWidth",
+                    "jsonType": "number",
+                    "default": "28",
+                    "notes": "Band width."
+                },
+                {
+                    "name": "color",
+                    "jsonType": "string",
+                    "default": "#FFEDEDED",
+                    "notes": "`#aarrggbb` or `[CONFIGURATION.<id>.<n>]`."
+                },
+                {
+                    "name": "ringColor",
+                    "jsonType": "string",
+                    "default": "#FF161616",
+                    "notes": "The band; `none` for none."
+                }
+            ]
+        },
+        {
+            "id": "rc/dive-bezel",
+            "displayName": "Dive bezel",
+            "group": "Complications",
+            "composable": "ee.schimke.watchface.remote.RemoteDiveBezel",
+            "description": "Sixty-minute bezel with a lumed zero, the first quarter graduated.",
+            "seenOn": [
+                "dive"
+            ],
+            "properties": [
+                {
+                    "name": "centerX",
+                    "jsonType": "number",
+                    "default": "225",
+                    "notes": "Centre x, face px."
+                },
+                {
+                    "name": "centerY",
+                    "jsonType": "number",
+                    "default": "225",
+                    "notes": "Centre y, face px."
+                },
+                {
+                    "name": "radius",
+                    "jsonType": "number",
+                    "default": "225",
+                    "notes": "Outer radius."
+                },
+                {
+                    "name": "bezelWidth",
+                    "jsonType": "number",
+                    "default": "34",
+                    "notes": "Band width."
+                },
+                {
+                    "name": "bezelColor",
+                    "jsonType": "string",
+                    "default": "#FF14202B",
+                    "notes": "`#aarrggbb` or `[CONFIGURATION.<id>.<n>]`."
+                },
+                {
+                    "name": "markColor",
+                    "jsonType": "string",
+                    "default": "#FFF2F2F2",
+                    "notes": "`#aarrggbb` or `[CONFIGURATION.<id>.<n>]`."
+                },
+                {
+                    "name": "lumeColor",
+                    "jsonType": "string",
+                    "default": "#FFA6F0C6",
+                    "notes": "`#aarrggbb` or `[CONFIGURATION.<id>.<n>]`."
+                },
+                {
+                    "name": "rotation",
+                    "jsonType": "number",
+                    "default": "0",
+                    "notes": "Degrees the bezel is turned."
+                }
+            ]
+        },
+        {
+            "id": "rc/gmt-bezel",
+            "displayName": "GMT bezel",
+            "group": "Complications",
+            "composable": "ee.schimke.watchface.remote.RemoteGmtBezel",
+            "description": "Two-tone 24-hour bezel and a hand for a second time zone.",
+            "seenOn": [
+                "travel",
+                "pilot",
+                "dive"
+            ],
+            "properties": [
+                {
+                    "name": "centerX",
+                    "jsonType": "number",
+                    "default": "225",
+                    "notes": "Centre x, face px."
+                },
+                {
+                    "name": "centerY",
+                    "jsonType": "number",
+                    "default": "225",
+                    "notes": "Centre y, face px."
+                },
+                {
+                    "name": "radius",
+                    "jsonType": "number",
+                    "default": "225",
+                    "notes": "Outer radius."
+                },
+                {
+                    "name": "bezelWidth",
+                    "jsonType": "number",
+                    "default": "34",
+                    "notes": "Band width."
+                },
+                {
+                    "name": "dayColor",
+                    "jsonType": "string",
+                    "default": "#FF56789E",
+                    "notes": "`#aarrggbb` or `[CONFIGURATION.<id>.<n>]`."
+                },
+                {
+                    "name": "nightColor",
+                    "jsonType": "string",
+                    "default": "#FF1B2433",
+                    "notes": "`#aarrggbb` or `[CONFIGURATION.<id>.<n>]`."
+                },
+                {
+                    "name": "markColor",
+                    "jsonType": "string",
+                    "default": "#FFF2F2F2",
+                    "notes": "`#aarrggbb` or `[CONFIGURATION.<id>.<n>]`."
+                },
+                {
+                    "name": "offsetHours",
+                    "jsonType": "number",
+                    "default": "0",
+                    "notes": "The hand's zone, hours from local."
+                },
+                {
+                    "name": "showHand",
+                    "jsonType": "boolean",
+                    "default": "true",
+                    "notes": "Draw the GMT hand."
+                },
+                {
+                    "name": "handColor",
+                    "jsonType": "string",
+                    "default": "#FFFFB300",
+                    "notes": "`#aarrggbb` or `[CONFIGURATION.<id>.<n>]`."
+                }
+            ]
+        },
+        {
+            "id": "rc/world-time-ring",
+            "displayName": "World time",
+            "group": "Complications",
+            "composable": "ee.schimke.watchface.remote.RemoteWorldTimeRing",
+            "description": "24 cities round the rim over a 24-hour ring that turns with UTC.",
+            "seenOn": [
+                "travel",
+                "haute horlogerie"
+            ],
+            "properties": [
+                {
+                    "name": "centerX",
+                    "jsonType": "number",
+                    "default": "225",
+                    "notes": "Centre x, face px."
+                },
+                {
+                    "name": "centerY",
+                    "jsonType": "number",
+                    "default": "225",
+                    "notes": "Centre y, face px."
+                },
+                {
+                    "name": "radius",
+                    "jsonType": "number",
+                    "default": "225",
+                    "notes": "Outer radius."
+                },
+                {
+                    "name": "cityWidth",
+                    "jsonType": "number",
+                    "default": "26",
+                    "notes": "City band width."
+                },
+                {
+                    "name": "hourWidth",
+                    "jsonType": "number",
+                    "default": "24",
+                    "notes": "Hour ring width."
+                },
+                {
+                    "name": "cityColor",
+                    "jsonType": "string",
+                    "default": "#FFE8E8E8",
+                    "notes": "`#aarrggbb` or `[CONFIGURATION.<id>.<n>]`."
+                },
+                {
+                    "name": "dayColor",
+                    "jsonType": "string",
+                    "default": "#FFE9DFC4",
+                    "notes": "`#aarrggbb` or `[CONFIGURATION.<id>.<n>]`."
+                },
+                {
+                    "name": "nightColor",
+                    "jsonType": "string",
+                    "default": "#FF22324A",
+                    "notes": "`#aarrggbb` or `[CONFIGURATION.<id>.<n>]`."
+                },
+                {
+                    "name": "hourColor",
+                    "jsonType": "string",
+                    "default": "#FF5A5A5A",
+                    "notes": "Hours on the day half."
+                }
+            ]
+        },
+        {
+            "id": "rc/jumping-hour",
+            "displayName": "Jumping hour",
+            "group": "Complications",
+            "composable": "ee.schimke.watchface.remote.RemoteJumpingHour",
+            "description": "The hour in a window, the minutes on a track.",
+            "seenOn": [
+                "haute horlogerie",
+                "minimal"
+            ],
+            "properties": [
+                {
+                    "name": "x",
+                    "jsonType": "number",
+                    "default": "180",
+                    "notes": "Window left."
+                },
+                {
+                    "name": "y",
+                    "jsonType": "number",
+                    "default": "90",
+                    "notes": "Window top."
+                },
+                {
+                    "name": "width",
+                    "jsonType": "number",
+                    "default": "90",
+                    "notes": "Window width."
+                },
+                {
+                    "name": "height",
+                    "jsonType": "number",
+                    "default": "66",
+                    "notes": "Window height."
+                },
+                {
+                    "name": "fontSize",
+                    "jsonType": "number",
+                    "default": "50",
+                    "notes": "Hour font size."
+                },
+                {
+                    "name": "textColor",
+                    "jsonType": "string",
+                    "default": "#FFF5F5F5",
+                    "notes": "`#aarrggbb` or `[CONFIGURATION.<id>.<n>]`."
+                },
+                {
+                    "name": "windowColor",
+                    "jsonType": "string",
+                    "default": "#FF101010",
+                    "notes": "`#aarrggbb` or `[CONFIGURATION.<id>.<n>]`."
+                },
+                {
+                    "name": "frameColor",
+                    "jsonType": "string",
+                    "default": "#FFB8B8B8",
+                    "notes": "`#aarrggbb` or `[CONFIGURATION.<id>.<n>]`."
+                },
+                {
+                    "name": "centerX",
+                    "jsonType": "number",
+                    "default": "225",
+                    "notes": "Centre x, face px."
+                },
+                {
+                    "name": "centerY",
+                    "jsonType": "number",
+                    "default": "225",
+                    "notes": "Centre y, face px."
+                },
+                {
+                    "name": "minuteRadius",
+                    "jsonType": "number",
+                    "default": "200",
+                    "notes": "Minute track radius."
+                },
+                {
+                    "name": "minuteColor",
+                    "jsonType": "string",
+                    "default": "#FFD0D0D0",
+                    "notes": "`#aarrggbb` or `[CONFIGURATION.<id>.<n>]`."
+                },
+                {
+                    "name": "pointerColor",
+                    "jsonType": "string",
+                    "default": "#FFFF7043",
+                    "notes": "`#aarrggbb` or `[CONFIGURATION.<id>.<n>]`."
+                }
+            ]
+        },
+        {
+            "id": "rc/balance-wheel",
+            "displayName": "Open heart",
+            "group": "Movements",
+            "composable": "ee.schimke.watchface.remote.RemoteBalanceWheel",
+            "description": "A balance wheel swinging at the movement's beat, seen through the dial.",
+            "seenOn": [
+                "haute horlogerie",
+                "dress"
+            ],
+            "properties": [
+                {
+                    "name": "centerX",
+                    "jsonType": "number",
+                    "default": "150",
+                    "notes": "Centre x, face px."
+                },
+                {
+                    "name": "centerY",
+                    "jsonType": "number",
+                    "default": "290",
+                    "notes": "Centre y, face px."
+                },
+                {
+                    "name": "radius",
+                    "jsonType": "number",
+                    "default": "40",
+                    "notes": "Wheel radius."
+                },
+                {
+                    "name": "frequencyHz",
+                    "jsonType": "number",
+                    "default": "4",
+                    "notes": "Oscillations a second (4 = 28,800 vph)."
+                },
+                {
+                    "name": "amplitude",
+                    "jsonType": "number",
+                    "default": "200",
+                    "notes": "Degrees either way."
+                },
+                {
+                    "name": "apertureColor",
+                    "jsonType": "string",
+                    "default": "#FF0E0E0E",
+                    "notes": "`#aarrggbb` or `[CONFIGURATION.<id>.<n>]`."
+                },
+                {
+                    "name": "wheelColor",
+                    "jsonType": "string",
+                    "default": "#FFD4A84A",
+                    "notes": "`#aarrggbb` or `[CONFIGURATION.<id>.<n>]`."
+                },
+                {
+                    "name": "steelColor",
+                    "jsonType": "string",
+                    "default": "#FFB0BEC5",
+                    "notes": "`#aarrggbb` or `[CONFIGURATION.<id>.<n>]`."
+                },
+                {
+                    "name": "frameColor",
+                    "jsonType": "string",
+                    "default": "#FFB8B8B8",
+                    "notes": "`#aarrggbb` or `[CONFIGURATION.<id>.<n>]`."
+                }
+            ]
+        },
+        {
+            "id": "rc/tourbillon",
+            "displayName": "Tourbillon",
+            "group": "Movements",
+            "composable": "ee.schimke.watchface.remote.RemoteTourbillon",
+            "description": "A cage turning once a minute with its balance swinging inside.",
+            "seenOn": [
+                "haute horlogerie"
+            ],
+            "properties": [
+                {
+                    "name": "centerX",
+                    "jsonType": "number",
+                    "default": "225",
+                    "notes": "Centre x, face px."
+                },
+                {
+                    "name": "centerY",
+                    "jsonType": "number",
+                    "default": "320",
+                    "notes": "Centre y, face px."
+                },
+                {
+                    "name": "radius",
+                    "jsonType": "number",
+                    "default": "52",
+                    "notes": "Cage radius."
+                },
+                {
+                    "name": "apertureColor",
+                    "jsonType": "string",
+                    "default": "#FF0E0E0E",
+                    "notes": "`#aarrggbb` or `[CONFIGURATION.<id>.<n>]`."
+                },
+                {
+                    "name": "cageColor",
+                    "jsonType": "string",
+                    "default": "#FFC9CFD4",
+                    "notes": "`#aarrggbb` or `[CONFIGURATION.<id>.<n>]`."
+                },
+                {
+                    "name": "wheelColor",
+                    "jsonType": "string",
+                    "default": "#FFD4A84A",
+                    "notes": "`#aarrggbb` or `[CONFIGURATION.<id>.<n>]`."
+                },
+                {
+                    "name": "frameColor",
+                    "jsonType": "string",
+                    "default": "#FFB8B8B8",
+                    "notes": "`#aarrggbb` or `[CONFIGURATION.<id>.<n>]`."
+                }
+            ]
+        },
+        {
+            "id": "rc/segment-time",
+            "displayName": "Seven-segment time",
+            "group": "Digital displays",
+            "composable": "ee.schimke.watchface.remote.RemoteSegmentTime",
+            "description": "LCD digits with ghosted unlit segments and a blinking colon.",
+            "seenOn": [
+                "digital LCD",
+                "novelty digital"
+            ],
+            "properties": [
+                {
+                    "name": "x",
+                    "jsonType": "number",
+                    "default": "75",
+                    "notes": "Left edge."
+                },
+                {
+                    "name": "y",
+                    "jsonType": "number",
+                    "default": "165",
+                    "notes": "Top edge."
+                },
+                {
+                    "name": "digitHeight",
+                    "jsonType": "number",
+                    "default": "120",
+                    "notes": "Digit height."
+                },
+                {
+                    "name": "onColor",
+                    "jsonType": "string",
+                    "default": "#FF121A12",
+                    "notes": "Lit segments."
+                },
+                {
+                    "name": "ghostColor",
+                    "jsonType": "string",
+                    "default": "#1C121A12",
+                    "notes": "Unlit segments."
+                },
+                {
+                    "name": "panelColor",
+                    "jsonType": "string",
+                    "default": "#FF9BAE8A",
+                    "notes": "The LCD panel; `none` for none."
+                },
+                {
+                    "name": "hourFormat",
+                    "jsonType": "string",
+                    "default": "24",
+                    "notes": "`24` or `12`.",
+                    "allowedValues": [
+                        "24",
+                        "12"
+                    ]
+                },
+                {
+                    "name": "showSeconds",
+                    "jsonType": "boolean",
+                    "default": "false",
+                    "notes": "Small seconds after the minutes."
+                },
+                {
+                    "name": "blinkColon",
+                    "jsonType": "boolean",
+                    "default": "true",
+                    "notes": "Flash the colon each second."
+                }
+            ]
+        },
+        {
+            "id": "rc/binary-clock",
+            "displayName": "Binary clock",
+            "group": "Digital displays",
+            "composable": "ee.schimke.watchface.remote.RemoteBinaryClock",
+            "description": "Binary-coded decimal columns for each digit.",
+            "seenOn": [
+                "novelty digital"
+            ],
+            "properties": [
+                {
+                    "name": "x",
+                    "jsonType": "number",
+                    "default": "105",
+                    "notes": "Left edge."
+                },
+                {
+                    "name": "y",
+                    "jsonType": "number",
+                    "default": "125",
+                    "notes": "Top edge."
+                },
+                {
+                    "name": "cell",
+                    "jsonType": "number",
+                    "default": "26",
+                    "notes": "Dot diameter."
+                },
+                {
+                    "name": "gap",
+                    "jsonType": "number",
+                    "default": "14",
+                    "notes": "Gap between dots."
+                },
+                {
+                    "name": "onColor",
+                    "jsonType": "string",
+                    "default": "#FF40C4FF",
+                    "notes": "`#aarrggbb` or `[CONFIGURATION.<id>.<n>]`."
+                },
+                {
+                    "name": "offColor",
+                    "jsonType": "string",
+                    "default": "#FF1E2A33",
+                    "notes": "`#aarrggbb` or `[CONFIGURATION.<id>.<n>]`."
+                },
+                {
+                    "name": "showSeconds",
+                    "jsonType": "boolean",
+                    "default": "true",
+                    "notes": "Seconds columns (hidden in ambient)."
+                }
+            ]
+        },
+        {
+            "id": "rc/word-clock",
+            "displayName": "Word clock",
+            "group": "Digital displays",
+            "composable": "ee.schimke.watchface.remote.RemoteWordClock",
+            "description": "The time to five minutes in lit words on a letter grid.",
+            "seenOn": [
+                "novelty digital",
+                "minimal"
+            ],
+            "properties": [
+                {
+                    "name": "x",
+                    "jsonType": "number",
+                    "default": "45",
+                    "notes": "Left edge."
+                },
+                {
+                    "name": "y",
+                    "jsonType": "number",
+                    "default": "90",
+                    "notes": "Top edge."
+                },
+                {
+                    "name": "cell",
+                    "jsonType": "number",
+                    "default": "30",
+                    "notes": "Letter cell."
+                },
+                {
+                    "name": "fontSize",
+                    "jsonType": "number",
+                    "default": "20",
+                    "notes": "Font size."
+                },
+                {
+                    "name": "onColor",
+                    "jsonType": "string",
+                    "default": "#FFFFFFFF",
+                    "notes": "`#aarrggbb` or `[CONFIGURATION.<id>.<n>]`."
+                },
+                {
+                    "name": "offColor",
+                    "jsonType": "string",
+                    "default": "#33FFFFFF",
+                    "notes": "`#aarrggbb` or `[CONFIGURATION.<id>.<n>]`."
+                }
+            ]
+        },
+        {
+            "id": "rc/activity-rings",
+            "displayName": "Activity rings",
+            "group": "Data dials",
+            "composable": "ee.schimke.watchface.remote.RemoteActivityRings",
+            "description": "Calories, active minutes and steps against their goals.",
+            "seenOn": [
+                "smartwatch"
+            ],
+            "properties": [
+                {
+                    "name": "centerX",
+                    "jsonType": "number",
+                    "default": "225",
+                    "notes": "Centre x, face px."
+                },
+                {
+                    "name": "centerY",
+                    "jsonType": "number",
+                    "default": "225",
+                    "notes": "Centre y, face px."
+                },
+                {
+                    "name": "radius",
+                    "jsonType": "number",
+                    "default": "80",
+                    "notes": "Outer ring radius."
+                },
+                {
+                    "name": "strokeWidth",
+                    "jsonType": "number",
+                    "default": "16",
+                    "notes": "Ring width."
+                },
+                {
+                    "name": "gap",
+                    "jsonType": "number",
+                    "default": "4",
+                    "notes": "Between rings."
+                }
+            ]
+        },
+        {
+            "id": "rc/daylight-dial",
+            "displayName": "Daylight",
+            "group": "Data dials",
+            "composable": "ee.schimke.watchface.remote.RemoteDaylightDial",
+            "description": "A 24-hour disc of the day's light from sunrise to sunset, and the sun now.",
+            "seenOn": [
+                "smartwatch",
+                "travel"
+            ],
+            "properties": [
+                {
+                    "name": "centerX",
+                    "jsonType": "number",
+                    "default": "225",
+                    "notes": "Centre x, face px."
+                },
+                {
+                    "name": "centerY",
+                    "jsonType": "number",
+                    "default": "300",
+                    "notes": "Centre y, face px."
+                },
+                {
+                    "name": "radius",
+                    "jsonType": "number",
+                    "default": "56",
+                    "notes": "Radius."
+                },
+                {
+                    "name": "dayColor",
+                    "jsonType": "string",
+                    "default": "#FF5EA8E0",
+                    "notes": "`#aarrggbb` or `[CONFIGURATION.<id>.<n>]`."
+                },
+                {
+                    "name": "nightColor",
+                    "jsonType": "string",
+                    "default": "#FF16204A",
+                    "notes": "`#aarrggbb` or `[CONFIGURATION.<id>.<n>]`."
+                },
+                {
+                    "name": "sunColor",
+                    "jsonType": "string",
+                    "default": "#FFFFD54F",
+                    "notes": "`#aarrggbb` or `[CONFIGURATION.<id>.<n>]`."
+                },
+                {
+                    "name": "markColor",
+                    "jsonType": "string",
+                    "default": "#FFE0E0E0",
+                    "notes": "`#aarrggbb` or `[CONFIGURATION.<id>.<n>]`."
+                }
+            ]
+        }
+    ]
+}

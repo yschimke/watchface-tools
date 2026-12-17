@@ -61,6 +61,20 @@ The first two are `ui-builder-catalog/ui-builder/designs/*.json`, read as node t
 the CMP player in `RemoteWatchFaceRenderTest`; the third uses the `rc/…` components. Regenerate with
 `./gradlew :watchface-remote:jvmTest -Pwatchface.remote.renders=watchface-remote/renders`.
 
+## Feature components
+
+Thirty more `rc/…` components cover the features a survey of dress, dive, chronograph, pilot, haute
+horlogerie, travel, LCD, novelty and smartwatch faces found in common. They include dial finishes
+(sunburst, guilloché, fumé, sector, crystal glare), markers (applied indices, numerals, railroad
+track, lume), shaped hands, mechanical complications (date and cyclops, pointer date, moon phase,
+power reserve, retrograde, sub-dials, tachymeter, dive, GMT and world-time bezels, jumping hour),
+movements (an open-heart balance and a tourbillon), digital displays (seven-segment, binary, word
+clock) and data dials (activity rings, daylight). The survey, and what WFF can and cannot do for each, is in
+[`docs/design/watch-face-features.md`](../docs/design/watch-face-features.md). `WatchFaceFeatures`
+is their registry.
+
+![The surveyed archetypes](renders/features/all-faces.png)
+
 ## What a host supplies
 
 | Named value | What it is |
@@ -68,6 +82,8 @@ the CMP player in `RemoteWatchFaceRenderTest`; the third uses the `rc/…` compo
 | `watchface.ambient` (float) | 1 in ambient, 0 interactive. Hides `<Variant mode="AMBIENT" target="alpha" value="0">` parts and second hands. |
 | `watchface.complication.<slotId>.text` / `.title` (string) | A complication's data; `--` until set. |
 | any name an `rc/progress-ring` names | Its progress, 0–1. |
+| `watchface.battery` (0–100), `watchface.steps` / `.goal`, `watchface.activeMinutes` / `.goal`, `watchface.calories` / `.goal` | `WatchFaceData`: power reserve and activity rings. Preview defaults until set. |
+| `watchface.sunrise`, `watchface.sunset` (minutes after midnight) | `rc/daylight-dial`. |
 
 ## Remote-Compose-only components
 

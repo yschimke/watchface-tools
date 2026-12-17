@@ -128,6 +128,24 @@ REMOTE_ONLY = {
 }
 
 
+def features():
+  """The surveyed feature components, from :watchface-remote's registry (features.json)."""
+  manifest = json.loads((here / "features.json").read_text())
+  out = {}
+  for f in manifest["features"]:
+    props = []
+    for p in f["properties"]:
+      notes = p["notes"]
+      if "default" in p and p["default"] != "":
+        notes += f" Default `{p['default']}`."
+      props.append(prop(p["name"], p["jsonType"], notes, p.get("allowedValues")))
+    spec = element(f["displayName"], f["composable"].rsplit(".", 1)[1], props, f["description"])
+    spec["group"] = f["group"]
+    spec["remoteCompose"]["seenOn"] = f["seenOn"]
+    out[f["id"]] = spec
+  return manifest["groups"], out
+
+
 def build():
   wff = json.loads((wff_dir / "ui-builder.json").read_text())
   out = copy.deepcopy(wff)
@@ -150,15 +168,20 @@ def build():
   }
   sem["templates"] = [f"ui-builder/designs/{name}.json" for name in TEMPLATES]
   builtins = sem["builtins"]
-  for component_id, spec in REMOTE_ONLY.items():
+  groups, feature_specs = features()
+  for component_id, spec in {**REMOTE_ONLY, **feature_specs}.items():
     assert component_id not in builtins
     builtins[component_id] = spec
   # rc/* components sit wherever a WFF drawable may.
   menu = sem["componentMenu"]
-  if "Remote Compose" not in menu["groupOrder"]:
-    menu["groupOrder"].insert(menu["groupOrder"].index("Raw XML"), "Remote Compose")
+  order = menu["groupOrder"]
+  for group in ["Remote Compose", *groups]:
+    if group not in order:
+      order.insert(order.index("Raw XML"), group)
   for component_id in REMOTE_ONLY:
     menu["components"][component_id] = {"group": "Remote Compose"}
+  for component_id, spec in feature_specs.items():
+    menu["components"][component_id] = {"group": spec["group"]}
   return out
 
 
@@ -220,7 +243,47 @@ def remote_template(analog):
   return design
 
 
-TEMPLATES = ["remote-watch-face", "analog-watch-face", "digital-watch-face"]
+def archetype(analog, design_id, title, background, parts):
+  """A face of the surveyed archetype [title], made only of scene + feature components."""
+  design = repin(analog, design_id, title)
+  scene = copy.deepcopy(analog["nodes"]["scene"])
+  scene["properties"]["backgroundColor"] = {"type": "color", "value": background}
+  scene["slots"] = {"content": [node_id for node_id, _ in parts]}
+  design["nodes"] = {"scene": scene, **dict(parts)}
+  return design
+
+
+def archetypes(analog):
+  return {
+    "dive-watch-face": archetype(analog, "dive-watch-face", "Dive watch face", "#ff15191e", [
+      node("dial", "rc/sunburst-dial", radius=191, color="#ff0f2a44", highlight="#ff2f6597"),
+      node("bezel", "rc/dive-bezel"),
+      node("lume", "rc/lume-plots", radius=168, size=11),
+      node("date", "rc/date-window", x=318, y=205, width=44, height=38, magnified=True, fontSize=22),
+      node("hands", "rc/styled-hands", style="sword", hourLength=110, minuteLength=160),
+      node("seconds", "rc/styled-seconds-hand", style="lollipop", length=170),
+      node("cap", "rc/hand-cap", jewel="none"),
+      node("glare", "rc/crystal-glare", radius=191, intensity=0.25),
+    ]),
+    "dress-watch-face": archetype(analog, "dress-watch-face", "Dress watch face", "#ff15191e", [
+      node("dial", "rc/guilloche-dial", pattern="wave", color="#ffede7da"),
+      node("track", "rc/railroad-track", color="#ff3a3a3a", radius=212, trackWidth=10),
+      node("indices", "rc/hour-indices", color="#ffc9a44c", radius=190, length=30, indexWidth=9, skip="6"),
+      node("numerals", "rc/numeral-ring", numerals="roman", set="cardinal", radius=140, fontSize=30, color="#ff2b2b2b", skip="6"),
+      node("moon", "rc/moon-phase", centerY=318, radius=26),
+      node("hands", "rc/styled-hands", style="dauphine", color="#ffd8b25a"),
+      node("cap", "rc/hand-cap", color="#ffd8b25a"),
+      node("glare", "rc/crystal-glare"),
+    ]),
+    "lcd-watch-face": archetype(analog, "lcd-watch-face", "LCD watch face", "#ff5d6b52", [
+      node("time", "rc/segment-time"),
+      node("date", "rc/date-window", x=163, y=310, width=62, height=40, showDay=True, fontSize=22, windowColor="#ff9bae8a", frameColor="#ff121a12", textColor="#ff121a12"),
+    ]),
+  }
+
+
+TEMPLATES = ["remote-watch-face", "dive-watch-face", "dress-watch-face", "lcd-watch-face",
+             "analog-watch-face", "digital-watch-face"]
 
 
 def outputs():
@@ -239,6 +302,7 @@ def outputs():
     "ui-builder/designs/analog-watch-face.json": repin(analog, analog["id"], analog["title"]),
     "ui-builder/designs/digital-watch-face.json": repin(digital, digital["id"], digital["title"]),
     "ui-builder/designs/remote-watch-face.json": remote_template(analog),
+    **{f"ui-builder/designs/{name}.json": design for name, design in archetypes(analog).items()},
   }
   return {path: json.dumps(value, indent=2) + "\n" for path, value in files.items()}
 

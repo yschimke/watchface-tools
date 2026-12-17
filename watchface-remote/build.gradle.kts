@@ -48,6 +48,11 @@ tasks.named<Test>("jvmTest") {
   providers.gradleProperty("watchface.remote.renders").orNull?.let {
     systemProperty("watchface.remote.renders", rootProject.file(it).absolutePath)
   }
+  // `-Pwatchface.features.update` rewrites ui-builder-catalog-remote/features.json from the
+  // registry.
+  if (providers.gradleProperty("watchface.features.update").isPresent) {
+    systemProperty("watchface.features.update", "true")
+  }
 }
 
 // The tests are JVM-only (they play captures with the CMP player over Skiko); there is nothing to
