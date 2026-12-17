@@ -182,6 +182,30 @@ class WatchFaceFeaturesRenderTest {
   }
 
   @Test
+  fun segmentSecondsStayOnTheFaceAndThePanel() {
+    val background = 0xFF5D6B52
+    val image = face(background) { RemoteSegmentTime(showSeconds = true, blinkColon = false) }
+    save("segment-time-seconds", image)
+    // With seconds the digits shrink so the display keeps HH:mm's width (75 to 341.4) plus the
+    // seconds: the panel, digits included, ends before x = 420 and nothing is drawn beyond it.
+    val map = image.toPixelMap()
+    val face = Color(background.toInt())
+    for (x in 420 until 436) for (y in 180 until 270) {
+      assertEquals(face, map[x, y], "drawn past the display at ($x, $y)")
+    }
+    // The seconds ("32", from x = 355 at y = 235 to 274) are drawn, on the panel.
+    val panel = Color(0xFF9BAE8A.toInt())
+    assertEquals(panel, map[370, 220], "no panel above the seconds")
+    assertTrue(
+      image.peak(355, 235, 398, 274) > 0f &&
+        (355 until 398).any { x ->
+          (235 until 274).any { y -> map[x, y].luma() < 0.2f }
+        },
+      "the seconds draw no lit segment",
+    )
+  }
+
+  @Test
   fun theBinaryClockCountsTenHours() {
     val image = face { RemoteBinaryClock() }
     save("binary-clock-10-08-32", image)
@@ -421,7 +445,7 @@ class WatchFaceFeaturesRenderTest {
             )
             RemoteHandCap(radius = 7f, color = 0xFF1C3D6E, jewel = null)
           },
-        "lcd" to @Composable { RemoteSegmentTime(showSeconds = false) },
+        "lcd" to @Composable { RemoteSegmentTime(showSeconds = true) },
         "smart" to
           @Composable {
             RemoteActivityRings(radius = 205f, strokeWidth = 18f, gap = 5f)

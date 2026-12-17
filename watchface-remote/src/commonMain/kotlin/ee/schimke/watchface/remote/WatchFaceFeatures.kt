@@ -837,7 +837,7 @@ private fun featureList(): List<WatchFaceFeatures.Feature> =
       listOf(LCD, NOVELTY),
       num("x", 75f, "Left edge."),
       num("y", 165f, "Top edge."),
-      num("digitHeight", 120f, "Digit height."),
+      num("height", 120f, "Display height; with seconds the digits shrink to keep the width."),
       color("onColor", 0xFF121A12, "Lit segments."),
       color("ghostColor", 0x1C121A12, "Unlit segments."),
       color("panelColor", 0xFF9BAE8A, "The LCD panel; `none` for none."),
@@ -848,7 +848,7 @@ private fun featureList(): List<WatchFaceFeatures.Feature> =
       RemoteSegmentTime(
         it.float("x"),
         it.float("y"),
-        it.float("digitHeight"),
+        it.float("height"),
         it.color("onColor"),
         it.color("ghostColor"),
         it.optionalColor("panelColor"),

@@ -16,14 +16,15 @@ import ee.schimke.composeai.rccreation.compose.state.rf
 /**
  * The time on seven-segment digits, with the unlit segments faintly visible ("ghosting") as on a
  * real LCD. [hourFormat] is "24" or "12" (a leading zero blanked); [blinkColon] flashes the colon
- * every second; [panelColor] draws the display behind it.
+ * every second; [panelColor] draws the display behind it. The display spans [height] from [y]; with
+ * [showSeconds] its digits shrink so the seconds fit in the width HH:mm takes alone.
  */
 @Composable
 @RemoteComposable
 public fun RemoteSegmentTime(
   x: Float = 75f,
   y: Float = 165f,
-  digitHeight: Float = 120f,
+  height: Float = 120f,
   onColor: Long = 0xFF121A12,
   ghostColor: Long = 0x1C121A12,
   panelColor: Long? = 0xFF9BAE8A,
@@ -37,17 +38,23 @@ public fun RemoteSegmentTime(
   // A blank leading hour digit in 12-hour time: ten matches no digit's segments.
   val shownTensHour = if (hourFormat == "12") tensHour + eq(tensHour, 0f) * 10f else tensHour
   val digits = listOf(shownTensHour, h % 10f, floor(m / 10f), m % 10f)
+  // HH:mm is HH_MM_WIDTH digit heights wide; seconds add SECONDS_WIDTH. With seconds, the digits
+  // shrink so the whole display still spans HH:mm's width, centred in the same box.
+  val digitHeight =
+    if (showSeconds) height * HH_MM_WIDTH / (HH_MM_WIDTH + SECONDS_WIDTH) else height
+  val digitTop = y + (height - digitHeight) / 2f
   val digitWidth = digitHeight * 0.52f
   val gap = digitHeight * 0.14f
   val colonWidth = digitHeight * 0.22f
   val width = digitWidth * 4 + gap * 3 + colonWidth
+  val panelWidth = if (showSeconds) width + digitHeight * SECONDS_WIDTH else width
   WatchFaceCanvas {
     if (panelColor != null) {
       drawRoundRect(
         fill(panelColor),
-        off(x - gap, y - gap),
+        off(x - gap, digitTop - gap),
         sz(
-          width + gap * 2,
+          panelWidth + gap * 2,
           digitHeight + gap * 2,
         ),
         off(gap, gap),
@@ -55,14 +62,22 @@ public fun RemoteSegmentTime(
     }
     var dx = x
     digits.forEachIndexed { i, digit ->
-      segmentDigit(digit, dx, y, digitWidth, digitHeight, onColor, ghostColor)
+      segmentDigit(digit, dx, digitTop, digitWidth, digitHeight, onColor, ghostColor)
       dx += digitWidth + gap
       if (i == 1) {
         val dot = digitHeight * 0.07f
         val cx = dx - gap / 2f + colonWidth / 2f - gap / 2f
         fun colon(color: Long) {
-          drawRect(fill(color), off(cx - dot, y + digitHeight * 0.3f - dot), sz(dot * 2, dot * 2))
-          drawRect(fill(color), off(cx - dot, y + digitHeight * 0.7f - dot), sz(dot * 2, dot * 2))
+          drawRect(
+            fill(color),
+            off(cx - dot, digitTop + digitHeight * 0.3f - dot),
+            sz(dot * 2, dot * 2),
+          )
+          drawRect(
+            fill(color),
+            off(cx - dot, digitTop + digitHeight * 0.7f - dot),
+            sz(dot * 2, dot * 2),
+          )
         }
         colon(ghostColor)
         if (blinkColon) {
@@ -80,7 +95,7 @@ public fun RemoteSegmentTime(
     if (showSeconds) {
       val s = WatchFaceTime.second()
       val small = digitHeight * 0.4f
-      val sy = y + digitHeight - small
+      val sy = digitTop + digitHeight - small
       val sx = x + width + gap
       drawConditionally(interactive()) {
         segmentDigit(floor(s / 10f), sx, sy, small * 0.52f, small, onColor, ghostColor)
@@ -97,6 +112,12 @@ public fun RemoteSegmentTime(
     }
   }
 }
+
+/** HH:mm's width in digit heights: four digits, three gaps and the colon. */
+private const val HH_MM_WIDTH: Float = 0.52f * 4 + 0.14f * 3 + 0.22f
+
+/** The small seconds' width in digit heights: a gap and two digits 0.4 high, 0.14 apart. */
+private const val SECONDS_WIDTH: Float = 0.14f + 0.4f * (0.52f * 2 + 0.14f)
 
 /**
  * Which segments a digit lights: a top, b upper right, c lower right, d bottom, e lower left, f

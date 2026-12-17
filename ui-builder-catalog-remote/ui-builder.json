@@ -4589,10 +4589,10 @@
             "notes": "Top edge. Default `165`."
           },
           {
-            "name": "digitHeight",
+            "name": "height",
             "jsonType": "number",
             "required": false,
-            "notes": "Digit height. Default `120`."
+            "notes": "Display height; with seconds the digits shrink to keep the width. Default `120`."
           },
           {
             "name": "onColor",
