@@ -700,4 +700,30 @@ class RemoteWatchFaceRenderTest {
     assertTrue(inside > 0, "the text drew nothing")
     assertTrue(outside == 0, "the text spilled out of its box: $outside pixels")
   }
+
+  @Test
+  fun aNoneShapeDrawsNothingAndAGradientIsNoted() {
+    val blank =
+      WatchFaceNode("blank", "wff/part-draw", mapOf("shape" to "none", "fillColor" to "#ffff0000"))
+    assertTrue(!playTree(scene(blank)).isRed(225, 225), "a none shape was drawn")
+    val gradient = WatchFaceNode("g", "wff/raw", mapOf("xml" to "<LinearGradient/>"))
+    val fill =
+      WatchFaceNode(
+        "f",
+        "wff/fill",
+        mapOf("color" to "#ffff0000"),
+        mapOf("content" to listOf(gradient)),
+      )
+    val shape =
+      WatchFaceNode(
+        "s",
+        "wff/shape",
+        mapOf("x" to "0", "y" to "0", "width" to "450", "height" to "450"),
+        mapOf("content" to listOf(fill)),
+      )
+    val part = WatchFaceNode("p", "wff/part-draw", slots = mapOf("content" to listOf(shape)))
+    val notes = mutableListOf<WatchFaceTreeNote>()
+    runBlocking { captureRemoteWatchFace(scene(part), size, onNote = { notes += it }) }
+    assertTrue(notes.any { "gradient" in it.message }, "the gradient was dropped silently: $notes")
+  }
 }

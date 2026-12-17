@@ -517,6 +517,8 @@ private fun PartDraw(node: WatchFaceNode, p: Props, context: TreeContext, box: P
   val (x, y, w, h) = box
   val shapes = node.slots["content"].orEmpty().filter { it.component == "wff/shape" }
   if (shapes.isEmpty()) {
+    // `none` draws nothing: paints left behind by a shape change in the editor stay unused.
+    if (p["shape"] == "none") return
     // The shorthand: one inline shape from the part's own properties. An arc may carry its own
     // box, `shapeWidth` x `shapeHeight` around (`centerX`, `centerY`) inside the part.
     val shape = SHAPE_TYPES[p["shape"] ?: "ellipse"] ?: WatchFaceShape.ELLIPSE
@@ -562,6 +564,11 @@ private fun PartDraw(node: WatchFaceNode, p: Props, context: TreeContext, box: P
       // An unset shape is an ellipse, as for the shorthand form.
       val shape = SHAPE_TYPES[s["shape"] ?: "ellipse"] ?: continue
       val paints = shapeNode.slots["content"].orEmpty()
+      for (paint in paints) {
+        if (paint.slots.values.any { it.isNotEmpty() }) {
+          context.note(paint, "a gradient in this paint is not played; drawn with its flat colour")
+        }
+      }
       val fill =
         paints.firstOrNull { it.component == "wff/fill" }?.let { context.props(it).color("color") }
       val strokeNode = paints.firstOrNull { it.component == "wff/stroke" }?.let(context::props)
