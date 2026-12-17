@@ -324,4 +324,48 @@ class RemoteWatchFaceRenderTest {
       )
     assertTrue(!playTree(root).isRed(225, 225), "the TRUE branch drew though the default is FALSE")
   }
+
+  @Test
+  fun aDigitalClockWithoutASizeCentresItsTextInItsGroup() {
+    // A 200 x 100 group at (0, 0): the clock's text centres at (100, 50), not the face's centre.
+    val text =
+      WatchFaceNode(
+        "t",
+        "wff/time-text",
+        mapOf("format" to "HH", "fontSize" to "60", "color" to "#ffff0000"),
+      )
+    val clock = WatchFaceNode("clock", "wff/digital-clock", slots = mapOf("texts" to listOf(text)))
+    val group =
+      WatchFaceNode(
+        "g",
+        "wff/group",
+        mapOf("x" to "0", "y" to "0", "width" to "200", "height" to "100"),
+        mapOf("content" to listOf(clock)),
+      )
+    val image = playTree(scene(group))
+    val red =
+      (60..140).flatMap { x -> (30..70).map { y -> x to y } }.count { (x, y) -> image.isRed(x, y) }
+    assertTrue(red > 20, "no text around (100, 50)")
+    assertTrue(!image.isRed(225, 225), "the text sits at the face's centre")
+  }
+
+  @Test
+  fun aTransparentClockHandDrawsNothing() {
+    val hand =
+      WatchFaceNode(
+        "h",
+        "wff/clock-hand",
+        mapOf(
+          "type" to "hour",
+          "x" to "200",
+          "y" to "0",
+          "width" to "50",
+          "height" to "450",
+          "alpha" to "0",
+          "tintColor" to "#ffff0000",
+        ),
+      )
+    val clock = WatchFaceNode("c", "wff/analog-clock", slots = mapOf("hands" to listOf(hand)))
+    assertTrue(!playTree(scene(clock)).isRed(225, 225), "an alpha 0 hand was drawn")
+  }
 }

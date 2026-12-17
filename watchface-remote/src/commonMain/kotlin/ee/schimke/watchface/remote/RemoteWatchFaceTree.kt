@@ -313,9 +313,11 @@ private fun Node(node: WatchFaceNode, context: TreeContext) {
         shownOnlyInAmbient = shown.shownOnlyInAmbient,
       ) {
         if (node.component == "wff/digital-clock") {
-          val w = p.float("width") ?: WatchFaceDefaults.SIZE.toFloat()
-          val h = p.float("height") ?: WatchFaceDefaults.SIZE.toFloat()
-          for (text in node.slots["texts"].orEmpty()) TimeText(text, context, w, h)
+          // The clock's own box as the group resolved it, its parent's when it names none.
+          val frame = LocalWatchFaceFrame.current!!
+          for (text in node.slots["texts"].orEmpty()) {
+            TimeText(text, context, frame.boxWidth, frame.boxHeight)
+          }
         }
         Children(node, context, "content", "hands")
       }
@@ -332,19 +334,24 @@ private fun Node(node: WatchFaceNode, context: TreeContext) {
           "minute" -> WatchFaceHand.MINUTE
           else -> WatchFaceHand.SECOND
         }
+      val motion = motion(node, context)
+      val shown = visibility(p.alpha(), motion)
+      if (!shown.drawn) return
       val w = p.float("width") ?: 12f
-      WatchFaceClockHand(
-        hand,
-        p.float("x") ?: 0f,
-        p.float("y") ?: 0f,
-        w,
-        p.float("height") ?: 200f,
-        color = p.color("tintColor") ?: 0xFFFFFFFF,
-        cornerRadius = w / 2f,
-        pivotX = p.float("pivotX") ?: 0.5f,
-        pivotY = p.float("pivotY") ?: 0.5f,
-        hiddenInAmbient = motion(node, context).hiddenInAmbient,
-      )
+      WatchFaceGroup(shownOnlyInAmbient = shown.shownOnlyInAmbient) {
+        WatchFaceClockHand(
+          hand,
+          p.float("x") ?: 0f,
+          p.float("y") ?: 0f,
+          w,
+          p.float("height") ?: 200f,
+          color = fade(p.color("tintColor") ?: 0xFFFFFFFF, shown.alpha),
+          cornerRadius = w / 2f,
+          pivotX = p.float("pivotX") ?: 0.5f,
+          pivotY = p.float("pivotY") ?: 0.5f,
+          hiddenInAmbient = motion.hiddenInAmbient,
+        )
+      }
       context.note(node, "the hand's bitmap `${p["resource"]}` is drawn as a rounded bar")
     }
     "wff/complication-slot" -> ComplicationSlot(node, p, context)
