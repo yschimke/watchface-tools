@@ -582,4 +582,51 @@ class RemoteWatchFaceRenderTest {
     assertTrue(image.isRed(225, 225), "the slot drew nothing")
     assertTrue(!image.isRed(50, 225) && !image.isRed(400, 225), "the drawing left its slot")
   }
+
+  @Test
+  fun aClocksVariantIsNotDrawnAsExtraTimeText() {
+    val text =
+      WatchFaceNode(
+        "t",
+        "wff/time-text",
+        mapOf("x" to "0", "y" to "0", "width" to "450", "height" to "60", "color" to "#ffff0000"),
+      )
+    val variant =
+      WatchFaceNode(
+        "v",
+        "wff/variant",
+        mapOf("mode" to "AMBIENT", "target" to "alpha", "value" to "0"),
+      )
+    val clock =
+      WatchFaceNode("c", "wff/digital-clock", slots = mapOf("texts" to listOf(text, variant)))
+    val image = playTree(scene(clock))
+    // A stray default TimeText would draw white digits across the face's centre.
+    val white =
+      (100..350).flatMap { x -> (200..250).map { y -> image.at(x, y) } }.count { it.green > 0.8f }
+    assertTrue(white == 0, "a variant was drawn as time text: $white white pixels")
+  }
+
+  @Test
+  fun aTextWithOnlyParametersShowsItsFirstParameter() {
+    val label =
+      WatchFaceNode(
+        "label",
+        "wff/part-text",
+        mapOf(
+          "x" to "100",
+          "y" to "200",
+          "width" to "250",
+          "height" to "50",
+          "fontSize" to "40",
+          "parameters" to "[MINUTE]",
+          "color" to "#ffff0000",
+        ),
+      )
+    val image = playTree(scene(label))
+    val red =
+      (100..350)
+        .flatMap { x -> (200..250).map { y -> x to y } }
+        .count { (x, y) -> image.isRed(x, y) }
+    assertTrue(red > 20, "the parameter-only text drew nothing")
+  }
 }

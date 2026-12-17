@@ -339,8 +339,13 @@ private fun Node(node: WatchFaceNode, context: TreeContext) {
         if (node.component == "wff/digital-clock") {
           // The clock's own box as the group resolved it, its parent's when it names none.
           val frame = LocalWatchFaceFrame.current!!
+          // The slot also holds the clock's own variants and launches, read through motion().
           for (text in node.slots["texts"].orEmpty()) {
-            TimeText(text, inner, frame.boxWidth, frame.boxHeight)
+            if (text.component == "wff/time-text") {
+              TimeText(text, inner, frame.boxWidth, frame.boxHeight)
+            } else {
+              Node(text, inner)
+            }
           }
         }
         Children(node, inner, "content", "hands")
@@ -622,7 +627,9 @@ private fun PartText(
   box: PartBox,
   complicationSlot: Int?,
 ) {
-  val text = template(p["text"] ?: "", p["parameters"], complicationSlot) { context.note(node, it) }
+  // A part with parameters and no text shows its first parameter, as the canvas does.
+  val raw = p["text"].orEmpty().ifEmpty { if (p["parameters"].isNullOrBlank()) "" else "%s" }
+  val text = template(raw, p["parameters"], complicationSlot) { context.note(node, it) }
   WatchFaceText(
     text,
     box.x,
