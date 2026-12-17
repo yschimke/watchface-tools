@@ -513,6 +513,110 @@ class RemoteWatchFaceRenderTest {
   }
 
   @Test
+  fun aByRotationAddsToTheRotationBeforeIt() {
+    // The hand follows the ticking second (192 degrees at :32), then adds the minute (about
+    // 51 degrees at 10:08:32): about 243 degrees, pointing down-left of 9 o'clock.
+    val second =
+      WatchFaceNode(
+        "s",
+        "wff/transform",
+        mapOf("target" to "angle", "rotateWith" to "second-ticking"),
+      )
+    val minute =
+      WatchFaceNode(
+        "m",
+        "wff/transform",
+        mapOf("target" to "angle", "rotateWith" to "minute", "mode" to "BY"),
+      )
+    val hand =
+      WatchFaceNode(
+        "hand",
+        "wff/part-draw",
+        mapOf(
+          "x" to "220",
+          "y" to "25",
+          "width" to "10",
+          "height" to "200",
+          "pivotY" to "1",
+          "shape" to "rectangle",
+          "fillColor" to "#ffff0000",
+        ),
+        mapOf("content" to listOf(second, minute)),
+      )
+    val image = playTree(scene(hand))
+    assertTrue(image.isRed(137, 272), "the two rotations were not added")
+    assertTrue(!image.isRed(194, 372), "only the second rotation was drawn")
+    assertTrue(!image.isRed(342, 131), "only the minute rotation was drawn")
+  }
+
+  @Test
+  fun aComplicationIsClippedToItsStatedBoundingBox() {
+    val red =
+      WatchFaceNode(
+        "red",
+        "wff/part-draw",
+        mapOf("shape" to "rectangle", "fillColor" to "#ffff0000"),
+      )
+    val body = WatchFaceNode("body", "wff/complication", slots = mapOf("content" to listOf(red)))
+    // The slot spans x 100..350; its bounding box only slot x 50..150, face x 150..250.
+    val slot =
+      WatchFaceNode(
+        "slot",
+        "wff/complication-slot",
+        mapOf(
+          "x" to "100",
+          "y" to "200",
+          "width" to "250",
+          "height" to "50",
+          "wffExtras" to """{"bounds:x":"50","bounds:width":"100","boundsAttrOrder":"x width"}""",
+        ),
+        mapOf("variants" to listOf(body)),
+      )
+    val image = playTree(scene(slot))
+    assertTrue(image.isRed(200, 225), "the bounding box drew nothing")
+    assertTrue(!image.isRed(120, 225) && !image.isRed(300, 225), "drawn past the bounding box")
+  }
+
+  @Test
+  fun aSlotDrawsTheLayoutForItsDefaultType() {
+    fun layout(type: String, color: String) =
+      WatchFaceNode(
+        "body-$type",
+        "wff/complication",
+        mapOf("type" to type),
+        mapOf(
+          "content" to
+            listOf(
+              WatchFaceNode(
+                "fill-$type",
+                "wff/part-draw",
+                mapOf("shape" to "rectangle", "fillColor" to color),
+              ),
+            ),
+        ),
+      )
+    fun slot(defaultType: String) =
+      WatchFaceNode(
+        "slot",
+        "wff/complication-slot",
+        mapOf(
+          "x" to "100",
+          "y" to "200",
+          "width" to "250",
+          "height" to "50",
+          "supportedTypes" to "SHORT_TEXT EMPTY",
+          "defaultSystemProviderType" to defaultType,
+        ),
+        mapOf(
+          "variants" to listOf(layout("EMPTY", "#ffff0000"), layout("SHORT_TEXT", "#ff00ff00")),
+        ),
+      )
+    val short = playTree(scene(slot("SHORT_TEXT"))).at(225, 225)
+    assertTrue(short.green > 0.8f && short.red < 0.2f, "the EMPTY layout was drawn: $short")
+    assertTrue(playTree(scene(slot("EMPTY"))).isRed(225, 225), "the EMPTY layout was not drawn")
+  }
+
+  @Test
   fun aComplicationSlotTurnsByItsOwnAngle() {
     val red =
       WatchFaceNode(

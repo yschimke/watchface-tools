@@ -169,7 +169,9 @@ private fun Children(node: WatchFaceNode, context: TreeContext, vararg slots: St
 private class Motion(
   val rotation: RemoteFloat?,
   val ambientAlpha: Float?,
-  /** A transform with `mode="BY"` adds to the static angle; the default, TO, replaces it. */
+  /**
+   * Every transform has `mode="BY"`, adding to the static angle; any TO (the default) replaces it.
+   */
   val rotationAddsToAngle: Boolean = false,
 ) {
   val hiddenInAmbient: Boolean
@@ -198,7 +200,7 @@ private fun visibility(staticAlpha: Float, motion: Motion, context: TreeContext)
 
 private fun motion(node: WatchFaceNode, context: TreeContext): Motion {
   var rotation: RemoteFloat? = null
-  var rotationAddsToAngle = false
+  var replacesAngle = false
   var ambientAlpha: Float? = null
   val staticAlpha = context.props(node).alpha()
   for (child in node.slots.values.flatten()) {
@@ -206,7 +208,7 @@ private fun motion(node: WatchFaceNode, context: TreeContext): Motion {
     when (child.component) {
       "wff/transform" ->
         if ((props["target"] ?: "angle") == "angle") {
-          rotation =
+          val turn =
             when (props["rotateWith"]) {
               "hour" -> WatchFaceTime.hourAngle()
               "minute" -> WatchFaceTime.minuteAngle()
@@ -217,7 +219,12 @@ private fun motion(node: WatchFaceNode, context: TreeContext): Motion {
                 null
               }
             }
-          rotationAddsToAngle = props["mode"] == "BY"
+          // In document order: BY adds to the rotation so far, TO replaces it and the angle.
+          if (turn != null) {
+            val by = props["mode"] == "BY"
+            rotation = if (by) rotation?.let { it + turn } ?: turn else turn
+            if (!by) replacesAngle = true
+          }
         } else {
           context.note(child, "a transform of `${props["target"]}` is drawn at its static value")
         }
@@ -238,7 +245,7 @@ private fun motion(node: WatchFaceNode, context: TreeContext): Motion {
       "wff/gyro" -> context.note(child, "Remote Compose has no wrist tilt; drawn untilted")
     }
   }
-  return Motion(rotation, ambientAlpha, rotationAddsToAngle)
+  return Motion(rotation, ambientAlpha, rotationAddsToAngle = !replacesAngle)
 }
 
 /** A part's box in its parent's coordinates; a missing width or height is the enclosing box's. */
@@ -692,7 +699,18 @@ private fun ComplicationSlot(node: WatchFaceNode, p: Props, context: TreeContext
   val motion = motion(node, context)
   val shown = visibility(p.alpha(), motion, context)
   if (!shown.drawn) return
-  val body = node.slots["variants"].orEmpty().firstOrNull { it.component == "wff/complication" }
+  // The layout for the slot's default data type, as the watch shows it before the user picks.
+  val type =
+    p["defaultSystemProviderType"]?.takeIf { it.isNotBlank() }
+      ?: p["supportedTypes"]?.split(' ')?.firstOrNull { it.isNotBlank() }
+      ?: "SHORT_TEXT"
+  val layouts = node.slots["variants"].orEmpty().filter { it.component == "wff/complication" }
+  val body =
+    layouts.firstOrNull { context.props(it)["type"] == type }
+      ?: layouts.firstOrNull { context.props(it)["type"].isNullOrBlank() }
+  if (body == null && layouts.isNotEmpty()) {
+    context.note(node, "no layout for the default type $type; the host-filled slot is drawn")
+  }
   WatchFaceGroup(
     x = x,
     y = y,
@@ -704,10 +722,13 @@ private fun ComplicationSlot(node: WatchFaceNode, p: Props, context: TreeContext
     pivotY = p.float("pivotY") ?: 0.5f,
     hiddenInAmbient = motion.hiddenInAmbient,
     shownOnlyInAmbient = shown.shownOnlyInAmbient,
-    // A complication's drawing stays inside its slot.
+    // A complication's drawing stays inside its slot, or the bounding box it states.
     clip = true,
+    clipArea = boundingArea(p, w, h),
   ) {
-    if (body == null) {
+    if (body == null && type == "EMPTY") {
+      // No provider chosen and no EMPTY layout: the watch draws nothing.
+    } else if (body == null) {
       WatchFaceComplicationSlot(
         slotId,
         0f,
@@ -724,6 +745,25 @@ private fun ComplicationSlot(node: WatchFaceNode, p: Props, context: TreeContext
       for (child in body.slots["content"].orEmpty()) Node(child, inner)
     }
   }
+}
+
+/**
+ * A slot's `<BoundingBox>` in its own coordinates when the design states one (`bounds:*` with
+ * `boundsAttrOrder`, as an import keeps them), else null for the slot's whole box.
+ */
+private fun boundingArea(p: Props, width: Float, height: Float): WatchFaceClipArea? {
+  val listed = p["boundsAttrOrder"]?.split(' ')?.filter { it.isNotEmpty() }?.toSet().orEmpty()
+  if (listed.isEmpty()) return null
+  fun stated(name: String, computed: Float) =
+    if (name in listed) p.float("bounds:$name") ?: computed else computed
+  val area =
+    WatchFaceClipArea(
+      stated("x", 0f),
+      stated("y", 0f),
+      stated("width", width),
+      stated("height", height),
+    )
+  return area.takeIf { it != WatchFaceClipArea(0f, 0f, width, height) }
 }
 
 /**

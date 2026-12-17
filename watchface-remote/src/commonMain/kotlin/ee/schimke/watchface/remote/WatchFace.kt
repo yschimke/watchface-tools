@@ -61,8 +61,8 @@ internal sealed interface WatchFaceTransform {
     val pivotY: Float,
   ) : WatchFaceTransform
 
-  /** Clips to (0, 0)..([width], [height]) in the coordinates the earlier transforms set up. */
-  data class Clip(val width: Float, val height: Float) : WatchFaceTransform
+  /** Clips to the [area] in the coordinates the earlier transforms set up. */
+  data class Clip(val area: WatchFaceClipArea) : WatchFaceTransform
 }
 
 /** The frame of the face being authored; components outside a [RemoteWatchFace] refuse to draw. */
@@ -109,7 +109,8 @@ public fun RemoteWatchFace(
  * x [height], and scales them by [scaleX] / [scaleY]. [hiddenInAmbient] is the common `<Variant
  * mode="AMBIENT" target="alpha" value="0">`; [shownOnlyInAmbient] its opposite, an element at
  * `alpha="0"` that an ambient variant shows. A NaN [width] or [height] takes the enclosing box's.
- * [clip] keeps its children inside its box, as WFF does for a complication's drawing.
+ * [clip] keeps its children inside its box, as WFF does for a complication's drawing; [clipArea],
+ * in the group's own coordinates, keeps them inside that area instead (a slot's `<BoundingBox>`).
  */
 @Composable
 @RemoteComposable
@@ -127,6 +128,7 @@ public fun WatchFaceGroup(
   hiddenInAmbient: Boolean = false,
   shownOnlyInAmbient: Boolean = false,
   clip: Boolean = false,
+  clipArea: WatchFaceClipArea? = null,
   content: @Composable @RemoteComposable () -> Unit,
 ) {
   val frame = requireFrame("WatchFaceGroup")
@@ -155,10 +157,21 @@ public fun WatchFaceGroup(
       val shown = WatchFaceAmbient.isAmbient()
       add(WatchFaceTransform.Scale(shown, shown, px, py))
     }
-    if (clip) add(WatchFaceTransform.Clip(w, h))
+    when {
+      clipArea != null -> add(WatchFaceTransform.Clip(clipArea))
+      clip -> add(WatchFaceTransform.Clip(WatchFaceClipArea(0f, 0f, w, h)))
+    }
   }
   CompositionLocalProvider(LocalWatchFaceFrame provides frame.plus(added, w, h)) { content() }
 }
+
+/** A rectangle at ([x], [y]), [width] x [height], that a [WatchFaceGroup] clips its children to. */
+public data class WatchFaceClipArea(
+  public val x: Float,
+  public val y: Float,
+  public val width: Float,
+  public val height: Float,
+)
 
 /** Defaults shared by the components. */
 public object WatchFaceDefaults {
@@ -206,7 +219,7 @@ private fun RemoteDrawScope.applyTransforms(
         next,
       )
     is WatchFaceTransform.Clip ->
-      clipRect(0f.rf, 0f.rf, transform.width.rf, transform.height.rf, next)
+      with(transform.area) { clipRect(x.rf, y.rf, (x + width).rf, (y + height).rf, next) }
   }
 }
 
