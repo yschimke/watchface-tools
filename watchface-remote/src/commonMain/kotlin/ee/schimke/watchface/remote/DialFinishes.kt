@@ -87,6 +87,7 @@ public fun RemoteGuillocheDial(
   density: Int = 30,
 ) {
   require(density > 0) { "a guilloché needs at least one line" }
+  if (radius <= 0f) return
   WatchFaceCanvas {
     drawCircle(fill(color), radius.rf, off(centerX, centerY))
     clipPath(circlePath(centerX, centerY, radius)) {
@@ -122,8 +123,11 @@ public fun RemoteGuillocheDial(
           val lit = withAlpha(0xFFFFFFFF, 0x55)
           for (angle in listOf(45f, -45f)) {
             rotate(angle.rf, off(centerX, centerY)) {
-              var x = centerX - reach
-              while (x <= centerX + reach) {
+              // A counted loop: the groove count depends only on the density, never on a step
+              // that a degenerate radius could make zero.
+              val grooves = (2f * reach / step).toInt()
+              for (groove in 0..grooves) {
+                val x = centerX - reach + groove * step
                 drawLine(
                   stroke(lineColor, 1.6f, round = false),
                   off(x, centerY - reach),
@@ -134,7 +138,6 @@ public fun RemoteGuillocheDial(
                   off(x + 1.8f, centerY - reach),
                   off(x + 1.8f, centerY + reach),
                 )
-                x += step
               }
             }
           }

@@ -206,6 +206,16 @@ class WatchFaceFeaturesRenderTest {
   }
 
   @Test
+  fun degenerateDesignValuesDrawWithoutHangingOrThrowing() {
+    // A zero radius once looped forever in the hobnail pattern; a zero density threw.
+    for (pattern in listOf("hobnail", "wave", "concentric")) {
+      featureFace("rc/guilloche-dial", mapOf("pattern" to pattern, "radius" to "0"))
+      featureFace("rc/guilloche-dial", mapOf("pattern" to pattern, "density" to "0"))
+    }
+    featureFace("rc/sunburst-dial", mapOf("rays" to "-3"))
+  }
+
+  @Test
   fun theBinaryClockCountsTenHours() {
     val image = face { RemoteBinaryClock() }
     save("binary-clock-10-08-32", image)

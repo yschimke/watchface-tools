@@ -206,7 +206,7 @@ private fun featureList(): List<WatchFaceFeatures.Feature> =
         it.float("radius"),
         it.color("color"),
         it.color("highlight"),
-        it.int("rays"),
+        it.int("rays").coerceIn(0, 720),
       )
     },
     feature(
@@ -230,7 +230,7 @@ private fun featureList(): List<WatchFaceFeatures.Feature> =
         it.float("radius"),
         it.color("color"),
         it.color("lineColor"),
-        it.int("density"),
+        it.int("density").coerceIn(1, 200),
       )
     },
     feature(
