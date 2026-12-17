@@ -1,0 +1,81 @@
+# watchface-remote
+
+Watch face components as [Remote Compose](https://developer.android.com/jetpack/androidx/releases/compose-remote)
+composables, on rc-players' Compose Multiplatform creation API (`ee.schimke.composeai:rc-creation-compose`),
+for the JVM and Kotlin/Wasm.
+
+The component catalog is a **superset of the Watch Face Format's**:
+
+- every element the UI Builder's `wff-watchface` catalog models (`wff/…` ids) has a composable here
+  (or, for declarations such as `ColorConfiguration`, a defined meaning), so any WFF design plays as
+  Remote Compose;
+- components only Remote Compose can draw (`rc/…` ids) let a design go further. A face that uses one
+  runs on Remote Compose only, and the WFF exporter refuses it by name.
+
+`WatchFaceComponents` lists them all, with the WFF element each mirrors and whether Remote Compose
+draws it faithfully, approximately, or only Remote Compose can.
+
+```kotlin
+dependencies {
+  implementation(platform("ee.schimke.watchface:watchface-tools-bom:<version>"))
+  implementation("ee.schimke.watchface:watchface-remote")
+}
+```
+
+## Authoring a face with the composables
+
+```kotlin
+val bytes: ByteArray = captureRemoteWatchFace {
+  RemoteWatchFace(backgroundColor = 0xFF101418) {
+    // WFF's components…
+    WatchFacePartDraw(WatchFaceShape.ELLIPSE, 9f, 9f, 432f, 432f, stroke = WatchFacePaint.stroke(0xFF2A3441, 6f))
+    WatchFaceTimeText("HH:mm", 0f, 175f, 450f, 100f, fontSize = 88f)
+    WatchFaceClockHand(WatchFaceHand.HOUR, 219f, 115f, 12f, 120f)
+    // …and Remote Compose's own.
+    RemoteTickRing()
+    RemoteDayProgressRing(radius = 170f)
+    RemoteProgressRing(RemoteFloat.createNamedRemoteFloat("steps.fraction", 0f), radius = 150f)
+    RemoteSecondsTrail()
+  }
+}
+```
+
+Every component draws in the face's own pixel space (450 x 450 unless `RemoteWatchFace` says
+otherwise), as WFF positions elements, and scales to whatever size the player gives the document.
+`WatchFaceGroup` moves, turns and scales its children, by constants or by expressions such as
+`WatchFaceTime.hourAngle()`.
+
+## Playing a UI Builder design without WFF XML
+
+`RemoteWatchFaceTree` takes a `WatchFaceNode` tree — a design document's nodes, with each property
+the WFF attribute name the design already carries — and plays it with the composables above. Nothing
+writes or parses WFF XML on the way; `captureRemoteWatchFace(root)` returns the `.rc` bytes, in the
+browser as well as on a server. What Remote Compose cannot show (a bitmap resource, a gyro, a
+`Launch`, a custom transform expression) is reported through `onNote` rather than dropped silently.
+
+| Analog template | Digital template | A Remote Compose-only face |
+| --- | --- | --- |
+| ![Analog template](renders/analog-watch-face.png) | ![Digital template](renders/digital-watch-face.png) | ![Remote-only face](renders/remote-only-watch-face.png) |
+
+The first two are `ui-builder-catalog/ui-builder/designs/*.json`, read as node trees and played by
+the CMP player in `RemoteWatchFaceRenderTest`; the third uses the `rc/…` components. Regenerate with
+`./gradlew :watchface-remote:jvmTest -Pwatchface.remote.renders=watchface-remote/renders`.
+
+## What a host supplies
+
+| Named value | What it is |
+| --- | --- |
+| `watchface.ambient` (float) | 1 in ambient, 0 interactive. Hides `<Variant mode="AMBIENT" target="alpha" value="0">` parts and second hands. |
+| `watchface.complication.<slotId>.text` / `.title` (string) | A complication's data; `--` until set. |
+| any name an `rc/progress-ring` names | Its progress, 0–1. |
+
+## Remote-Compose-only components
+
+| Id | Composable | Why WFF cannot |
+| --- | --- | --- |
+| `rc/progress-ring` | `RemoteProgressRing` | One expression drives the sweep and the round moving cap; WFF needs a transform per arc. |
+| `rc/day-progress-ring` | `RemoteDayProgressRing` | As above, over the day. |
+| `rc/seconds-trail` | `RemoteSecondsTrail` | A frame-rate arc through the minute. |
+| `rc/tick-ring` | `RemoteTickRing` | Any number of ticks from one loop; WFF spells each as a rotated group. |
+| `rc/curved-text` | `RemoteCurvedText` | Text round a circle at any format version. |
+| `rc/world-clock` | `RemoteWorldClock` | WFF has only the device's own time zone. |

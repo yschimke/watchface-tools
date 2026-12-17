@@ -1,0 +1,60 @@
+import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
+plugins {
+  alias(libs.plugins.kotlin.multiplatform)
+  alias(libs.plugins.compose.multiplatform)
+  alias(libs.plugins.kotlin.compose)
+  alias(libs.plugins.ktfmt)
+  id("watchface.maven-publishing")
+}
+
+description =
+  "Watch face components as Remote Compose composables: every Watch Face Format element, plus " +
+    "components only Remote Compose can draw, authored on rc-players' Compose Multiplatform " +
+    "creation API and captured to a .rc document (JVM and Kotlin/Wasm)."
+
+ktfmt { googleStyle() }
+
+kotlin {
+  explicitApi()
+
+  // The same Java 17 floor as wff-core: compose-ui-builder's server-side runtime consumes it.
+  jvm { compilerOptions { jvmTarget.set(JvmTarget.JVM_17) } }
+
+  @OptIn(ExperimentalWasmDsl::class) wasmJs { browser() }
+
+  sourceSets {
+    commonMain.dependencies {
+      api(project.dependencies.platform(libs.rc.creation.bom))
+      api(libs.rc.creation.compose)
+      @Suppress("DEPRECATION") api(compose.runtime)
+    }
+    commonTest.dependencies { implementation(libs.kotlin.test) }
+    jvmTest.dependencies {
+      implementation(libs.rc.player.compose)
+      implementation(libs.rc.player.protocol)
+      implementation(libs.kotlinx.coroutines.test)
+      implementation(libs.kotlinx.serialization.json)
+      @Suppress("DEPRECATION") implementation(compose.desktop.currentOs)
+      @OptIn(org.jetbrains.compose.ExperimentalComposeLibrary::class) @Suppress("DEPRECATION")
+      implementation(compose.uiTest)
+    }
+  }
+}
+
+// Render evidence: `-Pwatchface.remote.renders=<dir>` makes the JVM tests write the PNGs they play.
+tasks.named<Test>("jvmTest") {
+  providers.gradleProperty("watchface.remote.renders").orNull?.let {
+    systemProperty("watchface.remote.renders", rootProject.file(it).absolutePath)
+  }
+}
+
+// The tests are JVM-only (they play captures with the CMP player over Skiko); there is nothing to
+// run in a browser, and the Compose plugin otherwise asks for a Wasm executable to host ui-test.
+// The Wasm target is still compiled by `check` and by CI's `compileKotlinWasmJs`.
+tasks
+  .matching {
+    it.name == "checkComposeUiTestConfigurationForWasmJs" || it.name == "wasmJsBrowserTest"
+  }
+  .configureEach { enabled = false }

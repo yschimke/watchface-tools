@@ -25,6 +25,10 @@ validatorPush = "1.1.0-alpha01"
 # rc-players (yschimke/rc-players): publishes a Remote Compose document as a launcher widget, for
 # :mobile-app.
 rcPlayers = "3.12.1"
+# rc-players' Compose Multiplatform Remote Compose creation stack (`rc-creation-compose`), which
+# :watchface-remote authors on, and the CMP player its tests play the captured documents with. Kept
+# apart from `rcPlayers` so the library and :mobile-app's launcher widget can move independently.
+rcCreation = "4.13.3"
 # compose-ai-tools: the preview renderer behind .github/workflows/compose-preview.yml. The CI
 # action installs the CLI at this plugin version (cli-version: auto), so bump it here only.
 composePreviewPlugin = "2.109.2"
@@ -69,6 +73,11 @@ kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutine
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
 rc-players-bom = { module = "ee.schimke.composeai:rc-players-bom", version.ref = "rcPlayers" }
 rc-widget-launcher-core = { module = "ee.schimke.composeai:rc-widget-launcher-core" }
+rc-creation-bom = { module = "ee.schimke.composeai:rc-players-bom", version.ref = "rcCreation" }
+rc-creation-compose = { module = "ee.schimke.composeai:rc-creation-compose" }
+rc-creation-foundation = { module = "ee.schimke.composeai:rc-creation-foundation" }
+rc-player-compose = { module = "ee.schimke.composeai:rc-player-compose" }
+rc-player-protocol = { module = "ee.schimke.composeai:rc-player-protocol" }
 compose-material3 = { module = "androidx.compose.material3:material3" }
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
 androidx-test-junit = { module = "androidx.test.ext:junit", version.ref = "androidxTest" }

@@ -1,0 +1,588 @@
+@file:Suppress("RestrictedApi")
+
+package ee.schimke.watchface.remote
+
+import androidx.compose.runtime.Composable
+import ee.schimke.composeai.rccreation.compose.layout.RemoteComposable
+import ee.schimke.composeai.rccreation.compose.state.RemoteFloat
+import ee.schimke.composeai.rccreation.compose.state.RemoteString
+import ee.schimke.composeai.rccreation.compose.state.rf
+import ee.schimke.composeai.rccreation.compose.state.rs
+
+/**
+ * A watch face as a tree of [WatchFaceComponents] nodes: the shape of a UI Builder design in the
+ * `wff-watchface` catalog (or its Remote Compose superset), with each property the WFF attribute
+ * name and its value as text (`"450"`, `"#ff4285f4"`, `"round-rectangle"`). [slots] are the
+ * design's named slots (`content`, `variants`, `hands`, `texts`, `options`, `face`, …), each in
+ * document order.
+ */
+public data class WatchFaceNode(
+  val id: String,
+  val component: String,
+  val properties: Map<String, String> = emptyMap(),
+  val slots: Map<String, List<WatchFaceNode>> = emptyMap(),
+)
+
+/** Why a node in a [WatchFaceNode] tree could not be drawn faithfully. */
+public data class WatchFaceTreeNote(val nodeId: String, val component: String, val message: String)
+
+/**
+ * Plays a [WatchFaceNode] tree as Remote Compose, directly: no WFF XML is written or parsed. Every
+ * `wff/…` component is drawn with this library's composables, every `rc/…` component with its
+ * Remote-Compose-only counterpart. What Remote Compose cannot show (a bitmap resource, a gyro, a
+ * `Launch`) is skipped and reported through [onNote], never silently.
+ *
+ * Colours written as `[CONFIGURATION.<id>.<n>]` take colour `n` of the configuration's default
+ * option, and a configuration-driven container draws its default branch, as the editor's canvas
+ * does before the user picks.
+ */
+@Composable
+@RemoteComposable
+public fun RemoteWatchFaceTree(
+  root: WatchFaceNode,
+  onNote: (WatchFaceTreeNote) -> Unit = {},
+) {
+  require(root.component == "wff/scene") {
+    "the root of a watch face is wff/scene, not ${root.component}"
+  }
+  val context = TreeContext(Configurations.from(root), onNote)
+  val props = context.props(root)
+  RemoteWatchFace(
+    width = props.int("width") ?: WatchFaceDefaults.SIZE,
+    height = props.int("height") ?: WatchFaceDefaults.SIZE,
+    backgroundColor = props.color("backgroundColor") ?: 0xFF000000,
+    clipCircle = (props["clipShape"] ?: "CIRCLE").equals("CIRCLE", ignoreCase = true),
+  ) {
+    for (child in root.slots["content"].orEmpty()) Node(child, context)
+  }
+}
+
+/** The configuration defaults a tree's colours and switches read. */
+internal class Configurations(
+  private val colors: Map<String, List<Long>>,
+  private val defaults: Map<String, String>,
+) {
+  fun color(configuration: String, index: Int): Long? = colors[configuration]?.getOrNull(index)
+
+  fun default(configuration: String): String? = defaults[configuration]
+
+  companion object {
+    fun from(scene: WatchFaceNode): Configurations {
+      val colors = mutableMapOf<String, List<Long>>()
+      val defaults = mutableMapOf<String, String>()
+      fun visit(node: WatchFaceNode) {
+        val id = node.properties["id"]
+        val default = node.properties["defaultValue"]
+        if (id != null && default != null) defaults[id] = default
+        if (node.component == "wff/color-configuration" && id != null) {
+          val options = node.slots["options"].orEmpty()
+          val chosen =
+            options.firstOrNull { it.properties["id"] == default } ?: options.firstOrNull()
+          colors[id] =
+            chosen?.properties?.get("colors")?.split(' ')?.mapNotNull(::parseColor).orEmpty()
+        }
+        node.slots.values.flatten().forEach(::visit)
+      }
+      scene.slots.filterKeys { it != "content" }.values.flatten().forEach(::visit)
+      return Configurations(colors, defaults)
+    }
+  }
+}
+
+internal class TreeContext(
+  val configurations: Configurations,
+  val onNote: (WatchFaceTreeNote) -> Unit,
+) {
+  fun props(node: WatchFaceNode): Props =
+    Props(node.properties + extras(node.properties["wffExtras"]), configurations)
+
+  fun note(node: WatchFaceNode, message: String) =
+    onNote(WatchFaceTreeNote(node.id, node.component, message))
+}
+
+internal class Props(
+  private val values: Map<String, String>,
+  private val configurations: Configurations,
+) {
+  operator fun get(name: String): String? = values[name]
+
+  fun float(name: String): Float? = values[name]?.trim()?.toFloatOrNull()
+
+  fun int(name: String): Int? = float(name)?.toInt()
+
+  fun color(name: String): Long? {
+    val raw = values[name]?.trim() ?: return null
+    CONFIGURATION_COLOR.matchEntire(raw)?.let { match ->
+      return configurations.color(match.groupValues[1], match.groupValues[2].toInt())
+    }
+    return parseColor(raw)
+  }
+}
+
+private val CONFIGURATION_COLOR = Regex("""\[CONFIGURATION\.([^.\]]+)\.(\d+)]""")
+
+/** `#rrggbb` or `#aarrggbb`, as WFF writes colours. */
+internal fun parseColor(text: String): Long? {
+  val hex = text.trim().removePrefix("#")
+  val value = hex.toLongOrNull(16) ?: return null
+  return when (hex.length) {
+    6 -> 0xFF000000 or value
+    8 -> value
+    else -> null
+  }
+}
+
+/** The flat `{"name":"value",…}` object a builtin keeps in `wffExtras`. */
+internal fun extras(json: String?): Map<String, String> {
+  if (json.isNullOrBlank()) return emptyMap()
+  return Regex(""""([^"\\]+)"\s*:\s*"((?:[^"\\]|\\.)*)"""").findAll(json).associate {
+    it.groupValues[1] to it.groupValues[2].replace("\\\"", "\"").replace("\\\\", "\\")
+  }
+}
+
+@Composable
+private fun Children(node: WatchFaceNode, context: TreeContext, vararg slots: String) {
+  for (slot in slots) for (child in node.slots[slot].orEmpty()) Node(child, context)
+}
+
+/** How a node's `variants` and `wff/transform` children change the group it is drawn in. */
+private class Motion(val rotation: RemoteFloat?, val hiddenInAmbient: Boolean)
+
+private fun motion(node: WatchFaceNode, context: TreeContext): Motion {
+  var rotation: RemoteFloat? = null
+  var hidden = false
+  for (child in node.slots.values.flatten()) {
+    val props = context.props(child)
+    when (child.component) {
+      "wff/transform" ->
+        if ((props["target"] ?: "angle") == "angle") {
+          rotation =
+            when (props["rotateWith"]) {
+              "hour" -> WatchFaceTime.hourAngle()
+              "minute" -> WatchFaceTime.minuteAngle()
+              "second-ticking" -> WatchFaceTime.secondAngleTicking()
+              "second-sweep" -> WatchFaceTime.secondAngleSweep()
+              else -> {
+                context.note(child, "a custom transform expression is drawn at its static value")
+                null
+              }
+            }
+        } else {
+          context.note(child, "a transform of `${props["target"]}` is drawn at its static value")
+        }
+      "wff/variant" ->
+        if (
+          (props["mode"] ?: "AMBIENT") == "AMBIENT" &&
+            props["target"] == "alpha" &&
+            props.float("value") == 0f
+        ) {
+          hidden = true
+        } else {
+          context.note(child, "only an ambient variant that hides (alpha 0) is played")
+        }
+      "wff/gyro" -> context.note(child, "Remote Compose has no wrist tilt; drawn untilted")
+    }
+  }
+  return Motion(rotation, hidden)
+}
+
+@Composable
+private fun Moving(node: WatchFaceNode, context: TreeContext, content: @Composable () -> Unit) {
+  val motion = motion(node, context)
+  if (motion.rotation == null && !motion.hiddenInAmbient) {
+    content()
+  } else {
+    WatchFaceGroup(rotation = motion.rotation, hiddenInAmbient = motion.hiddenInAmbient) {
+      content()
+    }
+  }
+}
+
+@Composable
+private fun Node(node: WatchFaceNode, context: TreeContext) {
+  val p = context.props(node)
+  when (node.component) {
+    "wff/group",
+    "wff/analog-clock",
+    "wff/digital-clock" -> {
+      val motion = motion(node, context)
+      WatchFaceGroup(
+        x = p.float("x") ?: 0f,
+        y = p.float("y") ?: 0f,
+        width = p.float("width") ?: Float.NaN,
+        height = p.float("height") ?: Float.NaN,
+        angle = p.float("angle") ?: 0f,
+        rotation = motion.rotation,
+        pivotX = p.float("pivotX") ?: 0.5f,
+        pivotY = p.float("pivotY") ?: 0.5f,
+        scaleX = p.float("scaleX") ?: 1f,
+        scaleY = p.float("scaleY") ?: 1f,
+        hiddenInAmbient = motion.hiddenInAmbient,
+      ) {
+        if (node.component == "wff/digital-clock") {
+          val w = p.float("width") ?: WatchFaceDefaults.SIZE.toFloat()
+          val h = p.float("height") ?: WatchFaceDefaults.SIZE.toFloat()
+          for (text in node.slots["texts"].orEmpty()) TimeText(text, context, w, h)
+        }
+        Children(node, context, "content", "hands")
+      }
+    }
+    "wff/part-draw" -> Moving(node, context) { PartDraw(node, p, context) }
+    "wff/part-text" -> Moving(node, context) { PartText(node, p, context, complicationSlot = null) }
+    "wff/clock-hand" -> {
+      val hand =
+        when (p["type"]) {
+          "hour" -> WatchFaceHand.HOUR
+          "minute" -> WatchFaceHand.MINUTE
+          else -> WatchFaceHand.SECOND
+        }
+      val w = p.float("width") ?: 12f
+      WatchFaceClockHand(
+        hand,
+        p.float("x") ?: 0f,
+        p.float("y") ?: 0f,
+        w,
+        p.float("height") ?: 200f,
+        color = p.color("tintColor") ?: 0xFFFFFFFF,
+        cornerRadius = w / 2f,
+        hiddenInAmbient = motion(node, context).hiddenInAmbient,
+      )
+      context.note(node, "the hand's bitmap `${p["resource"]}` is drawn as a rounded bar")
+    }
+    "wff/complication-slot" -> ComplicationSlot(node, p, context)
+    "wff/part-image" -> {
+      context.note(node, "bitmap `${p["resource"]}` is not carried; its bounds are outlined")
+      WatchFacePartDraw(
+        WatchFaceShape.RECTANGLE,
+        p.float("x") ?: 0f,
+        p.float("y") ?: 0f,
+        p.float("width") ?: 0f,
+        p.float("height") ?: 0f,
+        stroke = WatchFacePaint.stroke(0x66FFFFFF, 2f),
+      )
+    }
+    "wff/scene-boolean-configuration",
+    "wff/scene-list-configuration" -> {
+      val options = node.slots["options"].orEmpty()
+      val default = p["id"]?.let(context.configurations::default)
+      val chosen = options.firstOrNull { it.properties["id"] == default } ?: options.firstOrNull()
+      if (chosen != null) Children(chosen, context, "content")
+    }
+    "wff/condition" -> {
+      context.note(node, "a condition draws its default branch")
+      val branch =
+        node.slots.values.flatten().firstOrNull { it.component == "wff/default" }
+          ?: node.slots.values.flatten().firstOrNull { it.component == "wff/compare" }
+      if (branch != null) Children(branch, context, "content")
+    }
+    "wff/launch" -> {
+      context.note(node, "Launch is not played; its parts are drawn")
+      Children(node, context, "content")
+    }
+    "wff/transform",
+    "wff/variant",
+    "wff/gyro" -> Unit // read by the parent through motion()
+    "wff/raw" -> context.note(node, "raw WFF is not played by Remote Compose")
+    "rc/progress-ring" ->
+      RemoteProgressRing(
+        progress = progressSource(p["progress"]),
+        centerX = p.float("centerX") ?: 225f,
+        centerY = p.float("centerY") ?: 225f,
+        radius = p.float("radius") ?: 200f,
+        strokeWidth = p.float("strokeWidth") ?: 12f,
+        color = p.color("color") ?: 0xFF4FC3F7,
+        trackColor = p.color("trackColor"),
+        startAngle = p.float("startAngle") ?: 0f,
+      )
+    "rc/day-progress-ring" ->
+      RemoteDayProgressRing(
+        centerX = p.float("centerX") ?: 225f,
+        centerY = p.float("centerY") ?: 225f,
+        radius = p.float("radius") ?: 200f,
+        strokeWidth = p.float("strokeWidth") ?: 8f,
+        color = p.color("color") ?: 0xFFFFA726,
+        trackColor = p.color("trackColor"),
+      )
+    "rc/seconds-trail" ->
+      RemoteSecondsTrail(
+        centerX = p.float("centerX") ?: 225f,
+        centerY = p.float("centerY") ?: 225f,
+        radius = p.float("radius") ?: 214f,
+        strokeWidth = p.float("strokeWidth") ?: 6f,
+        color = p.color("color") ?: 0xFFFF5252,
+      )
+    "rc/tick-ring" ->
+      RemoteTickRing(
+        count = p.int("count") ?: 60,
+        centerX = p.float("centerX") ?: 225f,
+        centerY = p.float("centerY") ?: 225f,
+        radius = p.float("radius") ?: 215f,
+        length = p.float("length") ?: 10f,
+        width = p.float("tickWidth") ?: 3f,
+        color = p.color("color") ?: 0x99FFFFFF,
+        majorEvery = p.int("majorEvery") ?: 5,
+        majorLength = p.float("majorLength") ?: 24f,
+        majorWidth = p.float("majorWidth") ?: 6f,
+        majorColor = p.color("majorColor") ?: 0xFFFFFFFF,
+      )
+    "rc/curved-text" ->
+      RemoteCurvedText(
+        text = p["text"] ?: "",
+        centerX = p.float("centerX") ?: 225f,
+        centerY = p.float("centerY") ?: 225f,
+        radius = p.float("radius") ?: 190f,
+        angle = p.float("angle") ?: 0f,
+        fontSize = p.float("fontSize") ?: 24f,
+        color = p.color("color") ?: 0xFFFFFFFF,
+        outside = p["placement"] == "outside",
+      )
+    "rc/world-clock" ->
+      RemoteWorldClock(
+        label = p["label"] ?: "UTC",
+        offsetHours = p.float("offsetHours") ?: 0f,
+        x = p.float("x") ?: 0f,
+        y = p.float("y") ?: 0f,
+        width = p.float("width") ?: 200f,
+        height = p.float("height") ?: 40f,
+        fontSize = p.float("fontSize") ?: 28f,
+        color = p.color("color") ?: 0xFFFFFFFF,
+      )
+    else ->
+      if (WatchFaceComponents[node.component] == null) {
+        context.note(node, "unknown component; skipped")
+      }
+  }
+}
+
+/** What an `rc/progress-ring` fills by: a clock fraction, a named value, or a constant. */
+private fun progressSource(source: String?): RemoteFloat =
+  when (val s = source?.trim().orEmpty()) {
+    "",
+    "day" -> WatchFaceTime.dayFraction()
+    "minute" -> WatchFaceTime.minuteFraction()
+    else ->
+      s.toFloatOrNull()?.rf ?: RemoteFloat.createNamedRemoteFloat(s.removePrefix("named:"), 0f)
+  }
+
+private val SHAPE_TYPES =
+  mapOf(
+    "ellipse" to WatchFaceShape.ELLIPSE,
+    "rectangle" to WatchFaceShape.RECTANGLE,
+    "round-rectangle" to WatchFaceShape.ROUND_RECTANGLE,
+    "arc" to WatchFaceShape.ARC,
+    "line" to WatchFaceShape.LINE,
+  )
+
+@Composable
+private fun PartDraw(node: WatchFaceNode, p: Props, context: TreeContext) {
+  val x = p.float("x") ?: 0f
+  val y = p.float("y") ?: 0f
+  val w = p.float("width") ?: 0f
+  val h = p.float("height") ?: 0f
+  val shapes = node.slots["content"].orEmpty().filter { it.component == "wff/shape" }
+  if (shapes.isEmpty()) {
+    // The shorthand: one inline shape from the part's own properties.
+    val shape = SHAPE_TYPES[p["shape"] ?: "ellipse"] ?: WatchFaceShape.ELLIPSE
+    WatchFacePartDraw(
+      shape,
+      x,
+      y,
+      w,
+      h,
+      fill = p.color("fillColor")?.let(WatchFacePaint::fill),
+      stroke =
+        p.color("strokeColor")?.let { WatchFacePaint.stroke(it, p.float("strokeWidth") ?: 1f) },
+      cornerRadiusX = p.float("cornerRadiusX") ?: 0f,
+      cornerRadiusY = p.float("cornerRadiusY") ?: p.float("cornerRadiusX") ?: 0f,
+      startAngle = p.float("startAngle") ?: 0f,
+      endAngle = p.float("endAngle") ?: 360f,
+    )
+    return
+  }
+  WatchFaceGroup(x = x, y = y, width = w, height = h) {
+    for (shapeNode in shapes) {
+      val s = context.props(shapeNode)
+      val shape = SHAPE_TYPES[s["shape"]] ?: continue
+      val paints = shapeNode.slots["content"].orEmpty()
+      val fill =
+        paints.firstOrNull { it.component == "wff/fill" }?.let { context.props(it).color("color") }
+      val strokeNode = paints.firstOrNull { it.component == "wff/stroke" }?.let(context::props)
+      val (sx, sy, sw, sh) =
+        if (shape == WatchFaceShape.ARC) {
+          val cw = s.float("width") ?: w
+          val ch = s.float("height") ?: h
+          listOf(
+            (s.float("centerX") ?: (w / 2f)) - cw / 2f,
+            (s.float("centerY") ?: (h / 2f)) - ch / 2f,
+            cw,
+            ch,
+          )
+        } else {
+          listOf(
+            s.float("x") ?: 0f,
+            s.float("y") ?: 0f,
+            s.float("width") ?: w,
+            s.float("height") ?: h,
+          )
+        }
+      WatchFacePartDraw(
+        shape,
+        sx,
+        sy,
+        sw,
+        sh,
+        fill = fill?.let(WatchFacePaint::fill),
+        stroke =
+          strokeNode?.color("color")?.let {
+            WatchFacePaint.stroke(
+              it,
+              strokeNode.float("thickness") ?: 1f,
+              strokeNode["cap"] == "ROUND",
+            )
+          },
+        cornerRadiusX = s.float("cornerRadiusX") ?: 0f,
+        cornerRadiusY = s.float("cornerRadiusY") ?: s.float("cornerRadiusX") ?: 0f,
+        startAngle = s.float("startAngle") ?: 0f,
+        endAngle = s.float("endAngle") ?: 360f,
+        startX = s.float("startX") ?: 0f,
+        startY = s.float("startY") ?: 0f,
+        endX = s.float("endX") ?: sw,
+        endY = s.float("endY") ?: sh,
+      )
+    }
+  }
+}
+
+private val ALIGN =
+  mapOf(
+    "START" to WatchFaceTextAlign.START,
+    "CENTER" to WatchFaceTextAlign.CENTER,
+    "END" to WatchFaceTextAlign.END,
+  )
+
+@Composable
+private fun PartText(node: WatchFaceNode, p: Props, context: TreeContext, complicationSlot: Int?) {
+  val text = template(p["text"] ?: "", p["parameters"], complicationSlot) { context.note(node, it) }
+  WatchFaceText(
+    text,
+    p.float("x") ?: 0f,
+    p.float("y") ?: 0f,
+    p.float("width") ?: 0f,
+    p.float("height") ?: 0f,
+    fontSize = p.float("fontSize") ?: 32f,
+    color = p.color("color") ?: 0xFFFFFFFF,
+    align = ALIGN[p["align"]?.uppercase()] ?: WatchFaceTextAlign.CENTER,
+  )
+}
+
+@Composable
+private fun TimeText(
+  node: WatchFaceNode,
+  context: TreeContext,
+  clockWidth: Float,
+  clockHeight: Float,
+) {
+  val p = context.props(node)
+  WatchFaceGroup(hiddenInAmbient = motion(node, context).hiddenInAmbient) {
+    WatchFaceTimeText(
+      format = p["format"] ?: "hh:mm",
+      x = p.float("x") ?: 0f,
+      y = p.float("y") ?: 0f,
+      width = p.float("width") ?: clockWidth,
+      height = p.float("height") ?: clockHeight,
+      fontSize = p.float("fontSize") ?: 48f,
+      color = p.color("color") ?: 0xFFFFFFFF,
+      align = ALIGN[p["align"]?.uppercase()] ?: WatchFaceTextAlign.CENTER,
+    )
+  }
+}
+
+@Composable
+private fun ComplicationSlot(node: WatchFaceNode, p: Props, context: TreeContext) {
+  val slotId = p.int("slotId") ?: 0
+  val x = p.float("x") ?: 0f
+  val y = p.float("y") ?: 0f
+  val w = p.float("width") ?: 0f
+  val h = p.float("height") ?: 0f
+  val body = node.slots["variants"].orEmpty().firstOrNull { it.component == "wff/complication" }
+  if (body == null) {
+    WatchFaceComplicationSlot(slotId, x, y, w, h)
+    return
+  }
+  // The first complication type's own drawing, with its [COMPLICATION.*] text from the host.
+  WatchFaceGroup(x = x, y = y, width = w, height = h) {
+    for (child in body.slots["content"].orEmpty()) {
+      val cp = context.props(child)
+      when (child.component) {
+        "wff/part-text" -> PartText(child, cp, context, complicationSlot = slotId)
+        else -> Node(child, context)
+      }
+    }
+  }
+}
+
+/**
+ * A `<Template>`: [text] with each `%s` / `%d` replaced by the next parameter. Clock sources become
+ * expressions, a complication's `[COMPLICATION.TEXT]` / `[COMPLICATION.TITLE]` the named string the
+ * host fills for [complicationSlot]; anything else is reported and shown as `--`.
+ */
+internal fun template(
+  text: String,
+  parameters: String?,
+  complicationSlot: Int?,
+  note: (String) -> Unit,
+): RemoteString {
+  val params = parameters?.split('\n')?.map { it.trim() }?.filter { it.isNotEmpty() }.orEmpty()
+  val parts = Regex("%[sd]").split(text)
+  var result: RemoteString = parts.first().rs
+  for (i in 1 until parts.size) {
+    result = result + source(params.getOrNull(i - 1), complicationSlot, note) + parts[i].rs
+  }
+  return result
+}
+
+private val DAY_NAMES_SHORT = listOf("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")
+
+private fun source(
+  expression: String?,
+  complicationSlot: Int?,
+  note: (String) -> Unit,
+): RemoteString {
+  fun number(value: RemoteFloat, pad: Int) =
+    value.toRemoteStringWithPadding(
+      pad.toShort(),
+      0,
+      ee.schimke.composeai.rccreation.common.TextFromFloat.PAD_PRE_ZERO or
+        ee.schimke.composeai.rccreation.common.TextFromFloat.PAD_AFTER_NONE,
+    )
+  return when (expression) {
+    "[HOUR_0_23]" -> number(WatchFaceTime.hour24(), 1)
+    "[HOUR_1_12]" -> number(WatchFaceTime.hour12(), 1)
+    "[MINUTE]" -> number(WatchFaceTime.minute(), 2)
+    "[SECOND]" -> number(WatchFaceTime.second(), 2)
+    "[DAY]" -> number(WatchFaceTime.dayOfMonth(), 1)
+    "[DAY_OF_WEEK_S]" -> {
+      val day = WatchFaceTime.dayOfWeek()
+      DAY_NAMES_SHORT.foldIndexed("".rs) { index, acc, name ->
+        day.isEqualTo((index + 1).toFloat().rf).select(name.rs, acc)
+      }
+    }
+    "[COMPLICATION.TEXT]",
+    "[COMPLICATION.TITLE]" ->
+      if (complicationSlot != null) {
+        val suffix = if (expression == "[COMPLICATION.TEXT]") "text" else "title"
+        RemoteString.createNamedRemoteString(
+          "watchface.complication.$complicationSlot.$suffix",
+          "--",
+        )
+      } else {
+        note("$expression outside a complication is shown as --")
+        "--".rs
+      }
+    null -> "".rs
+    else -> {
+      note("source $expression is not played by Remote Compose; shown as --")
+      "--".rs
+    }
+  }
+}
