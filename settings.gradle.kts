@@ -35,6 +35,7 @@ rootProject.name = "watchface-tools"
 
 include(":wff-core")
 include(":wff-apk")
+include(":watchface-remote")
 include(":push-app")
 include(":mobile-app")
 include(":wff-packager")

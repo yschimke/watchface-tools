@@ -23,6 +23,7 @@ nothing from the manifest to "fix" this: writing `0.1.0` there says it is alread
 | `watchface-tools-bom` | `:bom`, a Gradle `java-platform` |
 | `wff-core`, `wff-core-jvm`, `wff-core-wasm-js` | `:wff-core` (Kotlin Multiplatform) |
 | `wff-apk`, `wff-apk-jvm`, `wff-apk-wasm-js` | `:wff-apk` (Kotlin Multiplatform) |
+| `watchface-remote`, `watchface-remote-jvm`, `watchface-remote-wasm-js` | `:watchface-remote` (Kotlin Multiplatform) |
 | `wff-packager` | `:wff-packager` |
 
 `:push-app` is an app, not a library, and is never published. The modules are found, not listed: a

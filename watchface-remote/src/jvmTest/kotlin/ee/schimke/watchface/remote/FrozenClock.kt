@@ -1,0 +1,44 @@
+package ee.schimke.watchface.remote
+
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import ee.schimke.composeai.rcplayer.compose.LocalRcTimeSource
+import ee.schimke.composeai.rcplayer.compose.RcComposePlayer
+import ee.schimke.composeai.rcplayer.runtime.RcTimeSnapshot
+import ee.schimke.composeai.rcplayer.runtime.RcTimeSource
+
+/**
+ * The time every test face is played at: 10:08:32, the hands' customary pose, on a fixed day. A
+ * frozen clock keeps two captures of a face with a sweeping second hand comparable, and the renders
+ * stable from run to run.
+ */
+private val frozenClock =
+  object : RcTimeSource {
+    private val epochMillis = 1_766_052_512_000L // 2025-12-18T10:08:32Z
+
+    override fun currentTimeMillis(): Long = epochMillis
+
+    override fun snapshot(epochMillis: Long): RcTimeSnapshot =
+      RcTimeSnapshot(
+        epochMillis = epochMillis,
+        year = 2025,
+        month = 12,
+        dayOfMonth = 18,
+        dayOfYear = 352,
+        hour = 10,
+        minute = 8,
+        second = 32,
+        isoDayOfWeek = 4,
+        offsetSeconds = 0,
+      )
+  }
+
+/** [RcComposePlayer] at the [frozenClock]. */
+@Composable
+internal fun FrozenPlayer(bytes: ByteArray) {
+  CompositionLocalProvider(LocalRcTimeSource provides frozenClock) {
+    RcComposePlayer(bytes, Modifier.fillMaxSize())
+  }
+}

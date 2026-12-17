@@ -1,0 +1,159 @@
+@file:Suppress("RestrictedApi")
+
+package ee.schimke.watchface.remote
+
+import ee.schimke.composeai.rccreation.common.TextFromFloat
+import ee.schimke.composeai.rccreation.compose.layout.RemoteTime
+import ee.schimke.composeai.rccreation.compose.state.RemoteFloat
+import ee.schimke.composeai.rccreation.compose.state.RemoteString
+import ee.schimke.composeai.rccreation.compose.state.floor
+import ee.schimke.composeai.rccreation.compose.state.rf
+import ee.schimke.composeai.rccreation.compose.state.rs
+
+/**
+ * The clock, as Remote Compose expressions the player evaluates every frame. Each mirrors a WFF
+ * source (`[HOUR_0_23]`, `[MINUTE]`, `[SECOND]`, …) or one of the "rotate with" presets, so a
+ * design moves identically whichever format it is exported to.
+ */
+public object WatchFaceTime {
+  private val time = RemoteTime()
+
+  /** Minutes since midnight, 0–1439. */
+  public fun minuteOfDay(): RemoteFloat = time.Minutes()
+
+  /** Seconds into the current hour, 0–3599. */
+  public fun secondOfHour(): RemoteFloat = time.Seconds()
+
+  /** `[HOUR_0_23]`. */
+  public fun hour24(): RemoteFloat = time.Hour()
+
+  /** `[HOUR_1_12]`. */
+  public fun hour12(): RemoteFloat = (time.Hour() + 11f) % 12f + 1f
+
+  /** `[MINUTE]`. */
+  public fun minute(): RemoteFloat = time.Minutes() % 60f
+
+  /** `[SECOND]`. */
+  public fun second(): RemoteFloat = time.Seconds() % 60f
+
+  /** `[DAY]`, the day of the month. */
+  public fun dayOfMonth(): RemoteFloat = time.DayOfMonth()
+
+  /** `[DAY_OF_WEEK]`, 1 (Sunday) to 7. */
+  public fun dayOfWeek(): RemoteFloat = time.DayOfWeek()
+
+  /** The hour hand's angle, WFF's `([HOUR_0_11]+[MINUTE]/60)*30`. */
+  public fun hourAngle(): RemoteFloat = time.Minutes() * 0.5f
+
+  /** The minute hand's angle, WFF's `([MINUTE]+[SECOND]/60)*6`. */
+  public fun minuteAngle(): RemoteFloat = time.Seconds() * 0.1f
+
+  /** A second hand that ticks, WFF's `[SECOND]*6`. */
+  public fun secondAngleTicking(): RemoteFloat = floor(time.Seconds() % 60f) * 6f
+
+  /** A second hand that sweeps, WFF's `[SECOND_MILLISECOND]*6`. */
+  public fun secondAngleSweep(): RemoteFloat = time.ContinuousSec() * 6f
+
+  /** How much of the day has passed, 0–1. */
+  public fun dayFraction(): RemoteFloat = time.Minutes() / 1440f
+
+  /** How much of the minute has passed, 0–1, continuously. */
+  public fun minuteFraction(): RemoteFloat = (time.ContinuousSec() % 60f) / 60f
+
+  /**
+   * [pattern] with its hours forced to WFF's `hourFormat`: `"24"` turns `h` into `H`, `"12"` turns
+   * `H` into `h`, and anything else (`SYNC_TO_DEVICE`, null) leaves the pattern as written. Quoted
+   * text is left alone.
+   */
+  public fun withHourFormat(pattern: String, hourFormat: String?): String {
+    val (from, to) =
+      when (hourFormat) {
+        "24" -> 'h' to 'H'
+        "12" -> 'H' to 'h'
+        else -> return pattern
+      }
+    var quoted = false
+    return buildString {
+      for (c in pattern) {
+        if (c == '\'') quoted = !quoted
+        append(if (!quoted && c == from) to else c)
+      }
+    }
+  }
+
+  /**
+   * Formats the time with a WFF `<TimeText format>` / `DateTimeFormatter` subset: `HH`, `H`, `hh`,
+   * `h`, `mm`, `m`, `ss`, `s`, `dd`, `d`; other characters are literal and `'…'` quotes text.
+   */
+  public fun format(pattern: String): RemoteString {
+    var result: RemoteString? = null
+    fun append(part: RemoteString) {
+      result = result?.plus(part) ?: part
+    }
+    var literal = StringBuilder()
+    fun flush() {
+      if (literal.isNotEmpty()) append(literal.toString().rs)
+      literal = StringBuilder()
+    }
+    var index = 0
+    while (index < pattern.length) {
+      val c = pattern[index]
+      if (c == '\'') {
+        val end = pattern.indexOf('\'', index + 1).let { if (it < 0) pattern.length else it }
+        literal.append(pattern, index + 1, end)
+        index = end + 1
+        continue
+      }
+      var run = 1
+      while (index + run < pattern.length && pattern[index + run] == c) run++
+      val value =
+        when (c) {
+          'H' -> hour24()
+          'h' -> hour12()
+          'm' -> minute()
+          's' -> second()
+          'd' -> dayOfMonth()
+          else -> null
+        }
+      if (value == null) {
+        repeat(run) { literal.append(c) }
+      } else {
+        flush()
+        append(digits(value, if (run >= 2) 2 else 1))
+      }
+      index += run
+    }
+    flush()
+    return result ?: "".rs
+  }
+
+  /** [value] as whole digits, zero-padded to [padTo] when it is 2 (`09`). */
+  public fun digits(value: RemoteFloat, padTo: Int): RemoteString =
+    value.toRemoteStringWithPadding(
+      padTo.toShort(),
+      0,
+      (if (padTo > 1) TextFromFloat.PAD_PRE_ZERO else TextFromFloat.PAD_PRE_NONE) or
+        TextFromFloat.PAD_AFTER_NONE,
+    )
+
+  /** `[DAY_OF_WEEK_S]`: the day's short English name, `Sun` to `Sat`. */
+  public fun dayOfWeekShort(): RemoteString {
+    val day = dayOfWeek()
+    return DAY_NAMES_SHORT.foldIndexed("".rs) { index, acc, name ->
+      day.isEqualTo((index + 1).toFloat().rf).select(name.rs, acc)
+    }
+  }
+
+  private val DAY_NAMES_SHORT = listOf("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")
+}
+
+/**
+ * The ambient (always-on) state as a named value the host sets: `watchface.ambient` is 1 in ambient
+ * and 0 when interactive. WFF's `<Variant mode="AMBIENT">` reads it.
+ */
+public object WatchFaceAmbient {
+  /** The named value a host sets to switch the face into ambient. */
+  public const val NAMED_VALUE: String = "watchface.ambient"
+
+  public fun isAmbient(): RemoteFloat = RemoteFloat.createNamedRemoteFloat(NAMED_VALUE, 0f)
+}

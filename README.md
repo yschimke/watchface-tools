@@ -13,6 +13,7 @@ parser, a version-aware schema, and the bundle layout of a watch face resource p
 | --- | --- | --- |
 | `:wff-core` | Kotlin Multiplatform: `jvm`, `wasmJs` | Document model (`WffDocument`, `WffElement`, ...), canonical `WffXmlWriter`, `WffXmlParser`, `WffSchema`, `WffValidator`, `WffBundleLayout`. `commonMain` has no dependencies. |
 | `:wff-apk` | Kotlin Multiplatform: `jvm`, `wasmJs` | Pure-Kotlin APK packaging: `WffApkBuilder` turns a source bundle into a signed, installable APK (binary XML, `resources.arsc`, aligned zip, APK Signature Scheme v2/v3) with no aapt2, zipalign or apksig, so it runs in the browser. Also the shared Watch Face Push rules (`PushRules`). See [`wff-apk/README.md`](wff-apk/README.md). |
+| `:watchface-remote` | Kotlin Multiplatform: `jvm`, `wasmJs` | Watch face components as Remote Compose composables, a superset of WFF's: every `wff/…` element of the UI Builder catalog plus `rc/…` components only Remote Compose can draw. `RemoteWatchFaceTree` plays a design's node tree as `.rc` with no WFF XML in between. See [`watchface-remote/README.md`](watchface-remote/README.md). |
 | `:push-app` | Android (Wear OS 6) | Marketplace app that links to a site account (device code + QR) and installs designs via Watch Face Push. See [`push-app/README.md`](push-app/README.md) and [`docs/PUSH_API.md`](docs/PUSH_API.md). |
 | `:mobile-app` | Android (phone, API 37) | Faces on the phone: a published face as a Remote Compose launcher widget, compiled by a design server and pushed again each minute. See [`mobile-app/README.md`](mobile-app/README.md). |
 
@@ -60,6 +61,7 @@ dependencies {
   implementation("ee.schimke.watchface:wff-core")
   implementation("ee.schimke.watchface:wff-apk")      // pure-Kotlin packaging (JVM and Kotlin/Wasm)
   implementation("ee.schimke.watchface:wff-packager") // aapt2 + Google's validators (JVM)
+  implementation("ee.schimke.watchface:watchface-remote") // Remote Compose components (JVM and Kotlin/Wasm)
 }
 ```
 
