@@ -327,6 +327,65 @@ class RemoteWatchFaceRenderTest {
   }
 
   @Test
+  fun anOmittedDefaultIsResolvedFromItsDeclaration() {
+    fun fill(id: String, color: String) =
+      WatchFaceNode(id, "wff/part-draw", mapOf("shape" to "rectangle", "fillColor" to color))
+    fun branch(component: String, id: String, color: String) =
+      WatchFaceNode(
+        "b-$id",
+        component,
+        mapOf("id" to id),
+        mapOf("content" to listOf(fill(id, color))),
+      )
+    fun root(content: WatchFaceNode, setting: WatchFaceNode) =
+      WatchFaceNode(
+        "scene",
+        "wff/scene",
+        mapOf("width" to "450", "height" to "450", "clipShape" to "NONE"),
+        mapOf("content" to listOf(content), "configurations" to listOf(setting)),
+      )
+    // A boolean without a default is TRUE: a FALSE-only branch draws nothing.
+    val onlyFalse =
+      WatchFaceNode(
+        "cfg",
+        "wff/scene-boolean-configuration",
+        mapOf("id" to "flag"),
+        mapOf("options" to listOf(branch("wff/scene-boolean-option", "FALSE", "#ffff0000"))),
+      )
+    val flag = WatchFaceNode("flag", "wff/boolean-configuration", mapOf("id" to "flag"))
+    assertTrue(!playTree(root(onlyFalse, flag)).isRed(225, 225), "the FALSE branch was drawn")
+    // A list without a default takes its first declared option, whatever the branches' order.
+    val list =
+      WatchFaceNode(
+        "list",
+        "wff/list-configuration",
+        mapOf("id" to "style"),
+        mapOf(
+          "options" to
+            listOf(
+              WatchFaceNode("o1", "wff/list-option", mapOf("id" to "plain")),
+              WatchFaceNode("o2", "wff/list-option", mapOf("id" to "loud")),
+            ),
+        ),
+      )
+    val reordered =
+      WatchFaceNode(
+        "cfg",
+        "wff/scene-list-configuration",
+        mapOf("id" to "style"),
+        mapOf(
+          "options" to
+            listOf(
+              branch("wff/scene-list-option", "loud", "#ffff0000"),
+              branch("wff/scene-list-option", "plain", "#ff00ff00"),
+            ),
+        ),
+      )
+    val pixel = playTree(root(reordered, list)).at(225, 225)
+    assertTrue(pixel.green > 0.8f && pixel.red < 0.2f, "not the first declared option: $pixel")
+  }
+
+  @Test
   fun aDigitalClockWithoutASizeCentresItsTextInItsGroup() {
     // A 200 x 100 group at (0, 0): the clock's text centres at (100, 50), not the face's centre.
     val text =

@@ -72,7 +72,19 @@ internal class Configurations(
       val defaults = mutableMapOf<String, String>()
       fun visit(node: WatchFaceNode) {
         val id = node.properties["id"]
-        val default = node.properties["defaultValue"]
+        // An omitted default is TRUE for a boolean and the first option for a list.
+        val default =
+          node.properties["defaultValue"]?.takeIf { it.isNotBlank() }
+            ?: when (node.component) {
+              "wff/boolean-configuration" -> "TRUE"
+              "wff/list-configuration" ->
+                node.slots["options"]
+                  .orEmpty()
+                  .firstOrNull { it.component == "wff/list-option" }
+                  ?.properties
+                  ?.get("id")
+              else -> null
+            }
         if (id != null && default != null) defaults[id] = default
         if (node.component == "wff/color-configuration" && id != null) {
           val options = node.slots["options"].orEmpty()
@@ -408,7 +420,8 @@ private fun Node(node: WatchFaceNode, context: TreeContext) {
     "wff/scene-list-configuration" -> {
       val options = node.slots["options"].orEmpty()
       val default = p["id"]?.let(context.configurations::default)
-      // The default's branch; with no default, the first. A default with no branch draws nothing.
+      // The declared configuration's default branch (an omitted default resolved from its
+      // declaration); for an undeclared one, the first. A default with no branch draws nothing.
       val chosen =
         if (default != null) options.firstOrNull { it.properties["id"] == default }
         else options.firstOrNull()
