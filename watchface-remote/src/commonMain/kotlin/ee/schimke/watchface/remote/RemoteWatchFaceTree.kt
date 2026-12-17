@@ -554,7 +554,8 @@ private fun PartDraw(node: WatchFaceNode, p: Props, context: TreeContext, box: P
   WatchFaceGroup(x = x, y = y, width = w, height = h) {
     for (shapeNode in shapes) {
       val s = context.props(shapeNode)
-      val shape = SHAPE_TYPES[s["shape"]] ?: continue
+      // An unset shape is an ellipse, as for the shorthand form.
+      val shape = SHAPE_TYPES[s["shape"] ?: "ellipse"] ?: continue
       val paints = shapeNode.slots["content"].orEmpty()
       val fill =
         paints.firstOrNull { it.component == "wff/fill" }?.let { context.props(it).color("color") }
@@ -689,6 +690,8 @@ private fun ComplicationSlot(node: WatchFaceNode, p: Props, context: TreeContext
     pivotY = p.float("pivotY") ?: 0.5f,
     hiddenInAmbient = motion.hiddenInAmbient,
     shownOnlyInAmbient = shown.shownOnlyInAmbient,
+    // A complication's drawing stays inside its slot.
+    clip = true,
   ) {
     if (body == null) {
       WatchFaceComplicationSlot(

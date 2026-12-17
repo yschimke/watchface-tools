@@ -60,6 +60,9 @@ internal sealed interface WatchFaceTransform {
     val pivotX: Float,
     val pivotY: Float,
   ) : WatchFaceTransform
+
+  /** Clips to (0, 0)..([width], [height]) in the coordinates the earlier transforms set up. */
+  data class Clip(val width: Float, val height: Float) : WatchFaceTransform
 }
 
 /** The frame of the face being authored; components outside a [RemoteWatchFace] refuse to draw. */
@@ -106,6 +109,7 @@ public fun RemoteWatchFace(
  * x [height], and scales them by [scaleX] / [scaleY]. [hiddenInAmbient] is the common `<Variant
  * mode="AMBIENT" target="alpha" value="0">`; [shownOnlyInAmbient] its opposite, an element at
  * `alpha="0"` that an ambient variant shows. A NaN [width] or [height] takes the enclosing box's.
+ * [clip] keeps its children inside its box, as WFF does for a complication's drawing.
  */
 @Composable
 @RemoteComposable
@@ -122,6 +126,7 @@ public fun WatchFaceGroup(
   scaleY: Float = 1f,
   hiddenInAmbient: Boolean = false,
   shownOnlyInAmbient: Boolean = false,
+  clip: Boolean = false,
   content: @Composable @RemoteComposable () -> Unit,
 ) {
   val frame = requireFrame("WatchFaceGroup")
@@ -150,6 +155,7 @@ public fun WatchFaceGroup(
       val shown = WatchFaceAmbient.isAmbient()
       add(WatchFaceTransform.Scale(shown, shown, px, py))
     }
+    if (clip) add(WatchFaceTransform.Clip(w, h))
   }
   CompositionLocalProvider(LocalWatchFaceFrame provides frame.plus(added, w, h)) { content() }
 }
@@ -199,6 +205,8 @@ private fun RemoteDrawScope.applyTransforms(
         RemoteOffset(transform.pivotX.rf, transform.pivotY.rf),
         next,
       )
+    is WatchFaceTransform.Clip ->
+      clipRect(0f.rf, 0f.rf, transform.width.rf, transform.height.rf, next)
   }
 }
 

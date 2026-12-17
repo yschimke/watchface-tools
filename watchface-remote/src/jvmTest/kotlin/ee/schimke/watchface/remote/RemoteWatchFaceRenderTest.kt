@@ -531,4 +531,55 @@ class RemoteWatchFaceRenderTest {
     assertTrue(image.isRed(225, 130), "the slot did not turn upright")
     assertTrue(!image.isRed(120, 225), "the slot still lies flat")
   }
+
+  @Test
+  fun aShapeWithoutATypeIsAnEllipse() {
+    val fill = WatchFaceNode("f", "wff/fill", mapOf("color" to "#ffff0000"))
+    val shape =
+      WatchFaceNode(
+        "s",
+        "wff/shape",
+        mapOf("x" to "0", "y" to "0", "width" to "250", "height" to "250"),
+        mapOf("content" to listOf(fill)),
+      )
+    val part =
+      WatchFaceNode(
+        "p",
+        "wff/part-draw",
+        mapOf("x" to "100", "y" to "100", "width" to "250", "height" to "250"),
+        mapOf("content" to listOf(shape)),
+      )
+    val image = playTree(scene(part))
+    assertTrue(image.isRed(225, 225), "the untyped shape was skipped")
+    assertTrue(!image.isRed(105, 105), "the untyped shape is not an ellipse")
+  }
+
+  @Test
+  fun aComplicationsDrawingIsClippedToItsSlot() {
+    // A slot from x 100 to 350 whose drawing runs from x 0 to 450.
+    val wide =
+      WatchFaceNode(
+        "wide",
+        "wff/part-draw",
+        mapOf(
+          "x" to "-100",
+          "y" to "0",
+          "width" to "450",
+          "height" to "50",
+          "shape" to "rectangle",
+          "fillColor" to "#ffff0000",
+        ),
+      )
+    val body = WatchFaceNode("body", "wff/complication", slots = mapOf("content" to listOf(wide)))
+    val slot =
+      WatchFaceNode(
+        "slot",
+        "wff/complication-slot",
+        mapOf("x" to "100", "y" to "200", "width" to "250", "height" to "50"),
+        mapOf("variants" to listOf(body)),
+      )
+    val image = playTree(scene(slot))
+    assertTrue(image.isRed(225, 225), "the slot drew nothing")
+    assertTrue(!image.isRed(50, 225) && !image.isRed(400, 225), "the drawing left its slot")
+  }
 }
