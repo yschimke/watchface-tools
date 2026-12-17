@@ -12,6 +12,7 @@ import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.unit.Density
 import java.io.File
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.skia.EncodedImageFormat
@@ -628,5 +629,38 @@ class RemoteWatchFaceRenderTest {
         .flatMap { x -> (200..250).map { y -> x to y } }
         .count { (x, y) -> image.isRed(x, y) }
     assertTrue(red > 20, "the parameter-only text drew nothing")
+  }
+
+  @Test
+  fun formattedAndEscapedTemplateSpecifiersAreFilled() {
+    // At the frozen 10:08, "%02d:%02d" reads "10:08" and "100%%" reads "100%".
+    fun label(text: String, parameters: String? = null) =
+      WatchFaceNode(
+        "label",
+        "wff/part-text",
+        buildMap {
+          putAll(
+            mapOf(
+              "x" to "50",
+              "y" to "200",
+              "width" to "350",
+              "height" to "60",
+              "fontSize" to "40",
+            ),
+          )
+          put("text", text)
+          parameters?.let { put("parameters", it) }
+        },
+      )
+    fun pixels(node: WatchFaceNode) =
+      playTree(scene(node)).toPixelMap().let { map ->
+        (0 until size step 3).flatMap { x -> (200 until 260 step 3).map { y -> map[x, y] } }
+      }
+    assertEquals(
+      pixels(label("10:08")),
+      pixels(label("%02d:%02d", "[HOUR_0_23]\n[MINUTE]")),
+      "a %02d template was not filled",
+    )
+    assertEquals(pixels(label("100%")), pixels(label("100%%")), "%% was not one percent sign")
   }
 }

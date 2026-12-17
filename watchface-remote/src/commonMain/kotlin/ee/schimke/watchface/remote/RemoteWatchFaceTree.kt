@@ -720,8 +720,9 @@ private fun ComplicationSlot(node: WatchFaceNode, p: Props, context: TreeContext
 }
 
 /**
- * A `<Template>`: [text] with each `%s` / `%d` replaced by the next parameter. Clock sources become
- * expressions, a complication's `[COMPLICATION.TEXT]` / `[COMPLICATION.TITLE]` the named string the
+ * A `<Template>`: [text] with each `%s` / `%d` / `%f` specifier replaced by the next parameter and
+ * `%%` by a percent sign. Clock sources become expressions, zero-padded to a specifier's width
+ * (`%02d`); a complication's `[COMPLICATION.TEXT]` / `[COMPLICATION.TITLE]` the named string the
  * host fills for [complicationSlot]; anything else is reported and shown as `--`.
  */
 internal fun template(
@@ -731,34 +732,89 @@ internal fun template(
   note: (String) -> Unit,
 ): RemoteString {
   val params = parameters?.split('\n')?.map { it.trim() }?.filter { it.isNotEmpty() }.orEmpty()
-  val parts = Regex("%[sd]").split(text)
-  var result: RemoteString = parts.first().rs
-  for (i in 1 until parts.size) {
-    result = result + source(params.getOrNull(i - 1), complicationSlot, note) + parts[i].rs
+  var result: RemoteString? = null
+  fun add(piece: RemoteString) {
+    result = result?.let { it + piece } ?: piece
   }
-  return result
+  var literal = StringBuilder()
+  var next = 0
+  var last = 0
+  for (match in TEMPLATE_SPECIFIER.findAll(text)) {
+    literal.append(text, last, match.range.first)
+    last = match.range.last + 1
+    val spec = TemplateSpecifier.from(match)
+    if (spec.kind == '%') {
+      literal.append('%')
+      continue
+    }
+    if (literal.isNotEmpty()) add(literal.toString().rs)
+    literal = StringBuilder()
+    add(source(params.getOrNull(next++), spec, complicationSlot, note))
+  }
+  literal.append(text, last, text.length)
+  if (literal.isNotEmpty() || result == null) add(literal.toString().rs)
+  return result!!
+}
+
+/** A `%[0][width][.precision](s|d|f|%)` template specifier, as the UI-builder canvas reads it. */
+internal val TEMPLATE_SPECIFIER = Regex("%(0?)(\\d*)(?:\\.(\\d+))?([sdf%])")
+
+internal class TemplateSpecifier(
+  val zeroPad: Boolean,
+  val width: Int,
+  val precision: Int?,
+  val kind: Char,
+) {
+  /** The zero-padded digit count for a clock value whose own padding is [natural]. */
+  fun pad(natural: Int, note: (String) -> Unit): Int {
+    if (precision != null) note("a template precision (.$precision) is drawn as a whole number")
+    if (width > 0 && !zeroPad) note("space padding to $width is not played; drawn unpadded")
+    return if (zeroPad) maxOf(width, natural) else natural
+  }
+
+  companion object {
+    fun from(match: MatchResult): TemplateSpecifier {
+      val (zero, width, precision, kind) = match.destructured
+      return TemplateSpecifier(
+        zero.isNotEmpty(),
+        width.toIntOrNull() ?: 0,
+        precision.toIntOrNull(),
+        kind.single(),
+      )
+    }
+  }
 }
 
 private fun source(
   expression: String?,
+  spec: TemplateSpecifier,
   complicationSlot: Int?,
   note: (String) -> Unit,
 ): RemoteString {
-  fun number(value: RemoteFloat, pad: Int) = WatchFaceTime.digits(value, pad)
+  fun number(value: RemoteFloat, natural: Int) =
+    WatchFaceTime.digits(value, spec.pad(natural, note))
+  fun text(value: RemoteString): RemoteString {
+    if (spec.width > 0 || spec.precision != null) {
+      note("a width or precision on text source $expression is not played")
+    }
+    return value
+  }
   return when (expression) {
     "[HOUR_0_23]" -> number(WatchFaceTime.hour24(), 1)
     "[HOUR_1_12]" -> number(WatchFaceTime.hour12(), 1)
     "[MINUTE]" -> number(WatchFaceTime.minute(), 2)
     "[SECOND]" -> number(WatchFaceTime.second(), 2)
     "[DAY]" -> number(WatchFaceTime.dayOfMonth(), 1)
-    "[DAY_OF_WEEK_S]" -> WatchFaceTime.dayOfWeekShort()
+    "[DAY_OF_WEEK_S]" -> text(WatchFaceTime.dayOfWeekShort())
     "[COMPLICATION.TEXT]",
     "[COMPLICATION.TITLE]" ->
       if (complicationSlot != null) {
         val suffix = if (expression == "[COMPLICATION.TEXT]") "text" else "title"
-        RemoteString.createNamedRemoteString(
-          "watchface.complication.$complicationSlot.$suffix",
-          "--",
+        text(
+          RemoteString.createNamedRemoteString(
+            "watchface.complication.$complicationSlot.$suffix",
+            "--",
+          ),
         )
       } else {
         note("$expression outside a complication is shown as --")
