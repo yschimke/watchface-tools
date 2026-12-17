@@ -214,4 +214,49 @@ class RemoteWatchFaceRenderTest {
     // It ends at three o'clock; half past one, between twelve and three, is the gap it leaves.
     assertTrue(!image.isRed(359, 91), "the arc took the short way, through half past one")
   }
+
+  @Test
+  fun aTransparentPartDrawsNothing() {
+    val part =
+      WatchFaceNode(
+        "hidden",
+        "wff/part-draw",
+        mapOf(
+          "x" to "100",
+          "y" to "100",
+          "width" to "250",
+          "height" to "250",
+          "alpha" to "0",
+          "shape" to "rectangle",
+          "fillColor" to "#ffff0000",
+        ),
+      )
+    assertTrue(!playTree(scene(part)).isRed(225, 225), "an alpha 0 part was drawn")
+  }
+
+  @Test
+  fun anInlineArcKeepsItsOwnBox() {
+    // A 100 x 100 arc centred at (50, 50) of a part at (300, 300): its ring stays near (350, 300),
+    // not on the part's 450 box.
+    val arc =
+      WatchFaceNode(
+        "arc",
+        "wff/part-draw",
+        mapOf(
+          "x" to "300",
+          "y" to "300",
+          "width" to "450",
+          "height" to "450",
+          "shape" to "arc",
+          "centerX" to "50",
+          "centerY" to "50",
+          "shapeWidth" to "100",
+          "shapeHeight" to "100",
+          "strokeColor" to "#ffff0000",
+          "strokeWidth" to "10",
+        ),
+      )
+    val image = playTree(scene(arc))
+    assertTrue(image.isRed(350, 305), "the arc is not in its own box")
+  }
 }

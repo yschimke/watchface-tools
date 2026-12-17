@@ -94,7 +94,8 @@ internal class TreeContext(
   val onNote: (WatchFaceTreeNote) -> Unit,
 ) {
   fun props(node: WatchFaceNode): Props =
-    Props(node.properties + extras(node.properties["wffExtras"]), configurations)
+    // Imported extras are fallbacks: a property the design sets wins.
+    Props(extras(node.properties["wffExtras"]) + node.properties, configurations)
 
   fun note(node: WatchFaceNode, message: String) =
     onNote(WatchFaceTreeNote(node.id, node.component, message))
@@ -109,6 +110,9 @@ internal class Props(
   fun float(name: String): Float? = values[name]?.trim()?.toFloatOrNull()
 
   fun int(name: String): Int? = float(name)?.toInt()
+
+  /** WFF's `alpha`, 0..255, as a fraction; opaque when unset. */
+  fun alpha(): Float = ((float("alpha") ?: 255f) / 255f).coerceIn(0f, 1f)
 
   fun color(name: String): Long? {
     val raw = values[name]?.trim() ?: return null
@@ -213,6 +217,8 @@ private fun Part(
   context: TreeContext,
   content: @Composable (PartBox) -> Unit,
 ) {
+  // A part at alpha 0 draws nothing; partial alpha is applied to its colours (see [fade]).
+  if (p.alpha() == 0f) return
   val box = partBox(p)
   val motion = motion(node, context)
   val angle = p.float("angle") ?: 0f
@@ -430,17 +436,33 @@ private fun PartDraw(node: WatchFaceNode, p: Props, context: TreeContext, box: P
   val (x, y, w, h) = box
   val shapes = node.slots["content"].orEmpty().filter { it.component == "wff/shape" }
   if (shapes.isEmpty()) {
-    // The shorthand: one inline shape from the part's own properties.
+    // The shorthand: one inline shape from the part's own properties. An arc may carry its own
+    // box, `shapeWidth` x `shapeHeight` around (`centerX`, `centerY`) inside the part.
     val shape = SHAPE_TYPES[p["shape"] ?: "ellipse"] ?: WatchFaceShape.ELLIPSE
+    val arcW = p.float("shapeWidth")
+    val arcH = p.float("shapeHeight")
+    val (sx, sy, sw, sh) =
+      if (shape == WatchFaceShape.ARC && arcW != null && arcH != null) {
+        listOf(
+          x + (p.float("centerX") ?: 0f) - arcW / 2f,
+          y + (p.float("centerY") ?: 0f) - arcH / 2f,
+          arcW,
+          arcH,
+        )
+      } else {
+        listOf(x, y, w, h)
+      }
     WatchFacePartDraw(
       shape,
-      x,
-      y,
-      w,
-      h,
-      fill = p.color("fillColor")?.let(WatchFacePaint::fill),
+      sx,
+      sy,
+      sw,
+      sh,
+      fill = p.color("fillColor")?.let { WatchFacePaint.fill(fade(it, p.alpha())) },
       stroke =
-        p.color("strokeColor")?.let { WatchFacePaint.stroke(it, p.float("strokeWidth") ?: 1f) },
+        p.color("strokeColor")?.let {
+          WatchFacePaint.stroke(fade(it, p.alpha()), p.float("strokeWidth") ?: 1f)
+        },
       cornerRadiusX = p.float("cornerRadiusX") ?: 0f,
       cornerRadiusY = p.float("cornerRadiusY") ?: p.float("cornerRadiusX") ?: 0f,
       startAngle = p.float("startAngle") ?: 0f,
@@ -485,11 +507,11 @@ private fun PartDraw(node: WatchFaceNode, p: Props, context: TreeContext, box: P
         sy,
         sw,
         sh,
-        fill = fill?.let(WatchFacePaint::fill),
+        fill = fill?.let { WatchFacePaint.fill(fade(it, p.alpha())) },
         stroke =
           strokeNode?.color("color")?.let {
             WatchFacePaint.stroke(
-              it,
+              fade(it, p.alpha()),
               strokeNode.float("thickness") ?: 1f,
               strokeNode["cap"] == "ROUND",
             )
@@ -531,9 +553,16 @@ private fun PartText(
     box.width,
     box.height,
     fontSize = p.float("fontSize") ?: 32f,
-    color = p.color("color") ?: 0xFFFFFFFF,
+    color = fade(p.color("color") ?: 0xFFFFFFFF, p.alpha()),
     align = ALIGN[p["align"]?.uppercase()] ?: WatchFaceTextAlign.CENTER,
   )
+}
+
+/** [color] with its alpha scaled by [alpha], 0..1: how a part's own `alpha` reaches its paint. */
+internal fun fade(color: Long, alpha: Float): Long {
+  if (alpha >= 1f) return color
+  val a = ((color ushr 24) and 0xFF).toFloat() * alpha
+  return (a.toLong().coerceIn(0L, 255L) shl 24) or (color and 0xFFFFFFL)
 }
 
 @Composable
@@ -546,7 +575,7 @@ private fun TimeText(
   val p = context.props(node)
   WatchFaceGroup(hiddenInAmbient = motion(node, context).hiddenInAmbient) {
     WatchFaceTimeText(
-      format = p["format"] ?: "hh:mm",
+      format = WatchFaceTime.withHourFormat(p["format"] ?: "hh:mm", p["hourFormat"]),
       x = p.float("x") ?: 0f,
       y = p.float("y") ?: 0f,
       width = p.float("width") ?: clockWidth,

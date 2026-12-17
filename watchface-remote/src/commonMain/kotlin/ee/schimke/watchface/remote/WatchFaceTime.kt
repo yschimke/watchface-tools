@@ -61,6 +61,27 @@ public object WatchFaceTime {
   public fun minuteFraction(): RemoteFloat = (time.ContinuousSec() % 60f) / 60f
 
   /**
+   * [pattern] with its hours forced to WFF's `hourFormat`: `"24"` turns `h` into `H`, `"12"` turns
+   * `H` into `h`, and anything else (`SYNC_TO_DEVICE`, null) leaves the pattern as written. Quoted
+   * text is left alone.
+   */
+  public fun withHourFormat(pattern: String, hourFormat: String?): String {
+    val (from, to) =
+      when (hourFormat) {
+        "24" -> 'h' to 'H'
+        "12" -> 'H' to 'h'
+        else -> return pattern
+      }
+    var quoted = false
+    return buildString {
+      for (c in pattern) {
+        if (c == '\'') quoted = !quoted
+        append(if (!quoted && c == from) to else c)
+      }
+    }
+  }
+
+  /**
    * Formats the time with a WFF `<TimeText format>` / `DateTimeFormatter` subset: `HH`, `H`, `hh`,
    * `h`, `mm`, `m`, `ss`, `s`, `dd`, `d`; other characters are literal and `'…'` quotes text.
    */
