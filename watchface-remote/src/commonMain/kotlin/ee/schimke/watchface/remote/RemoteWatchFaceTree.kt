@@ -800,10 +800,15 @@ private fun source(
     return value
   }
   return when (expression) {
+    // Plain sources are unpadded numbers; the _Z sources are two digits, as the canvas reads them.
     "[HOUR_0_23]" -> number(WatchFaceTime.hour24(), 1)
+    "[HOUR_0_23_Z]" -> number(WatchFaceTime.hour24(), 2)
     "[HOUR_1_12]" -> number(WatchFaceTime.hour12(), 1)
-    "[MINUTE]" -> number(WatchFaceTime.minute(), 2)
-    "[SECOND]" -> number(WatchFaceTime.second(), 2)
+    "[HOUR_1_12_Z]" -> number(WatchFaceTime.hour12(), 2)
+    "[MINUTE]" -> number(WatchFaceTime.minute(), 1)
+    "[MINUTE_Z]" -> number(WatchFaceTime.minute(), 2)
+    "[SECOND]" -> number(WatchFaceTime.second(), 1)
+    "[SECOND_Z]" -> number(WatchFaceTime.second(), 2)
     "[DAY]" -> number(WatchFaceTime.dayOfMonth(), 1)
     "[DAY_OF_WEEK_S]" -> text(WatchFaceTime.dayOfWeekShort())
     "[COMPLICATION.TEXT]",

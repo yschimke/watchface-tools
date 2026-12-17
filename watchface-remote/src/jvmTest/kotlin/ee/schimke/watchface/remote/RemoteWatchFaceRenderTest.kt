@@ -662,6 +662,13 @@ class RemoteWatchFaceRenderTest {
       "a %02d template was not filled",
     )
     assertEquals(pixels(label("100%")), pixels(label("100%%")), "%% was not one percent sign")
+    // [MINUTE] is unpadded unless the specifier or the _Z source asks for two digits.
+    assertEquals(pixels(label("8 min")), pixels(label("%d min", "[MINUTE]")), "[MINUTE] was padded")
+    assertEquals(
+      pixels(label("08")),
+      pixels(label("%s", "[MINUTE_Z]")),
+      "[MINUTE_Z] was not padded",
+    )
   }
 
   @Test
