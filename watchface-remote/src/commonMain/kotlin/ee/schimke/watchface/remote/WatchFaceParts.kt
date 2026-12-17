@@ -12,6 +12,7 @@ import ee.schimke.composeai.rccreation.compose.state.RemotePaintingStyle
 import ee.schimke.composeai.rccreation.compose.state.RemoteString
 import ee.schimke.composeai.rccreation.compose.state.rf
 import ee.schimke.composeai.rccreation.compose.state.rs
+import kotlin.math.abs
 
 /** The shapes of WFF's `<PartDraw>`. */
 public enum class WatchFaceShape {
@@ -38,10 +39,12 @@ public data class WatchFacePaint(
 
 /**
  * WFF's `<PartDraw>` with one shape: [shape] in the box ([x], [y], [width], [height]) of face
- * pixels, filled with [fill] and then outlined with [stroke], either optional.
+ * pixels, filled with [fill] and then outlined with [stroke], either optional. A NaN [width] or
+ * [height] takes the enclosing box's.
  *
  * [cornerRadiusX] / [cornerRadiusY] are a `<RoundRectangle>`'s; [startAngle] / [endAngle] an
- * `<Arc>`'s, in WFF's degrees (0 at twelve o'clock, clockwise); a `<Line>` runs from ([startX],
+ * `<Arc>`'s, in WFF's degrees (0 at twelve o'clock, clockwise), drawn from start to end in WFF's
+ * `direction` ([clockwise] or not) as [wffArcSweep] measures it; a `<Line>` runs from ([startX],
  * [startY]) to ([endX], [endY]) inside the box.
  */
 @Composable
@@ -63,27 +66,43 @@ public fun WatchFacePartDraw(
   endX: Float = width,
   endY: Float = height,
   sweep: RemoteFloat? = null,
+  clockwise: Boolean = true,
 ) {
+  val (w, h) = boxSize(width, height)
+  val lineEndX = if (endX.isNaN()) w else endX
+  val lineEndY = if (endY.isNaN()) h else endY
   WatchFaceCanvas {
     for (paint in listOfNotNull(fill, stroke)) {
       drawShape(
         shape,
         x,
         y,
-        width,
-        height,
+        w,
+        h,
         paint,
         cornerRadiusX,
         cornerRadiusY,
         startAngle,
-        sweep ?: (endAngle - startAngle).rf,
+        sweep ?: wffArcSweep(startAngle, endAngle, clockwise).rf,
         startX,
         startY,
-        endX,
-        endY,
+        lineEndX,
+        lineEndY,
       )
     }
   }
+}
+
+/**
+ * [width] x [height], where either may be NaN for the enclosing box's (the face's or the innermost
+ * [WatchFaceGroup]'s), as WFF sizes an element that leaves its own out.
+ */
+@Composable
+internal fun boxSize(width: Float, height: Float): Pair<Float, Float> {
+  if (!width.isNaN() && !height.isNaN()) return width to height
+  val frame = requireFrame("a watch face part")
+  return (if (width.isNaN()) frame.boxWidth else width) to
+    (if (height.isNaN()) frame.boxHeight else height)
 }
 
 internal fun RemoteDrawScope.drawShape(
@@ -136,6 +155,22 @@ internal fun RemoteDrawScope.drawShape(
   }
 }
 
+/**
+ * The signed sweep of a WFF `<Arc>` from [start] to [end] degrees in its direction: an arc crossing
+ * twelve o'clock (300 to 60 clockwise) sweeps 120, not -240; any span of a whole turn or more is a
+ * whole turn; counter-clockwise sweeps are negative.
+ */
+public fun wffArcSweep(start: Float, end: Float, clockwise: Boolean = true): Float {
+  val span = if (clockwise) end - start else start - end
+  val turn =
+    when {
+      abs(span) >= 360f -> 360f
+      span < 0f -> ((span % 360f) + 360f) % 360f
+      else -> span
+    }
+  return if (clockwise || turn == 0f) turn else -turn
+}
+
 /** Horizontal alignment of a `<PartText>` / `<TimeText>` in its box. */
 public enum class WatchFaceTextAlign {
   START,
@@ -145,7 +180,8 @@ public enum class WatchFaceTextAlign {
 
 /**
  * WFF's `<PartText>` (and the drawing of a `<TimeText>`): [text] centred vertically in the box
- * ([x], [y], [width], [height]), aligned by [align], [fontSize] face pixels high in [color].
+ * ([x], [y], [width], [height]), aligned by [align], [fontSize] face pixels high in [color]. A NaN
+ * [width] or [height] takes the enclosing box's.
  */
 @Composable
 @RemoteComposable
@@ -159,7 +195,8 @@ public fun WatchFaceText(
   color: Long = 0xFFFFFFFF,
   align: WatchFaceTextAlign = WatchFaceTextAlign.CENTER,
 ) {
-  WatchFaceCanvas { drawBoxText(text, x, y, width, height, fontSize, color, align) }
+  val (w, h) = boxSize(width, height)
+  WatchFaceCanvas { drawBoxText(text, x, y, w, h, fontSize, color, align) }
 }
 
 /** [WatchFaceText] with plain text. */
@@ -234,8 +271,9 @@ public enum class WatchFaceHand {
 
 /**
  * WFF's `<ClockHand>`, drawn rather than a bitmap: a rounded bar in the box ([x], [y], [width],
- * [height]) as it stands at twelve o'clock, turned by [hand] around ([pivotX], [pivotY]) of the
- * [WatchFaceAnalogClock] it sits in (the face's centre by default).
+ * [height]) as it stands at twelve o'clock, turned by [hand] around ([pivotX], [pivotY]) as
+ * fractions of that box, as WFF places a hand's pivot: a 12 x 120 hand at (219, 105) turning on the
+ * centre of a 450 face has a pivotY of 1.
  */
 @Composable
 @RemoteComposable
@@ -252,6 +290,10 @@ public fun WatchFaceClockHand(
   hiddenInAmbient: Boolean = hand == WatchFaceHand.SECOND || hand == WatchFaceHand.SECOND_SWEEP,
 ) {
   WatchFaceGroup(
+    x = x,
+    y = y,
+    width = width,
+    height = height,
     rotation = hand.angle(),
     pivotX = pivotX,
     pivotY = pivotY,
@@ -259,8 +301,8 @@ public fun WatchFaceClockHand(
   ) {
     WatchFacePartDraw(
       WatchFaceShape.ROUND_RECTANGLE,
-      x,
-      y,
+      0f,
+      0f,
       width,
       height,
       fill = WatchFacePaint.fill(color),
@@ -316,16 +358,19 @@ public fun WatchFaceComplicationSlot(
   fontSize: Float = height / 2f,
 ) {
   val text = RemoteString.createNamedRemoteString(complicationTextName(slotId), placeholder)
+  val (w, h) = boxSize(width, height)
+  val radius = if (cornerRadius.isNaN()) h / 2f else cornerRadius
+  val size = if (fontSize.isNaN()) h / 2f else fontSize
   WatchFaceCanvas {
     if (backgroundColor != null) {
       drawRoundRect(
         paint(backgroundColor),
         RemoteOffset(x.rf, y.rf),
-        RemoteSize(width.rf, height.rf),
-        RemoteOffset(cornerRadius.rf, cornerRadius.rf),
+        RemoteSize(w.rf, h.rf),
+        RemoteOffset(radius.rf, radius.rf),
       )
     }
-    drawBoxText(text, x, y, width, height, fontSize, textColor, WatchFaceTextAlign.CENTER)
+    drawBoxText(text, x, y, w, h, size, textColor, WatchFaceTextAlign.CENTER)
   }
 }
 

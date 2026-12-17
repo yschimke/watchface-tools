@@ -186,14 +186,61 @@ private fun motion(node: WatchFaceNode, context: TreeContext): Motion {
   return Motion(rotation, hidden)
 }
 
+/** A part's box in its parent's coordinates; a missing width or height is the enclosing box's. */
+private data class PartBox(val x: Float, val y: Float, val width: Float, val height: Float)
+
 @Composable
-private fun Moving(node: WatchFaceNode, context: TreeContext, content: @Composable () -> Unit) {
+private fun partBox(p: Props): PartBox {
+  val frame = LocalWatchFaceFrame.current!!
+  return PartBox(
+    p.float("x") ?: 0f,
+    p.float("y") ?: 0f,
+    p.float("width") ?: frame.boxWidth,
+    p.float("height") ?: frame.boxHeight,
+  )
+}
+
+/**
+ * A `<PartDraw>` / `<PartText>` with its own transforms: its static `angle`, `scaleX` / `scaleY`
+ * and any `<Transform>` turn it around its own pivot (fractions of its box), as WFF does. [content]
+ * draws the part in the box it is handed: the part's own when nothing transforms it, else (0, 0) of
+ * a group placed at the part.
+ */
+@Composable
+private fun Part(
+  node: WatchFaceNode,
+  p: Props,
+  context: TreeContext,
+  content: @Composable (PartBox) -> Unit,
+) {
+  val box = partBox(p)
   val motion = motion(node, context)
-  if (motion.rotation == null && !motion.hiddenInAmbient) {
-    content()
+  val angle = p.float("angle") ?: 0f
+  val scaleX = p.float("scaleX") ?: 1f
+  val scaleY = p.float("scaleY") ?: 1f
+  if (
+    motion.rotation == null &&
+      !motion.hiddenInAmbient &&
+      angle == 0f &&
+      scaleX == 1f &&
+      scaleY == 1f
+  ) {
+    content(box)
   } else {
-    WatchFaceGroup(rotation = motion.rotation, hiddenInAmbient = motion.hiddenInAmbient) {
-      content()
+    WatchFaceGroup(
+      x = box.x,
+      y = box.y,
+      width = box.width,
+      height = box.height,
+      angle = angle,
+      rotation = motion.rotation,
+      pivotX = p.float("pivotX") ?: 0.5f,
+      pivotY = p.float("pivotY") ?: 0.5f,
+      scaleX = scaleX,
+      scaleY = scaleY,
+      hiddenInAmbient = motion.hiddenInAmbient,
+    ) {
+      content(PartBox(0f, 0f, box.width, box.height))
     }
   }
 }
@@ -227,8 +274,9 @@ private fun Node(node: WatchFaceNode, context: TreeContext) {
         Children(node, context, "content", "hands")
       }
     }
-    "wff/part-draw" -> Moving(node, context) { PartDraw(node, p, context) }
-    "wff/part-text" -> Moving(node, context) { PartText(node, p, context, complicationSlot = null) }
+    "wff/part-draw" -> Part(node, p, context) { PartDraw(node, p, context, it) }
+    "wff/part-text" ->
+      Part(node, p, context) { PartText(node, p, context, it, complicationSlot = null) }
     "wff/clock-hand" -> {
       val hand =
         when (p["type"]) {
@@ -245,6 +293,8 @@ private fun Node(node: WatchFaceNode, context: TreeContext) {
         p.float("height") ?: 200f,
         color = p.color("tintColor") ?: 0xFFFFFFFF,
         cornerRadius = w / 2f,
+        pivotX = p.float("pivotX") ?: 0.5f,
+        pivotY = p.float("pivotY") ?: 0.5f,
         hiddenInAmbient = motion(node, context).hiddenInAmbient,
       )
       context.note(node, "the hand's bitmap `${p["resource"]}` is drawn as a rounded bar")
@@ -252,14 +302,16 @@ private fun Node(node: WatchFaceNode, context: TreeContext) {
     "wff/complication-slot" -> ComplicationSlot(node, p, context)
     "wff/part-image" -> {
       context.note(node, "bitmap `${p["resource"]}` is not carried; its bounds are outlined")
-      WatchFacePartDraw(
-        WatchFaceShape.RECTANGLE,
-        p.float("x") ?: 0f,
-        p.float("y") ?: 0f,
-        p.float("width") ?: 0f,
-        p.float("height") ?: 0f,
-        stroke = WatchFacePaint.stroke(0x66FFFFFF, 2f),
-      )
+      Part(node, p, context) { (x, y, w, h) ->
+        WatchFacePartDraw(
+          WatchFaceShape.RECTANGLE,
+          x,
+          y,
+          w,
+          h,
+          stroke = WatchFacePaint.stroke(0x66FFFFFF, 2f),
+        )
+      }
     }
     "wff/scene-boolean-configuration",
     "wff/scene-list-configuration" -> {
@@ -374,11 +426,8 @@ private val SHAPE_TYPES =
   )
 
 @Composable
-private fun PartDraw(node: WatchFaceNode, p: Props, context: TreeContext) {
-  val x = p.float("x") ?: 0f
-  val y = p.float("y") ?: 0f
-  val w = p.float("width") ?: 0f
-  val h = p.float("height") ?: 0f
+private fun PartDraw(node: WatchFaceNode, p: Props, context: TreeContext, box: PartBox) {
+  val (x, y, w, h) = box
   val shapes = node.slots["content"].orEmpty().filter { it.component == "wff/shape" }
   if (shapes.isEmpty()) {
     // The shorthand: one inline shape from the part's own properties.
@@ -396,6 +445,7 @@ private fun PartDraw(node: WatchFaceNode, p: Props, context: TreeContext) {
       cornerRadiusY = p.float("cornerRadiusY") ?: p.float("cornerRadiusX") ?: 0f,
       startAngle = p.float("startAngle") ?: 0f,
       endAngle = p.float("endAngle") ?: 360f,
+      clockwise = p["direction"] != "COUNTER_CLOCKWISE",
     )
     return
   }
@@ -448,6 +498,7 @@ private fun PartDraw(node: WatchFaceNode, p: Props, context: TreeContext) {
         startY = s.float("startY") ?: 0f,
         endX = s.float("endX") ?: sw,
         endY = s.float("endY") ?: sh,
+        clockwise = s["direction"] != "COUNTER_CLOCKWISE",
       )
     }
   }
@@ -461,14 +512,20 @@ private val ALIGN =
   )
 
 @Composable
-private fun PartText(node: WatchFaceNode, p: Props, context: TreeContext, complicationSlot: Int?) {
+private fun PartText(
+  node: WatchFaceNode,
+  p: Props,
+  context: TreeContext,
+  box: PartBox,
+  complicationSlot: Int?,
+) {
   val text = template(p["text"] ?: "", p["parameters"], complicationSlot) { context.note(node, it) }
   WatchFaceText(
     text,
-    p.float("x") ?: 0f,
-    p.float("y") ?: 0f,
-    p.float("width") ?: 0f,
-    p.float("height") ?: 0f,
+    box.x,
+    box.y,
+    box.width,
+    box.height,
     fontSize = p.float("fontSize") ?: 32f,
     color = p.color("color") ?: 0xFFFFFFFF,
     align = ALIGN[p["align"]?.uppercase()] ?: WatchFaceTextAlign.CENTER,
@@ -500,10 +557,7 @@ private fun TimeText(
 @Composable
 private fun ComplicationSlot(node: WatchFaceNode, p: Props, context: TreeContext) {
   val slotId = p.int("slotId") ?: 0
-  val x = p.float("x") ?: 0f
-  val y = p.float("y") ?: 0f
-  val w = p.float("width") ?: 0f
-  val h = p.float("height") ?: 0f
+  val (x, y, w, h) = partBox(p)
   val body = node.slots["variants"].orEmpty().firstOrNull { it.component == "wff/complication" }
   if (body == null) {
     WatchFaceComplicationSlot(slotId, x, y, w, h)
@@ -514,7 +568,8 @@ private fun ComplicationSlot(node: WatchFaceNode, p: Props, context: TreeContext
     for (child in body.slots["content"].orEmpty()) {
       val cp = context.props(child)
       when (child.component) {
-        "wff/part-text" -> PartText(child, cp, context, complicationSlot = slotId)
+        "wff/part-text" ->
+          Part(child, cp, context) { PartText(child, cp, context, it, complicationSlot = slotId) }
         else -> Node(child, context)
       }
     }

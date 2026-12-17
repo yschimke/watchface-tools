@@ -1,8 +1,6 @@
 package ee.schimke.watchface.remote
 
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asSkiaBitmap
@@ -12,7 +10,6 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.unit.Density
-import ee.schimke.composeai.rcplayer.compose.RcComposePlayer
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertTrue
@@ -31,7 +28,7 @@ class RemoteWatchFaceRenderTest {
   private fun play(bytes: ByteArray): ImageBitmap {
     lateinit var image: ImageBitmap
     runSkikoComposeUiTest(Size(size.toFloat(), size.toFloat()), Density(1f)) {
-      setContent { RcComposePlayer(bytes, Modifier.fillMaxSize()) }
+      setContent { FrozenPlayer(bytes) }
       waitForIdle()
       image = onRoot().captureToImage()
     }
@@ -115,8 +112,16 @@ class RemoteWatchFaceRenderTest {
           RemoteCurvedText("REMOTE COMPOSE", radius = 196f, fontSize = 20f, color = 0xFFB0BEC5)
           WatchFaceTimeText("HH:mm", 0f, 175f, 450f, 100f, fontSize = 88f)
           RemoteWorldClock("UTC", 0f, 125f, 270f, 200f, 40f, fontSize = 26f, color = 0xFF80DEEA)
-          WatchFaceClockHand(WatchFaceHand.HOUR, 219f, 115f, 12f, 120f)
-          WatchFaceClockHand(WatchFaceHand.MINUTE, 221f, 60f, 8f, 175f, color = 0xFFE3F2FD)
+          WatchFaceClockHand(WatchFaceHand.HOUR, 219f, 115f, 12f, 120f, pivotY = 110f / 120f)
+          WatchFaceClockHand(
+            WatchFaceHand.MINUTE,
+            221f,
+            60f,
+            8f,
+            175f,
+            color = 0xFFE3F2FD,
+            pivotY = 165f / 175f,
+          )
           RemoteSecondsTrail()
         }
       }
@@ -127,5 +132,86 @@ class RemoteWatchFaceRenderTest {
     // The step ring's track and fill sit at radius 150 to the right of the centre.
     val step = image.at(225 + 150, 225)
     assertTrue(step.green > step.red, "no step progress ring at 3 o'clock: $step")
+  }
+
+  private fun scene(vararg content: WatchFaceNode) =
+    WatchFaceNode(
+      "scene",
+      "wff/scene",
+      mapOf("width" to "450", "height" to "450", "clipShape" to "NONE"),
+      mapOf("content" to content.toList()),
+    )
+
+  private fun playTree(root: WatchFaceNode): ImageBitmap =
+    play(runBlocking { captureRemoteWatchFace(root, size) })
+
+  private fun ImageBitmap.isRed(x: Int, y: Int) = at(x, y).let { it.red > 0.8f && it.green < 0.2f }
+
+  @Test
+  fun aPartTurnsAroundItsOwnPivot() {
+    // A 100 x 20 bar at (300, 200) turned 90 degrees on its own centre (350, 210) stands upright.
+    val part =
+      WatchFaceNode(
+        "bar",
+        "wff/part-draw",
+        mapOf(
+          "x" to "300",
+          "y" to "200",
+          "width" to "100",
+          "height" to "20",
+          "angle" to "90",
+          "shape" to "rectangle",
+          "fillColor" to "#ffff0000",
+        ),
+      )
+    val image = playTree(scene(part))
+    assertTrue(image.isRed(350, 170), "the bar is not upright at its own centre")
+    assertTrue(!image.isRed(310, 210), "the bar still lies flat")
+  }
+
+  @Test
+  fun aPartWithoutASizeFillsItsEnclosingBox() {
+    val part =
+      WatchFaceNode(
+        "fill",
+        "wff/part-draw",
+        mapOf("shape" to "rectangle", "fillColor" to "#ffff0000"),
+      )
+    val group =
+      WatchFaceNode(
+        "group",
+        "wff/group",
+        mapOf("x" to "100", "y" to "100", "width" to "200", "height" to "200"),
+        mapOf("content" to listOf(part)),
+      )
+    val image = playTree(scene(group))
+    assertTrue(image.isRed(200, 200), "the sizeless part drew nothing")
+    assertTrue(!image.isRed(350, 350), "the sizeless part overflowed its group")
+  }
+
+  @Test
+  fun aCounterClockwiseArcSweepsTheOtherWay() {
+    // 0 to 90 counter-clockwise is the long way round, through nine o'clock and not three.
+    val arc =
+      WatchFaceNode(
+        "arc",
+        "wff/part-draw",
+        mapOf(
+          "x" to "25",
+          "y" to "25",
+          "width" to "400",
+          "height" to "400",
+          "shape" to "arc",
+          "startAngle" to "0",
+          "endAngle" to "90",
+          "direction" to "COUNTER_CLOCKWISE",
+          "strokeColor" to "#ffff0000",
+          "strokeWidth" to "20",
+        ),
+      )
+    val image = playTree(scene(arc))
+    assertTrue(image.isRed(35, 225), "the arc does not pass nine o'clock")
+    // It ends at three o'clock; half past one, between twelve and three, is the gap it leaves.
+    assertTrue(!image.isRed(359, 91), "the arc took the short way, through half past one")
   }
 }

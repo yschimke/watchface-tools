@@ -1,8 +1,6 @@
 package ee.schimke.watchface.remote
 
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toPixelMap
@@ -11,7 +9,6 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.unit.Density
-import ee.schimke.composeai.rcplayer.compose.RcComposePlayer
 import ee.schimke.watchface.remote.generated.AnalogWatchFace
 import ee.schimke.watchface.remote.generated.DigitalWatchFace
 import ee.schimke.watchface.remote.generated.RemoteComposeWatchFace
@@ -34,7 +31,7 @@ class GeneratedSourceTest {
   private fun play(bytes: ByteArray): ImageBitmap {
     lateinit var image: ImageBitmap
     runSkikoComposeUiTest(Size(size.toFloat(), size.toFloat()), Density(1f)) {
-      setContent { RcComposePlayer(bytes, Modifier.fillMaxSize()) }
+      setContent { FrozenPlayer(bytes) }
       waitForIdle()
       image = onRoot().captureToImage()
     }
@@ -59,7 +56,6 @@ class GeneratedSourceTest {
   private fun assertSame(name: String, generated: ByteArray, tree: WatchFaceNode) {
     val a = play(generated)
     val b = play(runBlocking { captureRemoteWatchFace(tree, size) })
-    // Both read the live clock; a second hand may move between the two captures.
     val d = difference(a, b)
     assertTrue(
       d < 0.01,

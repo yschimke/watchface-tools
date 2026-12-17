@@ -28,15 +28,23 @@ import ee.schimke.composeai.rccreation.compose.state.rf
  * Each component is its own `RemoteCanvas` filling the face, scaled from face pixels to whatever
  * size the player gives it, so a face plays at any device size and components stack in document
  * order exactly as WFF draws them.
+ *
+ * [boxWidth] x [boxHeight] is the enclosing element's size, the face's or the innermost
+ * [WatchFaceGroup]'s: what WFF gives an element that leaves out its own `width` or `height`.
  */
 public class WatchFaceFrame
 internal constructor(
   public val width: Int,
   public val height: Int,
   internal val transforms: List<WatchFaceTransform>,
+  public val boxWidth: Float = width.toFloat(),
+  public val boxHeight: Float = height.toFloat(),
 ) {
-  internal fun plus(more: List<WatchFaceTransform>): WatchFaceFrame =
-    WatchFaceFrame(width, height, transforms + more)
+  internal fun plus(
+    more: List<WatchFaceTransform>,
+    boxWidth: Float = this.boxWidth,
+    boxHeight: Float = this.boxHeight,
+  ): WatchFaceFrame = WatchFaceFrame(width, height, transforms + more, boxWidth, boxHeight)
 }
 
 /** One transform a [WatchFaceGroup] applies to everything inside it, in face pixels. */
@@ -96,7 +104,7 @@ public fun RemoteWatchFace(
  * WFF's `<Group>`: moves its children to ([x], [y]), turns them by [angle] (plus [rotation], an
  * expression such as [WatchFaceTime.hourAngle]) around ([pivotX], [pivotY]) as fractions of [width]
  * x [height], and scales them by [scaleX] / [scaleY]. [hiddenInAmbient] is the common `<Variant
- * mode="AMBIENT" target="alpha" value="0">`.
+ * mode="AMBIENT" target="alpha" value="0">`. A NaN [width] or [height] takes the enclosing box's.
  */
 @Composable
 @RemoteComposable
@@ -115,8 +123,8 @@ public fun WatchFaceGroup(
   content: @Composable @RemoteComposable () -> Unit,
 ) {
   val frame = requireFrame("WatchFaceGroup")
-  val w = if (width.isNaN()) frame.width.toFloat() else width
-  val h = if (height.isNaN()) frame.height.toFloat() else height
+  val w = if (width.isNaN()) frame.boxWidth else width
+  val h = if (height.isNaN()) frame.boxHeight else height
   val px = pivotX * w
   val py = pivotY * h
   val added = buildList {
@@ -137,7 +145,7 @@ public fun WatchFaceGroup(
       add(WatchFaceTransform.Scale(shown, shown, px, py))
     }
   }
-  CompositionLocalProvider(LocalWatchFaceFrame provides frame.plus(added)) { content() }
+  CompositionLocalProvider(LocalWatchFaceFrame provides frame.plus(added, w, h)) { content() }
 }
 
 /** Defaults shared by the components. */
