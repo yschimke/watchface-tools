@@ -541,32 +541,19 @@ internal fun template(
   return result
 }
 
-private val DAY_NAMES_SHORT = listOf("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")
-
 private fun source(
   expression: String?,
   complicationSlot: Int?,
   note: (String) -> Unit,
 ): RemoteString {
-  fun number(value: RemoteFloat, pad: Int) =
-    value.toRemoteStringWithPadding(
-      pad.toShort(),
-      0,
-      ee.schimke.composeai.rccreation.common.TextFromFloat.PAD_PRE_ZERO or
-        ee.schimke.composeai.rccreation.common.TextFromFloat.PAD_AFTER_NONE,
-    )
+  fun number(value: RemoteFloat, pad: Int) = WatchFaceTime.digits(value, pad)
   return when (expression) {
     "[HOUR_0_23]" -> number(WatchFaceTime.hour24(), 1)
     "[HOUR_1_12]" -> number(WatchFaceTime.hour12(), 1)
     "[MINUTE]" -> number(WatchFaceTime.minute(), 2)
     "[SECOND]" -> number(WatchFaceTime.second(), 2)
     "[DAY]" -> number(WatchFaceTime.dayOfMonth(), 1)
-    "[DAY_OF_WEEK_S]" -> {
-      val day = WatchFaceTime.dayOfWeek()
-      DAY_NAMES_SHORT.foldIndexed("".rs) { index, acc, name ->
-        day.isEqualTo((index + 1).toFloat().rf).select(name.rs, acc)
-      }
-    }
+    "[DAY_OF_WEEK_S]" -> WatchFaceTime.dayOfWeekShort()
     "[COMPLICATION.TEXT]",
     "[COMPLICATION.TITLE]" ->
       if (complicationSlot != null) {

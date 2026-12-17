@@ -7,6 +7,7 @@ import ee.schimke.composeai.rccreation.compose.layout.RemoteTime
 import ee.schimke.composeai.rccreation.compose.state.RemoteFloat
 import ee.schimke.composeai.rccreation.compose.state.RemoteString
 import ee.schimke.composeai.rccreation.compose.state.floor
+import ee.schimke.composeai.rccreation.compose.state.rf
 import ee.schimke.composeai.rccreation.compose.state.rs
 
 /**
@@ -97,7 +98,7 @@ public object WatchFaceTime {
         repeat(run) { literal.append(c) }
       } else {
         flush()
-        append(value.digits(if (run >= 2) 2 else 1))
+        append(digits(value, if (run >= 2) 2 else 1))
       }
       index += run
     }
@@ -105,13 +106,24 @@ public object WatchFaceTime {
     return result ?: "".rs
   }
 
-  private fun RemoteFloat.digits(padTo: Int): RemoteString =
-    toRemoteStringWithPadding(
+  /** [value] as whole digits, zero-padded to [padTo] when it is 2 (`09`). */
+  public fun digits(value: RemoteFloat, padTo: Int): RemoteString =
+    value.toRemoteStringWithPadding(
       padTo.toShort(),
       0,
       (if (padTo > 1) TextFromFloat.PAD_PRE_ZERO else TextFromFloat.PAD_PRE_NONE) or
         TextFromFloat.PAD_AFTER_NONE,
     )
+
+  /** `[DAY_OF_WEEK_S]`: the day's short English name, `Sun` to `Sat`. */
+  public fun dayOfWeekShort(): RemoteString {
+    val day = dayOfWeek()
+    return DAY_NAMES_SHORT.foldIndexed("".rs) { index, acc, name ->
+      day.isEqualTo((index + 1).toFloat().rf).select(name.rs, acc)
+    }
+  }
+
+  private val DAY_NAMES_SHORT = listOf("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")
 }
 
 /**
