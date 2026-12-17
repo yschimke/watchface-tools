@@ -259,4 +259,69 @@ class RemoteWatchFaceRenderTest {
     val image = playTree(scene(arc))
     assertTrue(image.isRed(350, 305), "the arc is not in its own box")
   }
+
+  @Test
+  fun ambientOnlyContentIsHiddenInInteractiveMode() {
+    // alpha 0 with an AMBIENT variant raising it: WFF's ambient-only text. Played interactive.
+    val variant =
+      WatchFaceNode(
+        "v",
+        "wff/variant",
+        mapOf("mode" to "AMBIENT", "target" to "alpha", "value" to "255"),
+      )
+    val part =
+      WatchFaceNode(
+        "ambient-only",
+        "wff/part-draw",
+        mapOf(
+          "x" to "100",
+          "y" to "100",
+          "width" to "250",
+          "height" to "250",
+          "alpha" to "0",
+          "shape" to "rectangle",
+          "fillColor" to "#ffff0000",
+        ),
+        mapOf("content" to listOf(variant)),
+      )
+    assertTrue(!playTree(scene(part)).isRed(225, 225), "ambient-only content shows interactive")
+  }
+
+  @Test
+  fun aConfigurationWhoseDefaultHasNoBranchDrawsNothing() {
+    val shown =
+      WatchFaceNode(
+        "red",
+        "wff/part-draw",
+        mapOf("shape" to "rectangle", "fillColor" to "#ffff0000"),
+      )
+    val option =
+      WatchFaceNode(
+        "true",
+        "wff/scene-boolean-option",
+        mapOf("id" to "TRUE"),
+        mapOf("content" to listOf(shown)),
+      )
+    val config =
+      WatchFaceNode(
+        "cfg",
+        "wff/scene-boolean-configuration",
+        mapOf("id" to "showRed"),
+        mapOf("options" to listOf(option)),
+      )
+    val setting =
+      WatchFaceNode(
+        "setting",
+        "wff/boolean-configuration",
+        mapOf("id" to "showRed", "defaultValue" to "FALSE"),
+      )
+    val root =
+      WatchFaceNode(
+        "scene",
+        "wff/scene",
+        mapOf("width" to "450", "height" to "450", "clipShape" to "NONE"),
+        mapOf("content" to listOf(config), "configurations" to listOf(setting)),
+      )
+    assertTrue(!playTree(root).isRed(225, 225), "the TRUE branch drew though the default is FALSE")
+  }
 }

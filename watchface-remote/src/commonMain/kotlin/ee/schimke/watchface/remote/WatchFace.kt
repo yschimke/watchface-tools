@@ -104,7 +104,8 @@ public fun RemoteWatchFace(
  * WFF's `<Group>`: moves its children to ([x], [y]), turns them by [angle] (plus [rotation], an
  * expression such as [WatchFaceTime.hourAngle]) around ([pivotX], [pivotY]) as fractions of [width]
  * x [height], and scales them by [scaleX] / [scaleY]. [hiddenInAmbient] is the common `<Variant
- * mode="AMBIENT" target="alpha" value="0">`. A NaN [width] or [height] takes the enclosing box's.
+ * mode="AMBIENT" target="alpha" value="0">`; [shownOnlyInAmbient] its opposite, an element at
+ * `alpha="0"` that an ambient variant shows. A NaN [width] or [height] takes the enclosing box's.
  */
 @Composable
 @RemoteComposable
@@ -120,6 +121,7 @@ public fun WatchFaceGroup(
   scaleX: Float = 1f,
   scaleY: Float = 1f,
   hiddenInAmbient: Boolean = false,
+  shownOnlyInAmbient: Boolean = false,
   content: @Composable @RemoteComposable () -> Unit,
 ) {
   val frame = requireFrame("WatchFaceGroup")
@@ -142,6 +144,10 @@ public fun WatchFaceGroup(
     }
     if (hiddenInAmbient) {
       val shown = WatchFaceAmbient.isAmbient() * -1f + 1f
+      add(WatchFaceTransform.Scale(shown, shown, px, py))
+    }
+    if (shownOnlyInAmbient) {
+      val shown = WatchFaceAmbient.isAmbient()
       add(WatchFaceTransform.Scale(shown, shown, px, py))
     }
   }

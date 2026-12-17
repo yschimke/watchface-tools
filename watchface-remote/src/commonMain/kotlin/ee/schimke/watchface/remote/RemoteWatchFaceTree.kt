@@ -111,6 +111,10 @@ internal class Props(
 
   fun int(name: String): Int? = float(name)?.toInt()
 
+  /** These props with `alpha` set to [fraction] (0..1) of opaque. */
+  fun withAlpha(fraction: Float): Props =
+    Props(values + ("alpha" to (fraction * 255f).toString()), configurations)
+
   /** WFF's `alpha`, 0..255, as a fraction; opaque when unset. */
   fun alpha(): Float = ((float("alpha") ?: 255f) / 255f).coerceIn(0f, 1f)
 
@@ -150,11 +154,34 @@ private fun Children(node: WatchFaceNode, context: TreeContext, vararg slots: St
 }
 
 /** How a node's `variants` and `wff/transform` children change the group it is drawn in. */
-private class Motion(val rotation: RemoteFloat?, val hiddenInAmbient: Boolean)
+/**
+ * How a node moves and shows: its `<Transform>` rotation, and its opacity in ambient mode from an
+ * AMBIENT alpha `<Variant>`, 0..1 ([ambientAlpha], null without one).
+ */
+private class Motion(val rotation: RemoteFloat?, val ambientAlpha: Float?) {
+  val hiddenInAmbient: Boolean
+    get() = ambientAlpha == 0f
+}
+
+/**
+ * Whether a node with [staticAlpha] (0..1) and [motion] draws at all, only in ambient mode, and at
+ * what opacity: WFF writes ambient-only content as `alpha="0"` with an ambient variant raising it.
+ */
+private class Visibility(val drawn: Boolean, val shownOnlyInAmbient: Boolean, val alpha: Float)
+
+private fun visibility(staticAlpha: Float, motion: Motion): Visibility {
+  val ambient = motion.ambientAlpha
+  return when {
+    staticAlpha == 0f && ambient != null && ambient > 0f -> Visibility(true, true, ambient)
+    staticAlpha == 0f -> Visibility(false, false, 0f)
+    else -> Visibility(true, false, staticAlpha)
+  }
+}
 
 private fun motion(node: WatchFaceNode, context: TreeContext): Motion {
   var rotation: RemoteFloat? = null
-  var hidden = false
+  var ambientAlpha: Float? = null
+  val staticAlpha = context.props(node).alpha()
   for (child in node.slots.values.flatten()) {
     val props = context.props(child)
     when (child.component) {
@@ -174,20 +201,24 @@ private fun motion(node: WatchFaceNode, context: TreeContext): Motion {
         } else {
           context.note(child, "a transform of `${props["target"]}` is drawn at its static value")
         }
-      "wff/variant" ->
+      "wff/variant" -> {
+        val value = props.float("value")
         if (
-          (props["mode"] ?: "AMBIENT") == "AMBIENT" &&
-            props["target"] == "alpha" &&
-            props.float("value") == 0f
+          (props["mode"] ?: "AMBIENT") == "AMBIENT" && props["target"] == "alpha" && value != null
         ) {
-          hidden = true
+          val fraction = (value / 255f).coerceIn(0f, 1f)
+          // Played when it hides (0) or reveals an element hidden otherwise (alpha 0);
+          // a variant that only dims is drawn at the interactive alpha.
+          if (fraction == 0f || staticAlpha == 0f) ambientAlpha = fraction
+          else context.note(child, "an ambient alpha of $value is drawn at the interactive alpha")
         } else {
-          context.note(child, "only an ambient variant that hides (alpha 0) is played")
+          context.note(child, "only an ambient alpha variant is played")
         }
+      }
       "wff/gyro" -> context.note(child, "Remote Compose has no wrist tilt; drawn untilted")
     }
   }
-  return Motion(rotation, hidden)
+  return Motion(rotation, ambientAlpha)
 }
 
 /** A part's box in its parent's coordinates; a missing width or height is the enclosing box's. */
@@ -215,23 +246,27 @@ private fun Part(
   node: WatchFaceNode,
   p: Props,
   context: TreeContext,
-  content: @Composable (PartBox) -> Unit,
+  content: @Composable (PartBox, Props) -> Unit,
 ) {
-  // A part at alpha 0 draws nothing; partial alpha is applied to its colours (see [fade]).
-  if (p.alpha() == 0f) return
-  val box = partBox(p)
+  // A part at alpha 0 draws nothing unless an ambient variant shows it; partial alpha is applied
+  // to its colours (see [fade]) through the props [content] is handed.
   val motion = motion(node, context)
+  val shown = visibility(p.alpha(), motion)
+  if (!shown.drawn) return
+  val drawn = p.withAlpha(shown.alpha)
+  val box = partBox(p)
   val angle = p.float("angle") ?: 0f
   val scaleX = p.float("scaleX") ?: 1f
   val scaleY = p.float("scaleY") ?: 1f
   if (
     motion.rotation == null &&
       !motion.hiddenInAmbient &&
+      !shown.shownOnlyInAmbient &&
       angle == 0f &&
       scaleX == 1f &&
       scaleY == 1f
   ) {
-    content(box)
+    content(box, drawn)
   } else {
     WatchFaceGroup(
       x = box.x,
@@ -245,8 +280,9 @@ private fun Part(
       scaleX = scaleX,
       scaleY = scaleY,
       hiddenInAmbient = motion.hiddenInAmbient,
+      shownOnlyInAmbient = shown.shownOnlyInAmbient,
     ) {
-      content(PartBox(0f, 0f, box.width, box.height))
+      content(PartBox(0f, 0f, box.width, box.height), drawn)
     }
   }
 }
@@ -259,6 +295,9 @@ private fun Node(node: WatchFaceNode, context: TreeContext) {
     "wff/analog-clock",
     "wff/digital-clock" -> {
       val motion = motion(node, context)
+      val shown = visibility(p.alpha(), motion)
+      if (!shown.drawn) return
+      if (shown.alpha < 1f) context.note(node, "a group's partial alpha is not applied")
       WatchFaceGroup(
         x = p.float("x") ?: 0f,
         y = p.float("y") ?: 0f,
@@ -271,6 +310,7 @@ private fun Node(node: WatchFaceNode, context: TreeContext) {
         scaleX = p.float("scaleX") ?: 1f,
         scaleY = p.float("scaleY") ?: 1f,
         hiddenInAmbient = motion.hiddenInAmbient,
+        shownOnlyInAmbient = shown.shownOnlyInAmbient,
       ) {
         if (node.component == "wff/digital-clock") {
           val w = p.float("width") ?: WatchFaceDefaults.SIZE.toFloat()
@@ -280,9 +320,11 @@ private fun Node(node: WatchFaceNode, context: TreeContext) {
         Children(node, context, "content", "hands")
       }
     }
-    "wff/part-draw" -> Part(node, p, context) { PartDraw(node, p, context, it) }
+    "wff/part-draw" -> Part(node, p, context) { box, drawn -> PartDraw(node, drawn, context, box) }
     "wff/part-text" ->
-      Part(node, p, context) { PartText(node, p, context, it, complicationSlot = null) }
+      Part(node, p, context) { box, drawn ->
+        PartText(node, drawn, context, box, complicationSlot = null)
+      }
     "wff/clock-hand" -> {
       val hand =
         when (p["type"]) {
@@ -308,7 +350,7 @@ private fun Node(node: WatchFaceNode, context: TreeContext) {
     "wff/complication-slot" -> ComplicationSlot(node, p, context)
     "wff/part-image" -> {
       context.note(node, "bitmap `${p["resource"]}` is not carried; its bounds are outlined")
-      Part(node, p, context) { (x, y, w, h) ->
+      Part(node, p, context) { (x, y, w, h), _ ->
         WatchFacePartDraw(
           WatchFaceShape.RECTANGLE,
           x,
@@ -323,7 +365,10 @@ private fun Node(node: WatchFaceNode, context: TreeContext) {
     "wff/scene-list-configuration" -> {
       val options = node.slots["options"].orEmpty()
       val default = p["id"]?.let(context.configurations::default)
-      val chosen = options.firstOrNull { it.properties["id"] == default } ?: options.firstOrNull()
+      // The default's branch; with no default, the first. A default with no branch draws nothing.
+      val chosen =
+        if (default != null) options.firstOrNull { it.properties["id"] == default }
+        else options.firstOrNull()
       if (chosen != null) Children(chosen, context, "content")
     }
     "wff/condition" -> {
@@ -573,7 +618,13 @@ private fun TimeText(
   clockHeight: Float,
 ) {
   val p = context.props(node)
-  WatchFaceGroup(hiddenInAmbient = motion(node, context).hiddenInAmbient) {
+  val motion = motion(node, context)
+  val shown = visibility(p.alpha(), motion)
+  if (!shown.drawn) return
+  WatchFaceGroup(
+    hiddenInAmbient = motion.hiddenInAmbient,
+    shownOnlyInAmbient = shown.shownOnlyInAmbient,
+  ) {
     WatchFaceTimeText(
       format = WatchFaceTime.withHourFormat(p["format"] ?: "hh:mm", p["hourFormat"]),
       x = p.float("x") ?: 0f,
@@ -581,7 +632,7 @@ private fun TimeText(
       width = p.float("width") ?: clockWidth,
       height = p.float("height") ?: clockHeight,
       fontSize = p.float("fontSize") ?: 48f,
-      color = p.color("color") ?: 0xFFFFFFFF,
+      color = fade(p.color("color") ?: 0xFFFFFFFF, shown.alpha),
       align = ALIGN[p["align"]?.uppercase()] ?: WatchFaceTextAlign.CENTER,
     )
   }
@@ -602,7 +653,9 @@ private fun ComplicationSlot(node: WatchFaceNode, p: Props, context: TreeContext
       val cp = context.props(child)
       when (child.component) {
         "wff/part-text" ->
-          Part(child, cp, context) { PartText(child, cp, context, it, complicationSlot = slotId) }
+          Part(child, cp, context) { box, drawn ->
+            PartText(child, drawn, context, box, complicationSlot = slotId)
+          }
         else -> Node(child, context)
       }
     }
