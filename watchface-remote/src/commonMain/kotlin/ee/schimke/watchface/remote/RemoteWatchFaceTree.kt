@@ -166,9 +166,17 @@ private fun Children(node: WatchFaceNode, context: TreeContext, vararg slots: St
  * How a node moves and shows: its `<Transform>` rotation, and its opacity in ambient mode from an
  * AMBIENT alpha `<Variant>`, 0..1 ([ambientAlpha], null without one).
  */
-private class Motion(val rotation: RemoteFloat?, val ambientAlpha: Float?) {
+private class Motion(
+  val rotation: RemoteFloat?,
+  val ambientAlpha: Float?,
+  /** A transform with `mode="BY"` adds to the static angle; the default, TO, replaces it. */
+  val rotationAddsToAngle: Boolean = false,
+) {
   val hiddenInAmbient: Boolean
     get() = ambientAlpha == 0f
+
+  /** The static angle drawn under [rotation]: kept with `mode="BY"`, replaced otherwise. */
+  fun angle(static: Float): Float = if (rotation != null && !rotationAddsToAngle) 0f else static
 }
 
 /**
@@ -190,6 +198,7 @@ private fun visibility(staticAlpha: Float, motion: Motion, context: TreeContext)
 
 private fun motion(node: WatchFaceNode, context: TreeContext): Motion {
   var rotation: RemoteFloat? = null
+  var rotationAddsToAngle = false
   var ambientAlpha: Float? = null
   val staticAlpha = context.props(node).alpha()
   for (child in node.slots.values.flatten()) {
@@ -208,6 +217,7 @@ private fun motion(node: WatchFaceNode, context: TreeContext): Motion {
                 null
               }
             }
+          rotationAddsToAngle = props["mode"] == "BY"
         } else {
           context.note(child, "a transform of `${props["target"]}` is drawn at its static value")
         }
@@ -228,7 +238,7 @@ private fun motion(node: WatchFaceNode, context: TreeContext): Motion {
       "wff/gyro" -> context.note(child, "Remote Compose has no wrist tilt; drawn untilted")
     }
   }
-  return Motion(rotation, ambientAlpha)
+  return Motion(rotation, ambientAlpha, rotationAddsToAngle)
 }
 
 /** A part's box in its parent's coordinates; a missing width or height is the enclosing box's. */
@@ -265,7 +275,7 @@ private fun Part(
   if (!shown.drawn) return
   val drawn = p.withAlpha(shown.alpha)
   val box = partBox(p)
-  val angle = p.float("angle") ?: 0f
+  val angle = motion.angle(p.float("angle") ?: 0f)
   val scaleX = p.float("scaleX") ?: 1f
   val scaleY = p.float("scaleY") ?: 1f
   if (
@@ -317,7 +327,7 @@ private fun Node(node: WatchFaceNode, context: TreeContext) {
         y = p.float("y") ?: 0f,
         width = p.float("width") ?: Float.NaN,
         height = p.float("height") ?: Float.NaN,
-        angle = p.float("angle") ?: 0f,
+        angle = motion.angle(p.float("angle") ?: 0f),
         rotation = motion.rotation,
         pivotX = p.float("pivotX") ?: 0.5f,
         pivotY = p.float("pivotY") ?: 0.5f,
@@ -673,7 +683,10 @@ private fun ComplicationSlot(node: WatchFaceNode, p: Props, context: TreeContext
     y = y,
     width = w,
     height = h,
+    angle = motion.angle(p.float("angle") ?: 0f),
     rotation = motion.rotation,
+    pivotX = p.float("pivotX") ?: 0.5f,
+    pivotY = p.float("pivotY") ?: 0.5f,
     hiddenInAmbient = motion.hiddenInAmbient,
     shownOnlyInAmbient = shown.shownOnlyInAmbient,
   ) {

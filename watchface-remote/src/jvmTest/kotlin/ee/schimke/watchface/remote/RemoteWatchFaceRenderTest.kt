@@ -471,4 +471,64 @@ class RemoteWatchFaceRenderTest {
       "an ambient-only slot drew in interactive mode",
     )
   }
+
+  @Test
+  fun aRotationTransformReplacesTheStaticAngleUnlessItIsBy() {
+    // A 10 x 200 bar standing on the centre, angle 90, following the ticking second hand. The
+    // clock is frozen at :32, so the hand reads 192 degrees: TO (the default) points it down,
+    // slightly left of 6 o'clock; BY adds the 90 and points it left, above 9 o'clock.
+    fun hand(mode: String?): WatchFaceNode {
+      val transform =
+        WatchFaceNode(
+          "t",
+          "wff/transform",
+          buildMap {
+            put("target", "angle")
+            put("rotateWith", "second-ticking")
+            mode?.let { put("mode", it) }
+          },
+        )
+      return WatchFaceNode(
+        "hand",
+        "wff/part-draw",
+        mapOf(
+          "x" to "220",
+          "y" to "25",
+          "width" to "10",
+          "height" to "200",
+          "angle" to "90",
+          "pivotY" to "1",
+          "shape" to "rectangle",
+          "fillColor" to "#ffff0000",
+        ),
+        mapOf("content" to listOf(transform)),
+      )
+    }
+    // 150 px along 192 degrees: (194, 372); along 282 degrees: (78, 194).
+    val to = playTree(scene(hand(null)))
+    assertTrue(to.isRed(194, 372) && !to.isRed(78, 194), "TO kept the static angle")
+    val by = playTree(scene(hand("BY")))
+    assertTrue(by.isRed(78, 194) && !by.isRed(194, 372), "BY dropped the static angle")
+  }
+
+  @Test
+  fun aComplicationSlotTurnsByItsOwnAngle() {
+    val red =
+      WatchFaceNode(
+        "red",
+        "wff/part-draw",
+        mapOf("shape" to "rectangle", "fillColor" to "#ffff0000"),
+      )
+    val body = WatchFaceNode("body", "wff/complication", slots = mapOf("content" to listOf(red)))
+    val slot =
+      WatchFaceNode(
+        "slot",
+        "wff/complication-slot",
+        mapOf("x" to "100", "y" to "200", "width" to "250", "height" to "50", "angle" to "90"),
+        mapOf("variants" to listOf(body)),
+      )
+    val image = playTree(scene(slot))
+    assertTrue(image.isRed(225, 130), "the slot did not turn upright")
+    assertTrue(!image.isRed(120, 225), "the slot still lies flat")
+  }
 }
