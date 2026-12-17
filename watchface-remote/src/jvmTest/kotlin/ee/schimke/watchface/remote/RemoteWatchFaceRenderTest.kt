@@ -883,7 +883,13 @@ class RemoteWatchFaceRenderTest {
       WatchFaceNode(
         "s",
         "wff/shape",
-        mapOf("x" to "0", "y" to "0", "width" to "450", "height" to "450"),
+        mapOf(
+          "x" to "0",
+          "y" to "0",
+          "width" to "450",
+          "height" to "450",
+          "endAngle" to "[SECOND] * 6",
+        ),
         mapOf("content" to listOf(fill, endTurn)),
       )
     val part = WatchFaceNode("p", "wff/part-draw", slots = mapOf("content" to listOf(shape)))
@@ -891,5 +897,9 @@ class RemoteWatchFaceRenderTest {
     runBlocking { captureRemoteWatchFace(scene(part), size, onNote = { notes += it }) }
     assertTrue(notes.any { "gradient" in it.message }, "the gradient was dropped silently: $notes")
     assertTrue(notes.any { it.nodeId == "turn" }, "the shape's transform was dropped silently")
+    assertTrue(
+      notes.any { it.nodeId == "s" && "endAngle" in it.message },
+      "the shape's expression was dropped silently: $notes",
+    )
   }
 }

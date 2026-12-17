@@ -168,6 +168,44 @@ internal fun extras(json: String?): Map<String, String> {
   }
 }
 
+/** The WFF attributes read as numbers; a design may author any of them as an expression. */
+private val NUMERIC_ATTRIBUTES =
+  listOf(
+    "x",
+    "y",
+    "width",
+    "height",
+    "angle",
+    "pivotX",
+    "pivotY",
+    "scaleX",
+    "scaleY",
+    "alpha",
+    "centerX",
+    "centerY",
+    "startAngle",
+    "endAngle",
+    "startX",
+    "startY",
+    "endX",
+    "endY",
+    "cornerRadiusX",
+    "cornerRadiusY",
+    "thickness",
+    "fontSize",
+  )
+
+/** Notes each numeric attribute of [node] written as an expression, which is not evaluated. */
+private fun expressions(node: WatchFaceNode, p: Props, context: TreeContext) {
+  if (!node.component.startsWith("wff/")) return
+  for (name in NUMERIC_ATTRIBUTES) {
+    val value = p[name]?.trim()?.takeIf { it.isNotEmpty() } ?: continue
+    if (value.toDoubleOrNull() == null) {
+      context.note(node, "`$name` is the expression `$value`, drawn at its default")
+    }
+  }
+}
+
 @Composable
 private fun Children(node: WatchFaceNode, context: TreeContext, vararg slots: String) {
   for (slot in slots) for (child in node.slots[slot].orEmpty()) Node(child, context)
@@ -329,6 +367,7 @@ private fun Part(
 @Composable
 private fun Node(node: WatchFaceNode, context: TreeContext) {
   val p = context.props(node)
+  expressions(node, p, context)
   if (node.component.startsWith("rc/") && context.inheritedAlpha < 1f) {
     context.note(node, "an enclosing group's partial alpha is not applied to rc/ components")
   }
@@ -584,6 +623,8 @@ private fun PartDraw(node: WatchFaceNode, p: Props, context: TreeContext, box: P
       // An unset shape is an ellipse, as for the shorthand form.
       val shape = SHAPE_TYPES[s["shape"] ?: "ellipse"] ?: continue
       val paints = shapeNode.slots["content"].orEmpty()
+      expressions(shapeNode, s, context)
+      paints.forEach { expressions(it, context.props(it), context) }
       // A shape's own transforms (an arc's `endAngle` following the time, say) are not played.
       for (other in shapeNode.slots.values.flatten()) {
         if (other.component != "wff/fill" && other.component != "wff/stroke") {
