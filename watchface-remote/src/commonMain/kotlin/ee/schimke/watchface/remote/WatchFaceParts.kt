@@ -226,11 +226,12 @@ internal fun RemoteDrawScope.drawBoxText(
   align: WatchFaceTextAlign,
 ) {
   val p = paint(color) { textSize = fontSize.rf }
+  // drawAnchoredText puts the text's left edge at anchor - (1 + panX) * width / 2.
   val (anchorX, panX) =
     when (align) {
-      WatchFaceTextAlign.START -> x to 1f
+      WatchFaceTextAlign.START -> x to -1f
       WatchFaceTextAlign.CENTER -> x + width / 2f to 0f
-      WatchFaceTextAlign.END -> x + width to -1f
+      WatchFaceTextAlign.END -> x + width to 1f
     }
   drawAnchoredText(text, anchorX.rf, (y + height / 2f).rf, p, panX.rf, 0f.rf)
 }

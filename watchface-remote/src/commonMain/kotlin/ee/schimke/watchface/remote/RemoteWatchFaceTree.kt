@@ -663,16 +663,36 @@ private fun TimeText(
 private fun ComplicationSlot(node: WatchFaceNode, p: Props, context: TreeContext) {
   val slotId = p.int("slotId") ?: 0
   val (x, y, w, h) = partBox(p)
+  // The slot's own alpha and ambient variants hide or fade everything it draws.
+  val motion = motion(node, context)
+  val shown = visibility(p.alpha(), motion, context)
+  if (!shown.drawn) return
   val body = node.slots["variants"].orEmpty().firstOrNull { it.component == "wff/complication" }
-  if (body == null) {
-    WatchFaceComplicationSlot(slotId, x, y, w, h)
-    return
-  }
-  // The first complication type's own drawing, with its [COMPLICATION.*] text from the host.
-  // Nested groups and conditions keep the slot, so wrapped text still reads its data.
-  val inner = context.within(complicationSlot = slotId)
-  WatchFaceGroup(x = x, y = y, width = w, height = h) {
-    for (child in body.slots["content"].orEmpty()) Node(child, inner)
+  WatchFaceGroup(
+    x = x,
+    y = y,
+    width = w,
+    height = h,
+    rotation = motion.rotation,
+    hiddenInAmbient = motion.hiddenInAmbient,
+    shownOnlyInAmbient = shown.shownOnlyInAmbient,
+  ) {
+    if (body == null) {
+      WatchFaceComplicationSlot(
+        slotId,
+        0f,
+        0f,
+        w,
+        h,
+        backgroundColor = fade(0x26FFFFFF, shown.alpha),
+        textColor = fade(0xFFFFFFFF, shown.alpha),
+      )
+    } else {
+      // The first complication type's own drawing, with its [COMPLICATION.*] text from the host.
+      // Nested groups and conditions keep the slot, so wrapped text still reads its data.
+      val inner = context.within(alpha = shown.alpha, complicationSlot = slotId)
+      for (child in body.slots["content"].orEmpty()) Node(child, inner)
+    }
   }
 }
 

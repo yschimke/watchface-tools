@@ -413,4 +413,62 @@ class RemoteWatchFaceRenderTest {
       "the wrapped label lost its slot: $notes",
     )
   }
+
+  @Test
+  fun startAndEndAlignedTextStayInsideTheirBox() {
+    // A box from x 100 to 350: START text begins at 100, END text ends at 350.
+    fun text(id: String, align: String, y: String) =
+      WatchFaceNode(
+        id,
+        "wff/part-text",
+        mapOf(
+          "text" to "WWW",
+          "x" to "100",
+          "y" to y,
+          "width" to "250",
+          "height" to "60",
+          "fontSize" to "40",
+          "align" to align,
+          "color" to "#ffff0000",
+        ),
+      )
+    val image = playTree(scene(text("start", "START", "100"), text("end", "END", "300")))
+    fun redColumns(y0: Int, y1: Int) =
+      (0 until size).filter { x -> (y0..y1).any { y -> image.isRed(x, y) } }
+    val start = redColumns(100, 160)
+    val end = redColumns(300, 360)
+    assertTrue(start.isNotEmpty() && start.min() >= 95 && start.max() < 300, "START: $start")
+    assertTrue(end.isNotEmpty() && end.max() <= 355 && end.min() > 150, "END: $end")
+  }
+
+  @Test
+  fun aTransparentOrAmbientOnlyComplicationSlotIsHidden() {
+    fun slot(id: String, alpha: String, vararg variants: WatchFaceNode): WatchFaceNode {
+      val red =
+        WatchFaceNode(
+          "$id-red",
+          "wff/part-draw",
+          mapOf("shape" to "rectangle", "fillColor" to "#ffff0000"),
+        )
+      val body =
+        WatchFaceNode("$id-body", "wff/complication", slots = mapOf("content" to listOf(red)))
+      return WatchFaceNode(
+        id,
+        "wff/complication-slot",
+        mapOf("x" to "100", "y" to "100", "width" to "250", "height" to "250", "alpha" to alpha),
+        mapOf("variants" to listOf(body), "content" to variants.toList()),
+      )
+    }
+    val ambient =
+      WatchFaceNode(
+        "v",
+        "wff/variant",
+        mapOf("mode" to "AMBIENT", "target" to "alpha", "value" to "255"),
+      )
+    assertTrue(!playTree(scene(slot("hidden", "0"))).isRed(225, 225), "an alpha 0 slot drew")
+    assertTrue(
+      !playTree(scene(slot("ambient", "0", ambient))).isRed(225, 225),
+      "an ambient-only slot drew in interactive mode",
+    )
+  }
 }
