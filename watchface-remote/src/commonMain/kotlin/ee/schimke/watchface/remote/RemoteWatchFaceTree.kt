@@ -92,7 +92,15 @@ internal class Configurations(
 internal class TreeContext(
   val configurations: Configurations,
   val onNote: (WatchFaceTreeNote) -> Unit,
+  /** The opacity (0..1) the enclosing groups are drawn at; WFF multiplies it into each child. */
+  val inheritedAlpha: Float = 1f,
+  /** The complication slot whose data `[COMPLICATION.*]` reads, inside a complication's drawing. */
+  val complicationSlot: Int? = null,
 ) {
+  /** This context inside a container drawn at [alpha] (already including [inheritedAlpha]). */
+  fun within(alpha: Float = inheritedAlpha, complicationSlot: Int? = this.complicationSlot) =
+    TreeContext(configurations, onNote, alpha, complicationSlot)
+
   fun props(node: WatchFaceNode): Props =
     // Imported extras are fallbacks: a property the design sets wins.
     Props(extras(node.properties["wffExtras"]) + node.properties, configurations)
@@ -169,12 +177,14 @@ private class Motion(val rotation: RemoteFloat?, val ambientAlpha: Float?) {
  */
 private class Visibility(val drawn: Boolean, val shownOnlyInAmbient: Boolean, val alpha: Float)
 
-private fun visibility(staticAlpha: Float, motion: Motion): Visibility {
+private fun visibility(staticAlpha: Float, motion: Motion, context: TreeContext): Visibility {
   val ambient = motion.ambientAlpha
+  val inherited = context.inheritedAlpha
   return when {
-    staticAlpha == 0f && ambient != null && ambient > 0f -> Visibility(true, true, ambient)
+    staticAlpha == 0f && ambient != null && ambient > 0f ->
+      Visibility(true, true, ambient * inherited)
     staticAlpha == 0f -> Visibility(false, false, 0f)
-    else -> Visibility(true, false, staticAlpha)
+    else -> Visibility(true, false, staticAlpha * inherited)
   }
 }
 
@@ -251,7 +261,7 @@ private fun Part(
   // A part at alpha 0 draws nothing unless an ambient variant shows it; partial alpha is applied
   // to its colours (see [fade]) through the props [content] is handed.
   val motion = motion(node, context)
-  val shown = visibility(p.alpha(), motion)
+  val shown = visibility(p.alpha(), motion, context)
   if (!shown.drawn) return
   val drawn = p.withAlpha(shown.alpha)
   val box = partBox(p)
@@ -290,14 +300,18 @@ private fun Part(
 @Composable
 private fun Node(node: WatchFaceNode, context: TreeContext) {
   val p = context.props(node)
+  if (node.component.startsWith("rc/") && context.inheritedAlpha < 1f) {
+    context.note(node, "an enclosing group's partial alpha is not applied to rc/ components")
+  }
   when (node.component) {
     "wff/group",
     "wff/analog-clock",
     "wff/digital-clock" -> {
       val motion = motion(node, context)
-      val shown = visibility(p.alpha(), motion)
+      val shown = visibility(p.alpha(), motion, context)
       if (!shown.drawn) return
-      if (shown.alpha < 1f) context.note(node, "a group's partial alpha is not applied")
+      // Its children are drawn at the group's opacity.
+      val inner = context.within(alpha = shown.alpha)
       WatchFaceGroup(
         x = p.float("x") ?: 0f,
         y = p.float("y") ?: 0f,
@@ -316,16 +330,16 @@ private fun Node(node: WatchFaceNode, context: TreeContext) {
           // The clock's own box as the group resolved it, its parent's when it names none.
           val frame = LocalWatchFaceFrame.current!!
           for (text in node.slots["texts"].orEmpty()) {
-            TimeText(text, context, frame.boxWidth, frame.boxHeight)
+            TimeText(text, inner, frame.boxWidth, frame.boxHeight)
           }
         }
-        Children(node, context, "content", "hands")
+        Children(node, inner, "content", "hands")
       }
     }
     "wff/part-draw" -> Part(node, p, context) { box, drawn -> PartDraw(node, drawn, context, box) }
     "wff/part-text" ->
       Part(node, p, context) { box, drawn ->
-        PartText(node, drawn, context, box, complicationSlot = null)
+        PartText(node, drawn, context, box, context.complicationSlot)
       }
     "wff/clock-hand" -> {
       val hand =
@@ -335,7 +349,7 @@ private fun Node(node: WatchFaceNode, context: TreeContext) {
           else -> WatchFaceHand.SECOND
         }
       val motion = motion(node, context)
-      val shown = visibility(p.alpha(), motion)
+      val shown = visibility(p.alpha(), motion, context)
       if (!shown.drawn) return
       val w = p.float("width") ?: 12f
       WatchFaceGroup(shownOnlyInAmbient = shown.shownOnlyInAmbient) {
@@ -626,7 +640,7 @@ private fun TimeText(
 ) {
   val p = context.props(node)
   val motion = motion(node, context)
-  val shown = visibility(p.alpha(), motion)
+  val shown = visibility(p.alpha(), motion, context)
   if (!shown.drawn) return
   WatchFaceGroup(
     hiddenInAmbient = motion.hiddenInAmbient,
@@ -655,17 +669,10 @@ private fun ComplicationSlot(node: WatchFaceNode, p: Props, context: TreeContext
     return
   }
   // The first complication type's own drawing, with its [COMPLICATION.*] text from the host.
+  // Nested groups and conditions keep the slot, so wrapped text still reads its data.
+  val inner = context.within(complicationSlot = slotId)
   WatchFaceGroup(x = x, y = y, width = w, height = h) {
-    for (child in body.slots["content"].orEmpty()) {
-      val cp = context.props(child)
-      when (child.component) {
-        "wff/part-text" ->
-          Part(child, cp, context) { box, drawn ->
-            PartText(child, drawn, context, box, complicationSlot = slotId)
-          }
-        else -> Node(child, context)
-      }
-    }
+    for (child in body.slots["content"].orEmpty()) Node(child, inner)
   }
 }
 

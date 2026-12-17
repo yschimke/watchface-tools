@@ -368,4 +368,49 @@ class RemoteWatchFaceRenderTest {
     val clock = WatchFaceNode("c", "wff/analog-clock", slots = mapOf("hands" to listOf(hand)))
     assertTrue(!playTree(scene(clock)).isRed(225, 225), "an alpha 0 hand was drawn")
   }
+
+  @Test
+  fun aHalfTransparentGroupFadesItsChildren() {
+    val part =
+      WatchFaceNode(
+        "red",
+        "wff/part-draw",
+        mapOf("shape" to "rectangle", "fillColor" to "#ffff0000"),
+      )
+    val group =
+      WatchFaceNode(
+        "g",
+        "wff/group",
+        mapOf("x" to "0", "y" to "0", "width" to "450", "height" to "450", "alpha" to "128"),
+        mapOf("content" to listOf(part)),
+      )
+    val red = playTree(scene(group)).at(225, 225).red
+    assertTrue(red in 0.35f..0.65f, "the group's alpha 128 was not applied: red $red")
+  }
+
+  @Test
+  fun complicationTextInsideAGroupStillReadsItsSlot() {
+    val text =
+      WatchFaceNode(
+        "label",
+        "wff/part-text",
+        mapOf("text" to "%s", "parameters" to "[COMPLICATION.TEXT]"),
+      )
+    val wrapper = WatchFaceNode("wrap", "wff/group", slots = mapOf("content" to listOf(text)))
+    val body =
+      WatchFaceNode("short", "wff/complication", slots = mapOf("content" to listOf(wrapper)))
+    val slot =
+      WatchFaceNode(
+        "slot",
+        "wff/complication-slot",
+        mapOf("slotId" to "2", "x" to "100", "y" to "100", "width" to "100", "height" to "50"),
+        mapOf("variants" to listOf(body)),
+      )
+    val notes = mutableListOf<WatchFaceTreeNote>()
+    runBlocking { captureRemoteWatchFace(scene(slot), size, onNote = { notes += it }) }
+    assertTrue(
+      notes.none { it.message.contains("outside a complication") },
+      "the wrapped label lost its slot: $notes",
+    )
+  }
 }

@@ -4,7 +4,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class TreePropertiesTest {
-  private val context = TreeContext(Configurations.from(WatchFaceNode("s", "wff/scene"))) {}
+  private val context =
+    TreeContext(Configurations.from(WatchFaceNode("s", "wff/scene")), onNote = {})
 
   @Test
   fun aSetPropertyWinsOverAnImportedExtra() {
