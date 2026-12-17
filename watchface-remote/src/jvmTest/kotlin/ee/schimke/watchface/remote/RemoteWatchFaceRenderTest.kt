@@ -663,4 +663,34 @@ class RemoteWatchFaceRenderTest {
     )
     assertEquals(pixels(label("100%")), pixels(label("100%%")), "%% was not one percent sign")
   }
+
+  @Test
+  fun textIsClippedToItsBox() {
+    // 60 px text in a 100 x 20 box: nothing may spill above or below it.
+    val label =
+      WatchFaceNode(
+        "label",
+        "wff/part-text",
+        mapOf(
+          "text" to "WWWWWW",
+          "x" to "175",
+          "y" to "215",
+          "width" to "100",
+          "height" to "20",
+          "fontSize" to "60",
+          "color" to "#ffff0000",
+        ),
+      )
+    val image = playTree(scene(label))
+    val outside =
+      (0 until size)
+        .flatMap { x -> (150..205).map { y -> x to y } + (245..300).map { y -> x to y } }
+        .count { (x, y) -> image.isRed(x, y) }
+    val inside =
+      (175..275)
+        .flatMap { x -> (215..235).map { y -> x to y } }
+        .count { (x, y) -> image.isRed(x, y) }
+    assertTrue(inside > 0, "the text drew nothing")
+    assertTrue(outside == 0, "the text spilled out of its box: $outside pixels")
+  }
 }

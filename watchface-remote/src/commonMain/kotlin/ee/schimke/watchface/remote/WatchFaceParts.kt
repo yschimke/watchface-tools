@@ -233,7 +233,10 @@ internal fun RemoteDrawScope.drawBoxText(
       WatchFaceTextAlign.CENTER -> x + width / 2f to 0f
       WatchFaceTextAlign.END -> x + width to 1f
     }
-  drawAnchoredText(text, anchorX.rf, (y + height / 2f).rf, p, panX.rf, 0f.rf)
+  // Text stays inside its box, as WFF clips a PartText to its bounds.
+  clipRect(x.rf, y.rf, (x + width).rf, (y + height).rf) {
+    drawAnchoredText(text, anchorX.rf, (y + height / 2f).rf, p, panX.rf, 0f.rf)
+  }
 }
 
 /** WFF's `<TimeText format>`: the time in [format] (see [WatchFaceTime.format]) as a part text. */
