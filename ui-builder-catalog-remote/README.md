@@ -6,14 +6,29 @@ The `rc-watchface` catalog, a **superset** of [`../ui-builder-catalog`](../ui-bu
 - every `wff/…` builtin is that catalog's, copied verbatim, so any WFF design is also an
   `rc-watchface` design and plays as Remote Compose through `:watchface-remote`'s
   `RemoteWatchFaceTree` without writing WFF XML;
-- the `rc/…` builtins are components only Remote Compose can draw (progress rings, a seconds trail,
-  tick rings, curved text, a world clock, and the thirty surveyed feature components in
+- the thirty-six `rc/…` builtins are components only Remote Compose can draw (progress rings, a
+  seconds trail, tick rings, curved text, a world clock, and the thirty surveyed feature components in
   [`../docs/design/watch-face-features.md`](../docs/design/watch-face-features.md)). A design that
   uses one is a Remote Compose face: the WFF exporter refuses it by name.
 
-The feature builtins come from `features.json`, which `:watchface-remote`'s `FeatureManifestTest`
+Every `rc/…` builtin comes from `features.json`, which `:watchface-remote`'s `FeatureManifestTest`
 writes from the `WatchFaceFeatures` registry (`./gradlew :watchface-remote:jvmTest
 -Pwatchface.features.update`); regenerate this catalog after changing it.
+
+### Source export: `remoteCompose.call`
+
+Each `rc/…` builtin publishes how it is written as Kotlin: the composable, its imports, and per
+parameter the property it comes from and the kind of value it is (`float`, `int`, `boolean`,
+`string`, `color`, `optionalColor`, `enum`, `intSet`, optionally inside a `template` such as
+`WatchFaceData.source(%s)`). compose-ui-builder's `WatchFaceRemoteComposeExporter` interprets that
+vocabulary and knows no component itself, and the catalog names it with `composeSourceExport`
+`{"adapter": "rc-watchface"}`. A new component therefore needs a registry entry and a regenerated
+catalog, not a compose-ui-builder change. `:watchface-remote`'s `GeneratedSourceTest` compiles what
+the exporter writes for every component, from these calls, and checks it draws pixel-for-pixel what
+`RemoteWatchFaceTree` draws.
+
+On `main` the catalog is published to the `design-artifacts/rc-watchface` branch, beside
+`design-artifacts/wff-watchface`.
 
 Everything here is **generated** by `generate.py` from the WFF catalog; edit that script, never the
 JSON. CI runs `generate.py --check` and `../ui-builder-catalog/validate.py ui-builder-catalog-remote`,

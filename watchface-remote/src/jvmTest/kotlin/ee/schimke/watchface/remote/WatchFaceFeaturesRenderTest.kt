@@ -231,11 +231,13 @@ class WatchFaceFeaturesRenderTest {
 
   @Test
   fun everyPropertyDefaultIsWellFormed() {
-    for (feature in WatchFaceFeatures.all) {
+    for (feature in WatchFaceFeatures.components) {
       assertTrue(feature.id.startsWith("rc/"), feature.id)
       assertTrue(WatchFaceComponents[feature.id] != null, "${feature.id} is not in the catalog")
       val names = feature.properties.map { it.name }
       assertEquals(names.size, names.toSet().size, "${feature.id} repeats a property")
+      val parameters = feature.call.arguments.map { it.parameter }
+      assertEquals(parameters.size, parameters.toSet().size, "${feature.id} repeats a parameter")
       for (p in feature.properties) {
         val default = p.default ?: continue
         when (p.type) {
@@ -253,6 +255,7 @@ class WatchFaceFeaturesRenderTest {
       }
     }
     assertEquals(30, WatchFaceFeatures.all.size)
+    assertEquals(36, WatchFaceFeatures.components.size)
   }
 
   @Test

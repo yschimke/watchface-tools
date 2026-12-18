@@ -93,7 +93,8 @@ public object WatchFaceData {
       "activeMinutes" -> activeMinutesFraction()
       "calories" -> caloriesFraction()
       else ->
-        s.toFloatOrNull()?.let { RemoteFloat(it) } ?: RemoteFloat.createNamedRemoteFloat(s, 0f)
+        s.toFloatOrNull()?.let { RemoteFloat(it) }
+          ?: RemoteFloat.createNamedRemoteFloat(s.removePrefix("named:"), 0f)
     }
 
   private fun progress(value: String, goal: String): RemoteFloat =

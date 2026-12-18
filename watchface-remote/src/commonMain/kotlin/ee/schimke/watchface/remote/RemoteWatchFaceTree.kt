@@ -6,7 +6,6 @@ import androidx.compose.runtime.Composable
 import ee.schimke.composeai.rccreation.compose.layout.RemoteComposable
 import ee.schimke.composeai.rccreation.compose.state.RemoteFloat
 import ee.schimke.composeai.rccreation.compose.state.RemoteString
-import ee.schimke.composeai.rccreation.compose.state.rf
 import ee.schimke.composeai.rccreation.compose.state.rs
 
 /**
@@ -481,70 +480,6 @@ private fun Node(node: WatchFaceNode, context: TreeContext) {
     "wff/variant",
     "wff/gyro" -> Unit // read by the parent through motion()
     "wff/raw" -> context.note(node, "raw WFF is not played by Remote Compose")
-    "rc/progress-ring" ->
-      RemoteProgressRing(
-        progress = progressSource(p["progress"]),
-        centerX = p.float("centerX") ?: 225f,
-        centerY = p.float("centerY") ?: 225f,
-        radius = p.float("radius") ?: 200f,
-        strokeWidth = p.float("strokeWidth") ?: 12f,
-        color = p.color("color") ?: 0xFF4FC3F7,
-        trackColor = p.color("trackColor"),
-        startAngle = p.float("startAngle") ?: 0f,
-      )
-    "rc/day-progress-ring" ->
-      RemoteDayProgressRing(
-        centerX = p.float("centerX") ?: 225f,
-        centerY = p.float("centerY") ?: 225f,
-        radius = p.float("radius") ?: 200f,
-        strokeWidth = p.float("strokeWidth") ?: 8f,
-        color = p.color("color") ?: 0xFFFFA726,
-        trackColor = p.color("trackColor"),
-      )
-    "rc/seconds-trail" ->
-      RemoteSecondsTrail(
-        centerX = p.float("centerX") ?: 225f,
-        centerY = p.float("centerY") ?: 225f,
-        radius = p.float("radius") ?: 214f,
-        strokeWidth = p.float("strokeWidth") ?: 6f,
-        color = p.color("color") ?: 0xFFFF5252,
-      )
-    "rc/tick-ring" ->
-      RemoteTickRing(
-        count = p.int("count") ?: 60,
-        centerX = p.float("centerX") ?: 225f,
-        centerY = p.float("centerY") ?: 225f,
-        radius = p.float("radius") ?: 215f,
-        length = p.float("length") ?: 10f,
-        width = p.float("tickWidth") ?: 3f,
-        color = p.color("color") ?: 0x99FFFFFF,
-        majorEvery = p.int("majorEvery") ?: 5,
-        majorLength = p.float("majorLength") ?: 24f,
-        majorWidth = p.float("majorWidth") ?: 6f,
-        majorColor = p.color("majorColor") ?: 0xFFFFFFFF,
-      )
-    "rc/curved-text" ->
-      RemoteCurvedText(
-        text = p["text"] ?: "",
-        centerX = p.float("centerX") ?: 225f,
-        centerY = p.float("centerY") ?: 225f,
-        radius = p.float("radius") ?: 190f,
-        angle = p.float("angle") ?: 0f,
-        fontSize = p.float("fontSize") ?: 24f,
-        color = p.color("color") ?: 0xFFFFFFFF,
-        outside = p["placement"] == "outside",
-      )
-    "rc/world-clock" ->
-      RemoteWorldClock(
-        label = p["label"] ?: "UTC",
-        offsetHours = p.float("offsetHours") ?: 0f,
-        x = p.float("x") ?: 0f,
-        y = p.float("y") ?: 0f,
-        width = p.float("width") ?: 200f,
-        height = p.float("height") ?: 40f,
-        fontSize = p.float("fontSize") ?: 28f,
-        color = p.color("color") ?: 0xFFFFFFFF,
-      )
     else -> {
       val feature = WatchFaceFeatures[node.component]
       if (feature != null) {
@@ -555,16 +490,6 @@ private fun Node(node: WatchFaceNode, context: TreeContext) {
     }
   }
 }
-
-/** What an `rc/progress-ring` fills by: a clock fraction, a named value, or a constant. */
-private fun progressSource(source: String?): RemoteFloat =
-  when (val s = source?.trim().orEmpty()) {
-    "",
-    "day" -> WatchFaceTime.dayFraction()
-    "minute" -> WatchFaceTime.minuteFraction()
-    else ->
-      s.toFloatOrNull()?.rf ?: RemoteFloat.createNamedRemoteFloat(s.removePrefix("named:"), 0f)
-  }
 
 private val SHAPE_TYPES =
   mapOf(

@@ -1,5 +1,6 @@
 package ee.schimke.watchface.remote
 
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ImageBitmap
@@ -10,16 +11,56 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.unit.Density
 import ee.schimke.watchface.remote.generated.AnalogWatchFace
+import ee.schimke.watchface.remote.generated.ComponentActivityRings
+import ee.schimke.watchface.remote.generated.ComponentBalanceWheel
+import ee.schimke.watchface.remote.generated.ComponentBinaryClock
+import ee.schimke.watchface.remote.generated.ComponentCrystalGlare
+import ee.schimke.watchface.remote.generated.ComponentCurvedText
+import ee.schimke.watchface.remote.generated.ComponentDateWindow
+import ee.schimke.watchface.remote.generated.ComponentDayProgressRing
+import ee.schimke.watchface.remote.generated.ComponentDaylightDial
+import ee.schimke.watchface.remote.generated.ComponentDialVignette
+import ee.schimke.watchface.remote.generated.ComponentDiveBezel
+import ee.schimke.watchface.remote.generated.ComponentGmtBezel
+import ee.schimke.watchface.remote.generated.ComponentGuillocheDial
+import ee.schimke.watchface.remote.generated.ComponentHandCap
+import ee.schimke.watchface.remote.generated.ComponentHourIndices
+import ee.schimke.watchface.remote.generated.ComponentJumpingHour
+import ee.schimke.watchface.remote.generated.ComponentLumePlots
+import ee.schimke.watchface.remote.generated.ComponentMoonPhase
+import ee.schimke.watchface.remote.generated.ComponentNumeralRing
+import ee.schimke.watchface.remote.generated.ComponentPointerDate
+import ee.schimke.watchface.remote.generated.ComponentPowerReserve
+import ee.schimke.watchface.remote.generated.ComponentProgressRing
+import ee.schimke.watchface.remote.generated.ComponentRailroadTrack
+import ee.schimke.watchface.remote.generated.ComponentRetrogradeDay
+import ee.schimke.watchface.remote.generated.ComponentSecondsTrail
+import ee.schimke.watchface.remote.generated.ComponentSectorDial
+import ee.schimke.watchface.remote.generated.ComponentSegmentTime
+import ee.schimke.watchface.remote.generated.ComponentStyledHands
+import ee.schimke.watchface.remote.generated.ComponentStyledSecondsHand
+import ee.schimke.watchface.remote.generated.ComponentSubdial
+import ee.schimke.watchface.remote.generated.ComponentSunburstDial
+import ee.schimke.watchface.remote.generated.ComponentTachymeter
+import ee.schimke.watchface.remote.generated.ComponentTickRing
+import ee.schimke.watchface.remote.generated.ComponentTourbillon
+import ee.schimke.watchface.remote.generated.ComponentWordClock
+import ee.schimke.watchface.remote.generated.ComponentWorldClock
+import ee.schimke.watchface.remote.generated.ComponentWorldTimeRing
 import ee.schimke.watchface.remote.generated.DigitalWatchFace
+import ee.schimke.watchface.remote.generated.DiveWatchFace
+import ee.schimke.watchface.remote.generated.DressWatchFace
+import ee.schimke.watchface.remote.generated.LCDWatchFace
 import ee.schimke.watchface.remote.generated.RemoteComposeWatchFace
 import kotlin.math.abs
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 
 /**
  * The Kotlin compose-ui-builder's `WatchFaceRemoteComposeExporter` writes for its watch face
- * fixtures (copied under `generated/` from its the `.rc.kt` goldens under
+ * fixtures (copied under `generated/` from the `.rc.kt` goldens under
  * `docs/design/fixtures/ui-builder`) compiles against this library and draws what
  * [RemoteWatchFaceTree] draws for the same design: the source export and the run-time interpreter
  * are one mapping.
@@ -53,12 +94,17 @@ class GeneratedSourceTest {
     return differ.toDouble() / total
   }
 
-  private fun assertSame(name: String, generated: ByteArray, tree: WatchFaceNode) {
+  private fun assertSame(
+    name: String,
+    generated: ByteArray,
+    tree: WatchFaceNode,
+    tolerance: Double = 0.01,
+  ) {
     val a = play(generated)
     val b = play(runBlocking { captureRemoteWatchFace(tree, size) })
     val d = difference(a, b)
     assertTrue(
-      d < 0.01,
+      d <= tolerance,
       "$name: generated source and interpreter differ on ${"%.2f".format(d * 100)}%",
     )
   }
@@ -88,5 +134,81 @@ class GeneratedSourceTest {
       runBlocking { captureRemoteWatchFace(size) { RemoteComposeWatchFace() } },
       designTree(remoteCatalogDir.resolve("ui-builder/designs/remote-watch-face.json")),
     )
+  }
+
+  @Test
+  fun theGeneratedArchetypeFacesMatchTheInterpreter() {
+    for ((name, face) in
+      listOf<Pair<String, @Composable () -> Unit>>(
+        "dive-watch-face" to { DiveWatchFace() },
+        "dress-watch-face" to { DressWatchFace() },
+        "lcd-watch-face" to { LCDWatchFace() },
+      )) {
+      assertSame(
+        name,
+        runBlocking { captureRemoteWatchFace(size) { face() } },
+        designTree(remoteCatalogDir.resolve("ui-builder/designs/$name.json")),
+      )
+    }
+  }
+
+  /**
+   * One function per `rc/…` component, written by compose-ui-builder from the call the catalog
+   * publishes for it (`remoteCompose.call`, from [WatchFaceFeatures]) for a node with no
+   * properties: each draws what the interpreter draws for the same node, so the published call and
+   * the registry's own draw agree on every parameter and default.
+   */
+  @Test
+  fun everyPublishedCallMatchesTheInterpreter() {
+    val generated =
+      mapOf<String, @Composable () -> Unit>(
+        "rc/progress-ring" to { ComponentProgressRing() },
+        "rc/day-progress-ring" to { ComponentDayProgressRing() },
+        "rc/seconds-trail" to { ComponentSecondsTrail() },
+        "rc/tick-ring" to { ComponentTickRing() },
+        "rc/curved-text" to { ComponentCurvedText() },
+        "rc/world-clock" to { ComponentWorldClock() },
+        "rc/sunburst-dial" to { ComponentSunburstDial() },
+        "rc/guilloche-dial" to { ComponentGuillocheDial() },
+        "rc/dial-vignette" to { ComponentDialVignette() },
+        "rc/sector-dial" to { ComponentSectorDial() },
+        "rc/crystal-glare" to { ComponentCrystalGlare() },
+        "rc/hour-indices" to { ComponentHourIndices() },
+        "rc/numeral-ring" to { ComponentNumeralRing() },
+        "rc/railroad-track" to { ComponentRailroadTrack() },
+        "rc/lume-plots" to { ComponentLumePlots() },
+        "rc/styled-hands" to { ComponentStyledHands() },
+        "rc/styled-seconds-hand" to { ComponentStyledSecondsHand() },
+        "rc/hand-cap" to { ComponentHandCap() },
+        "rc/date-window" to { ComponentDateWindow() },
+        "rc/pointer-date" to { ComponentPointerDate() },
+        "rc/moon-phase" to { ComponentMoonPhase() },
+        "rc/power-reserve" to { ComponentPowerReserve() },
+        "rc/retrograde-day" to { ComponentRetrogradeDay() },
+        "rc/subdial" to { ComponentSubdial() },
+        "rc/tachymeter" to { ComponentTachymeter() },
+        "rc/dive-bezel" to { ComponentDiveBezel() },
+        "rc/gmt-bezel" to { ComponentGmtBezel() },
+        "rc/world-time-ring" to { ComponentWorldTimeRing() },
+        "rc/jumping-hour" to { ComponentJumpingHour() },
+        "rc/balance-wheel" to { ComponentBalanceWheel() },
+        "rc/tourbillon" to { ComponentTourbillon() },
+        "rc/segment-time" to { ComponentSegmentTime() },
+        "rc/binary-clock" to { ComponentBinaryClock() },
+        "rc/word-clock" to { ComponentWordClock() },
+        "rc/activity-rings" to { ComponentActivityRings() },
+        "rc/daylight-dial" to { ComponentDaylightDial() },
+      )
+    assertEquals(WatchFaceFeatures.components.map { it.id }.toSet(), generated.keys)
+    val scene = designTree(remoteCatalogDir.resolve("ui-builder/designs/remote-watch-face.json"))
+    for ((id, call) in generated) {
+      assertSame(
+        id,
+        runBlocking { captureRemoteWatchFace(size) { call() } },
+        scene.copy(slots = mapOf("content" to listOf(WatchFaceNode("component", id)))),
+        // One call drawn two ways: not a pixel may differ.
+        tolerance = 0.0,
+      )
+    }
   }
 }

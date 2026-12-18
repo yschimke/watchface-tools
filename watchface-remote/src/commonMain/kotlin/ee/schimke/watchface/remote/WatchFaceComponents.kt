@@ -61,23 +61,6 @@ public object WatchFaceComponents {
       description,
     )
 
-  private fun rc(
-    id: String,
-    displayName: String,
-    group: String,
-    composable: String,
-    description: String,
-  ) =
-    Component(
-      "$REMOTE_PREFIX$id",
-      displayName,
-      group,
-      Support.REMOTE_ONLY,
-      null,
-      "$PKG.$composable",
-      description,
-    )
-
   /** Every WFF component, in the `wff-watchface` catalog's order. */
   public val wff: List<Component> =
     listOf(
@@ -366,62 +349,18 @@ public object WatchFaceComponents {
 
   /** The components only Remote Compose can draw. */
   public val remoteOnly: List<Component> =
-    listOf(
-      rc(
-        "progress-ring",
-        "Progress ring",
-        "Remote Compose",
-        "RemoteProgressRing",
-        "A ring filled by any expression, with a round moving cap.",
-      ),
-      rc(
-        "day-progress-ring",
-        "Day progress",
-        "Remote Compose",
-        "RemoteDayProgressRing",
-        "A ring of how much of the day has passed.",
-      ),
-      rc(
-        "seconds-trail",
-        "Seconds trail",
-        "Remote Compose",
-        "RemoteSecondsTrail",
-        "An arc that sweeps through the minute at frame rate.",
-      ),
-      rc(
-        "tick-ring",
-        "Tick ring",
-        "Remote Compose",
-        "RemoteTickRing",
-        "Any number of ticks from one loop, with major ticks.",
-      ),
-      rc(
-        "curved-text",
-        "Curved text",
-        "Remote Compose",
-        "RemoteCurvedText",
-        "Text bent round a circle.",
-      ),
-      rc(
-        "world-clock",
-        "World clock",
-        "Remote Compose",
-        "RemoteWorldClock",
-        "The time in another zone.",
-      ),
-    ) +
-      // The surveyed feature components, one registry entry each.
-      WatchFaceFeatures.all.map {
-        Component(
-          it.id,
-          it.displayName,
-          it.group,
-          Support.REMOTE_ONLY,
-          null,
-          "$PKG.${it.composable}",
-          it.description,
-        )
-      }
+    // One registry entry each.
+    WatchFaceFeatures.components.map {
+      Component(
+        it.id,
+        it.displayName,
+        it.group,
+        Support.REMOTE_ONLY,
+        null,
+        "$PKG.${it.composable}",
+        it.description,
+      )
+    }
 
   /** The whole catalog: WFF's components, then Remote Compose's. */
   public val all: List<Component> = wff + remoteOnly
