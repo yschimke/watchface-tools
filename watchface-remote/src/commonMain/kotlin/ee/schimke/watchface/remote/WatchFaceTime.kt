@@ -2,13 +2,16 @@
 
 package ee.schimke.watchface.remote
 
+import ee.schimke.composeai.rccreation.common.RemoteContext
 import ee.schimke.composeai.rccreation.common.TextFromFloat
 import ee.schimke.composeai.rccreation.compose.layout.RemoteTime
 import ee.schimke.composeai.rccreation.compose.state.RemoteFloat
 import ee.schimke.composeai.rccreation.compose.state.RemoteLong
 import ee.schimke.composeai.rccreation.compose.state.RemoteString
+import ee.schimke.composeai.rccreation.compose.state.abs
 import ee.schimke.composeai.rccreation.compose.state.deltaFromReferenceInHours
 import ee.schimke.composeai.rccreation.compose.state.floor
+import ee.schimke.composeai.rccreation.compose.state.min
 import ee.schimke.composeai.rccreation.compose.state.rf
 import ee.schimke.composeai.rccreation.compose.state.rs
 
@@ -37,6 +40,35 @@ public object WatchFaceTime {
 
   /** `[SECOND]`. */
   public fun second(): RemoteFloat = time.Seconds() % 60f
+
+  /** `[DAY_OF_YEAR]`, 1 to 366. */
+  public fun dayOfYear(): RemoteFloat = RemoteFloat(RemoteContext.FLOAT_DAY_OF_YEAR)
+
+  /** `[YEAR]`. */
+  public fun year(): RemoteFloat = RemoteFloat(RemoteContext.FLOAT_YEAR)
+
+  /**
+   * `[MONTH]`, 1 to 12, worked out from the day of the year and of the month, which is all the
+   * player publishes: the month began `dayOfYear - dayOfMonth` days into the year, and month starts
+   * sit about 30.6 days apart, a leap day included.
+   */
+  public fun month(): RemoteFloat = floor((dayOfYear() - dayOfMonth() + 15f) / 30.6f) + 1f
+
+  /** 1 in a Gregorian leap year, else 0. */
+  public fun leapYear(): RemoteFloat {
+    fun divisible(by: Float) = 1f.rf - min(year() % by, 1f)
+    return divisible(4f) - divisible(100f) + divisible(400f)
+  }
+
+  /** The days in this month, 28 to 31: February's 28 plus a leap day, 30 or 31 otherwise. */
+  public fun daysInMonth(): RemoteFloat {
+    val m = month()
+    // 28 + ((m + m/8) mod 2) + (2 mod m) + 2/m, in whole divisions: 31 30 31 30 31 30 31 31 30
+    // 31 30 31, with 28 for February.
+    val days = (m + floor(m / 8f)) % 2f + 2f.rf % m + floor(1f.rf / m) * 2f + 28f
+    val february = 1f.rf - min(abs(m - 2f), 1f)
+    return days + february * leapYear()
+  }
 
   /** `[DAY]`, the day of the month. */
   public fun dayOfMonth(): RemoteFloat = time.DayOfMonth()

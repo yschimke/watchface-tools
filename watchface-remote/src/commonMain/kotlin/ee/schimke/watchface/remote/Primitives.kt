@@ -3,9 +3,9 @@
 package ee.schimke.watchface.remote
 
 import androidx.compose.runtime.Composable
+import ee.schimke.composeai.rccreation.common.ImageScaling
 import ee.schimke.composeai.rccreation.common.TextFromFloat
 import ee.schimke.composeai.rccreation.compose.layout.RemoteComposable
-import ee.schimke.composeai.rccreation.compose.layout.RemoteContentScale
 import ee.schimke.composeai.rccreation.compose.layout.RemoteDrawScope
 import ee.schimke.composeai.rccreation.compose.state.RemoteColor
 import ee.schimke.composeai.rccreation.compose.state.RemoteFloat
@@ -451,14 +451,25 @@ public fun RemoteSlotImage(
   y: Float = 120f,
   width: Float = 40f,
   height: Float = 40f,
+  alpha: Float = 1f,
 ) {
   val image = WatchFaceComplicationData.image(slot, kind.field)
   WatchFaceCanvas {
-    drawScaledBitmap(
+    // The paint's alpha fades the bitmap, as a WFF part's or group's alpha fades its drawing.
+    remoteCanvas.drawScaledBitmap(
       image,
-      dstOffset = off(x, y),
-      dstSize = sz(width, height),
-      scaleType = RemoteContentScale.Fit,
+      0f.rf,
+      0f.rf,
+      image.width,
+      image.height,
+      x.rf,
+      y.rf,
+      (x + width).rf,
+      (y + height).rf,
+      ImageScaling.SCALE_FIT,
+      1f.rf,
+      null,
+      paint(fade(0xFFFFFFFF, alpha.coerceIn(0f, 1f))),
     )
   }
 }

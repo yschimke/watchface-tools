@@ -459,7 +459,9 @@ private fun Node(node: WatchFaceNode, context: TreeContext) {
       val slot = context.complicationSlot
       if (kind != null && slot != null) {
         // A complication's image, from the provider through the slot's named image.
-        Part(node, p, context) { (x, y, w, h), _ -> RemoteSlotImage(slot, kind, x, y, w, h) }
+        Part(node, p, context) { (x, y, w, h), drawn ->
+          RemoteSlotImage(slot, kind, x, y, w, h, alpha = drawn.alpha())
+        }
         return
       }
       context.note(node, "bitmap `${p["resource"]}` is not carried; its bounds are outlined")

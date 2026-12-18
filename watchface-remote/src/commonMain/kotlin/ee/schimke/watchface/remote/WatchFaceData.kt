@@ -107,7 +107,9 @@ public object WatchFaceData {
       "minute",
       "seconds" -> WatchFaceTime.minuteFraction()
       "week" -> ((WatchFaceTime.dayOfWeek() + 5f) % 7f + WatchFaceTime.dayFraction()) / 7f
-      "month" -> (WatchFaceTime.dayOfMonth() - 1f + WatchFaceTime.dayFraction()) / 31f
+      "month" ->
+        (WatchFaceTime.dayOfMonth() - 1f + WatchFaceTime.dayFraction()) /
+          WatchFaceTime.daysInMonth()
       "battery" -> batteryFraction()
       "steps" -> stepsFraction()
       "activeMinutes" -> activeMinutesFraction()

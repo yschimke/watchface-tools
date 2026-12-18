@@ -11,6 +11,9 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.unit.Density
+import ee.schimke.composeai.rccreation.compose.state.RemoteString
+import ee.schimke.composeai.rccreation.compose.state.rs
+import ee.schimke.composeai.rcplayer.runtime.RcTimeSource
 import java.io.File
 import kotlin.math.PI
 import kotlin.math.cos
@@ -417,5 +420,77 @@ class PrimitivesRenderTest {
       )
     save("primitives-face", image)
     assertTrue(image.distinctColours() > 40, "the composed face drew too little")
+  }
+
+  private fun textAt(clock: RcTimeSource?, value: RemoteString): ImageBitmap {
+    val bytes = runBlocking {
+      captureRemoteWatchFace(size) {
+        RemoteWatchFace(backgroundColor = 0xFF000000) {
+          WatchFaceText(value, 0f, 175f, 450f, 100f, fontSize = 80f)
+        }
+      }
+    }
+    lateinit var image: ImageBitmap
+    runSkikoComposeUiTest(Size(size.toFloat(), size.toFloat()), Density(1f)) {
+      setContent { if (clock == null) FrozenPlayer(bytes) else PlayerAt(clock, bytes) }
+      waitForIdle()
+      image = onRoot().captureToImage()
+    }
+    return image
+  }
+
+  @Test
+  fun theMonthHasItsCalendarLength() {
+    // February in common, leap, century and 400-year leap years; 30- and 31-day months.
+    val cases =
+      listOf(
+        Triple(2025, 2, 28),
+        Triple(2024, 2, 29),
+        Triple(1900, 2, 28),
+        Triple(2000, 2, 29),
+        Triple(2025, 1, 31),
+        Triple(2025, 4, 30),
+        Triple(2024, 3, 31),
+        Triple(2025, 9, 30),
+        Triple(2024, 12, 31),
+      )
+    for ((year, month, days) in cases) {
+      val clock = clockAt(year, month, 10)
+      val shown = textAt(clock, WatchFaceTime.digits(WatchFaceTime.daysInMonth(), 1))
+      val expected = textAt(clock, days.toString().rs)
+      assertEquals(
+        expected.toPixelMap().buffer.toList(),
+        shown.toPixelMap().buffer.toList(),
+        "$year-$month should have $days days",
+      )
+      val shownMonth = textAt(clock, WatchFaceTime.digits(WatchFaceTime.month(), 1))
+      val expectedMonth = textAt(clock, month.toString().rs)
+      assertEquals(
+        expectedMonth.toPixelMap().buffer.toList(),
+        shownMonth.toPixelMap().buffer.toList(),
+        "$year-$month month",
+      )
+    }
+  }
+
+  @Test
+  fun aFadedSlotImageIsDimmer() {
+    fun centre(alpha: Float): Float {
+      val image =
+        play(
+          runBlocking {
+            captureRemoteWatchFace(size) {
+              RemoteWatchFace(backgroundColor = 0xFF000000) {
+                RemoteSlotImage(1, x = 175f, y = 175f, width = 100f, height = 100f, alpha = alpha)
+              }
+            }
+          },
+        )
+      return image.toPixelMap()[225, 225].red
+    }
+    val opaque = centre(1f)
+    val faded = centre(0.5f)
+    assertTrue(opaque > 0.2f, "the placeholder should show: $opaque")
+    assertTrue(faded < opaque * 0.75f, "alpha 0.5 should dim the image: $faded vs $opaque")
   }
 }
