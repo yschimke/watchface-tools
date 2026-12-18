@@ -37,9 +37,7 @@ def element(display, composable, properties, description):
 
 
 def features():
-  """Every rc/ component, from :watchface-remote's registry (features.json): its properties, and
-  the call a source exporter writes for it (`remoteCompose.call`), so the exporter is told how each
-  property becomes an argument rather than knowing any component."""
+  """Every rc/ component, from :watchface-remote's registry (features.json)."""
   manifest = json.loads((here / "features.json").read_text())
   out = {}
   for f in manifest["features"]:
@@ -52,9 +50,23 @@ def features():
     spec = element(f["displayName"], f["composable"].rsplit(".", 1)[1], props, f["description"])
     spec["group"] = f["group"]
     spec["remoteCompose"]["seenOn"] = f["seenOn"]
-    spec["remoteCompose"]["call"] = f["call"]
     out[f["id"]] = spec
   return manifest["groups"], out
+
+
+def calls():
+  """Each rc/ component's call, by id: what a source exporter writes for it. An enum argument
+  carries its property's allowed values, so an exporter can tell a constant from a typo."""
+  manifest = json.loads((here / "features.json").read_text())
+  out = {}
+  for f in manifest["features"]:
+    allowed = {p["name"]: p.get("allowedValues") for p in f["properties"]}
+    call = copy.deepcopy(f["call"])
+    for a in call["arguments"]:
+      if a["value"] == "enum" and allowed.get(a["property"]):
+        a["allowedValues"] = allowed[a["property"]]
+    out[f["id"]] = call
+  return out
 
 
 def build():
@@ -69,7 +81,10 @@ def build():
   out["catalog"]["id"] = SYSTEM
   out["catalog"]["title"] = "Wear OS watch face (Remote Compose)"
   sem = out["statusSemantics"]
-  sem["composeSourceExport"] = {"adapter": SYSTEM, "version": 1}
+  # Designs are written as Remote Compose Kotlin over :watchface-remote, each rc/ component from the
+  # call published below: compose-ui-builder's `remote-compose-watch-face-source` document format
+  # interprets the calls and knows no component.
+  sem["documentFormat"] = {"adapter": "remote-compose-watch-face-source", "version": 1}
   sem["previewSurfaces"] = {
     "wasm": {
       "fidelity": "authoritative",
@@ -83,6 +98,7 @@ def build():
   for component_id, spec in feature_specs.items():
     assert component_id not in builtins
     builtins[component_id] = spec
+  sem["remoteComposeSource"] = {"calls": calls()}
   # rc/* components sit wherever a WFF drawable may.
   menu = sem["componentMenu"]
   order = menu["groupOrder"]

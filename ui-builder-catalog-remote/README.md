@@ -15,14 +15,16 @@ Every `rc/…` builtin comes from `features.json`, which `:watchface-remote`'s `
 writes from the `WatchFaceFeatures` registry (`./gradlew :watchface-remote:jvmTest
 -Pwatchface.features.update`); regenerate this catalog after changing it.
 
-### Source export: `remoteCompose.call`
+### Source export: `remoteComposeSource.calls`
 
-Each `rc/…` builtin publishes how it is written as Kotlin: the composable, its imports, and per
+The catalog publishes, in `statusSemantics.remoteComposeSource.calls`, how each `rc/…` component
+is written as Kotlin: the composable, its imports, and per
 parameter the property it comes from and the kind of value it is (`float`, `int`, `boolean`,
-`string`, `color`, `optionalColor`, `enum`, `intSet`, optionally inside a `template` such as
+`string`, `color`, `optionalColor`, `enum` with its `allowedValues`, `intSet`, optionally inside a `template` such as
 `WatchFaceData.source(%s)`). compose-ui-builder's `WatchFaceRemoteComposeExporter` interprets that
-vocabulary and knows no component itself, and the catalog names it with `composeSourceExport`
-`{"adapter": "rc-watchface"}`. A new component therefore needs a registry entry and a regenerated
+vocabulary and knows no component itself; the catalog opts in with `statusSemantics.documentFormat`
+`{"adapter": "remote-compose-watch-face-source", "version": 1}`, and keeps the WFF catalog's
+`composeSourceExport` for its WFF XML lane. A new component therefore needs a registry entry and a regenerated
 catalog, not a compose-ui-builder change. `:watchface-remote`'s `GeneratedSourceTest` compiles what
 the exporter writes for every component, from these calls, and checks it draws pixel-for-pixel what
 `RemoteWatchFaceTree` draws.
