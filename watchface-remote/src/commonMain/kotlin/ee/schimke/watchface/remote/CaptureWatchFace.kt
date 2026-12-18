@@ -1,12 +1,16 @@
 package ee.schimke.watchface.remote
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asSkiaBitmap
 import ee.schimke.composeai.rccreation.common.Profile
 import ee.schimke.composeai.rccreation.common.RcPlatformProfiles
 import ee.schimke.composeai.rccreation.common.RcProfiles
 import ee.schimke.composeai.rccreation.compose.capture.RemoteCreationDisplayInfo
 import ee.schimke.composeai.rccreation.compose.capture.captureCommonRemoteDocument
 import ee.schimke.composeai.rccreation.compose.layout.RemoteComposable
+import org.jetbrains.skia.EncodedImageFormat
+import org.jetbrains.skia.Image
 
 /** The Remote Compose profiles a watch face is captured under. */
 public object WatchFaceProfiles {
@@ -39,8 +43,13 @@ public suspend fun captureRemoteWatchFace(
   captureCommonRemoteDocument(
     RemoteCreationDisplayInfo(sizePx, sizePx, densityDpi),
     profile = profile,
+    // Bitmaps, a complication slot's placeholder image included, are written inline as PNG.
+    encodePng = ::encodePng,
     content = content,
   )
+
+private fun encodePng(image: ImageBitmap): ByteArray? =
+  Image.makeFromBitmap(image.asSkiaBitmap()).encodeToData(EncodedImageFormat.PNG)?.bytes
 
 /** Captures a [WatchFaceNode] tree; [onNote] hears what Remote Compose could not play exactly. */
 public suspend fun captureRemoteWatchFace(

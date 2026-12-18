@@ -85,7 +85,7 @@ public fun RemoteStyledHands(
 }
 
 /** A hand pointing up from the pivot ([cx], [cy]). */
-private fun RemoteDrawScope.drawHand(
+internal fun RemoteDrawScope.drawHand(
   style: HandStyle,
   cx: Float,
   cy: Float,

@@ -79,15 +79,35 @@ public object WatchFaceData {
   public fun sunset(): RemoteFloat = value(SUNSET)
 
   /**
-   * A fraction for an `rc/…` component's `progress`-style property: a clock fraction (`day`,
-   * `minute`), a data fraction (`battery`, `steps`, `activeMinutes`, `calories`), a constant, or
-   * the name of any value the host sets (0–1).
+   * A fraction, 0–1, for anything that fills, sweeps or turns: the value binding of every primitive
+   * (`rc/arc`, `rc/pointer`, …) and of the older `progress`-style properties.
+   *
+   * - clock: `day` (0 at midnight), `hour` (round a 12-hour dial), `minuteOfHour` (round the hour),
+   *   `minute` or `seconds` (round the minute, smoothly), `week` (Monday 0), `month` (the 1st 0);
+   * - data: `battery`, `steps`, `activeMinutes`, `calories` (each over its goal);
+   * - a complication: `complication.<slot>` (a ranged value over its range),
+   *   `complication.<slot>.goal` (over its target);
+   * - a constant (`0.25`), or the name of any value the host sets (`named:` optional).
    */
-  public fun source(name: String?): RemoteFloat =
-    when (val s = name?.trim().orEmpty()) {
+  public fun source(name: String?): RemoteFloat {
+    val s = name?.trim().orEmpty()
+    complication(s)?.let { (slot, field) ->
+      return when (field) {
+        "",
+        WatchFaceComplicationData.VALUE -> WatchFaceComplicationData.rangedFraction(slot)
+        "goal" -> WatchFaceComplicationData.goalFraction(slot)
+        else -> WatchFaceComplicationData.number(slot, field)
+      }
+    }
+    return when (s) {
       "",
       "day" -> WatchFaceTime.dayFraction()
-      "minute" -> WatchFaceTime.minuteFraction()
+      "hour" -> (WatchFaceTime.minuteOfDay() % 720f) / 720f
+      "minuteOfHour" -> WatchFaceTime.secondOfHour() / 3600f
+      "minute",
+      "seconds" -> WatchFaceTime.minuteFraction()
+      "week" -> ((WatchFaceTime.dayOfWeek() + 5f) % 7f + WatchFaceTime.dayFraction()) / 7f
+      "month" -> (WatchFaceTime.dayOfMonth() - 1f + WatchFaceTime.dayFraction()) / 31f
       "battery" -> batteryFraction()
       "steps" -> stepsFraction()
       "activeMinutes" -> activeMinutesFraction()
@@ -96,6 +116,46 @@ public object WatchFaceData {
         s.toFloatOrNull()?.let { RemoteFloat(it) }
           ?: RemoteFloat.createNamedRemoteFloat(s.removePrefix("named:"), 0f)
     }
+  }
+
+  /**
+   * A number as it reads, for text: `hour24`, `hour12`, `minute`, `second`, `dayOfMonth`,
+   * `dayOfWeek` (1 Sunday), `battery` (percent), `steps`, `activeMinutes`, `calories`,
+   * `complication.<slot>` (its value) or `complication.<slot>.<field>` (`min`, `max`, `target`), a
+   * constant, or a named value.
+   */
+  public fun number(name: String?): RemoteFloat {
+    val s = name?.trim().orEmpty()
+    complication(s)?.let { (slot, field) ->
+      return WatchFaceComplicationData.number(
+        slot,
+        field.ifEmpty { WatchFaceComplicationData.VALUE },
+      )
+    }
+    return when (s) {
+      "hour24" -> WatchFaceTime.hour24()
+      "hour12" -> WatchFaceTime.hour12()
+      "minute" -> WatchFaceTime.minute()
+      "second" -> WatchFaceTime.second()
+      "dayOfMonth" -> WatchFaceTime.dayOfMonth()
+      "dayOfWeek" -> WatchFaceTime.dayOfWeek()
+      "battery" -> value(BATTERY)
+      "steps" -> value(STEPS)
+      "activeMinutes" -> value(ACTIVE_MINUTES)
+      "calories" -> value(CALORIES)
+      else ->
+        s.toFloatOrNull()?.let { RemoteFloat(it) }
+          ?: RemoteFloat.createNamedRemoteFloat(s.removePrefix("named:"), 0f)
+    }
+  }
+
+  /** `complication.<slot>[.<field>]` as the slot and the field (empty for none); else null. */
+  internal fun complication(source: String): Pair<Int, String>? {
+    val match = COMPLICATION.matchEntire(source) ?: return null
+    return match.groupValues[1].toInt() to match.groupValues[2]
+  }
+
+  private val COMPLICATION = Regex("complication\\.(\\d{1,3})(?:\\.([A-Za-z][A-Za-z0-9.]*))?")
 
   private fun progress(value: String, goal: String): RemoteFloat =
     clamp(value(value) / max(value(goal), 1f), 0f, 1f)
