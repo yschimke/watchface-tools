@@ -53,6 +53,12 @@ public object WatchFaceComplicationData {
   public const val SMALL_IMAGE: String = "smallImage"
   public const val PHOTO_IMAGE: String = "photoImage"
 
+  /**
+   * How many weighted elements the provider sent: elements from this index on weigh nothing, so a
+   * provider sending fewer than the preview's three leaves no phantom elements behind.
+   */
+  public const val ELEMENT_COUNT: String = "elementCount"
+
   /** The most weighted elements a drawing reads from one slot. */
   public const val MAX_ELEMENTS: Int = 6
 
@@ -72,6 +78,7 @@ public object WatchFaceComplicationData {
       MIN to 0f,
       MAX to 100f,
       TARGET to 100f,
+      ELEMENT_COUNT to 3f,
       elementWeight(0) to 3f,
       elementWeight(1) to 2f,
       elementWeight(2) to 1f,
@@ -104,8 +111,13 @@ public object WatchFaceComplicationData {
   public fun goalFraction(slot: Int): RemoteFloat =
     clamp(number(slot, VALUE) / max(number(slot, TARGET), 0.0001f), 0f, 1f)
 
-  /** The weight of [slot]'s element [index]; 0 for an element the provider does not send. */
-  public fun weight(slot: Int, index: Int): RemoteFloat = number(slot, elementWeight(index))
+  /**
+   * The weight of [slot]'s element [index]; 0 for an element at or past [ELEMENT_COUNT], one the
+   * provider did not send, whatever its weight's preview default.
+   */
+  public fun weight(slot: Int, index: Int): RemoteFloat =
+    number(slot, elementWeight(index)) *
+      clamp(number(slot, ELEMENT_COUNT) - index.toFloat(), 0f, 1f)
 
   /** The colour of [slot]'s element [index]. */
   public fun color(slot: Int, index: Int): RemoteColor =

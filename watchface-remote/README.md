@@ -111,7 +111,7 @@ is the registry of every `rc/…` component, these thirty, the primitives and th
 | `watchface.ambient` (float) | 1 in ambient, 0 interactive. Hides `<Variant mode="AMBIENT" target="alpha" value="0">` parts and second hands. |
 | `watchface.complication.<slotId>.text` / `.title` (string) | A complication's text; `--` until set. WFF's `[COMPLICATION.TEXT]` / `[COMPLICATION.TITLE]`. |
 | `watchface.complication.<slotId>.value` / `.min` / `.max` / `.target` (float) | A ranged-value or goal complication; WFF's `[COMPLICATION.RANGED_VALUE_*]` and `[COMPLICATION.GOAL_PROGRESS_*]`. Previews as 62 of 0–100 until set. |
-| `watchface.complication.<slotId>.element.<i>.weight` (float) / `.color` (colour) | A weighted-elements complication, up to six elements. |
+| `watchface.complication.<slotId>.elementCount`, `.element.<i>.weight` (float) / `.color` (colour) | A weighted-elements complication, up to six elements; elements from `elementCount` on weigh nothing. |
 | `watchface.complication.<slotId>.monochromaticImage` / `.smallImage` / `.photoImage` (bitmap) | A complication's images; WFF's `[COMPLICATION.*_IMAGE]` parts draw them. A faint disc until set. |
 | any name an `rc/progress-ring` names | Its progress, 0–1. |
 | `watchface.battery` (0–100), `watchface.steps` / `.goal`, `watchface.activeMinutes` / `.goal`, `watchface.calories` / `.goal` | `WatchFaceData`: power reserve and activity rings. Preview defaults until set. |
