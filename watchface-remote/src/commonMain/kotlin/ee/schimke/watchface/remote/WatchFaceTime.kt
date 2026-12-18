@@ -5,7 +5,9 @@ package ee.schimke.watchface.remote
 import ee.schimke.composeai.rccreation.common.TextFromFloat
 import ee.schimke.composeai.rccreation.compose.layout.RemoteTime
 import ee.schimke.composeai.rccreation.compose.state.RemoteFloat
+import ee.schimke.composeai.rccreation.compose.state.RemoteLong
 import ee.schimke.composeai.rccreation.compose.state.RemoteString
+import ee.schimke.composeai.rccreation.compose.state.deltaFromReferenceInHours
 import ee.schimke.composeai.rccreation.compose.state.floor
 import ee.schimke.composeai.rccreation.compose.state.rf
 import ee.schimke.composeai.rccreation.compose.state.rs
@@ -39,8 +41,11 @@ public object WatchFaceTime {
   /** `[DAY]`, the day of the month. */
   public fun dayOfMonth(): RemoteFloat = time.DayOfMonth()
 
-  /** `[DAY_OF_WEEK]`, 1 (Sunday) to 7. */
-  public fun dayOfWeek(): RemoteFloat = time.DayOfWeek()
+  /**
+   * `[DAY_OF_WEEK]`, 1 (Sunday) to 7. The player publishes the ISO day (Monday 1 to Sunday 7), so
+   * Sunday wraps round to 1.
+   */
+  public fun dayOfWeek(): RemoteFloat = time.DayOfWeek() % 7f + 1f
 
   /** The hour hand's angle, WFF's `([HOUR_0_11]+[MINUTE]/60)*30`. */
   public fun hourAngle(): RemoteFloat = time.Minutes() * 0.5f
@@ -56,6 +61,27 @@ public object WatchFaceTime {
 
   /** How much of the day has passed, 0–1. */
   public fun dayFraction(): RemoteFloat = time.Minutes() / 1440f
+
+  /** The local zone's offset from UTC, in seconds. */
+  public fun utcOffsetSeconds(): RemoteFloat = time.UtcOffset()
+
+  /** Minutes since UTC midnight, 0–1439. */
+  public fun utcMinuteOfDay(): RemoteFloat =
+    (time.Minutes() - time.UtcOffset() / 60f + 2880f) % 1440f
+
+  /**
+   * The moon's age as a fraction of its synodic month: 0 new, 0.25 first quarter, 0.5 full, 0.75
+   * last quarter. Counted in mean synodic months (29.530589 days) from the new moon of
+   * 2024-01-11T11:57Z, which keeps it within a few hours of the true phase for decades.
+   */
+  public fun moonPhase(): RemoteFloat =
+    (deltaFromReferenceInHours(RemoteLong(NEW_MOON_EPOCH_MILLIS)) / 24f / SYNODIC_MONTH_DAYS) % 1f
+
+  /** A reference new moon, 2024-01-11T11:57Z. */
+  public const val NEW_MOON_EPOCH_MILLIS: Long = 1_704_974_220_000L
+
+  /** The mean synodic month, new moon to new moon, in days. */
+  public const val SYNODIC_MONTH_DAYS: Float = 29.530589f
 
   /** How much of the minute has passed, 0–1, continuously. */
   public fun minuteFraction(): RemoteFloat = (time.ContinuousSec() % 60f) / 60f
@@ -127,14 +153,28 @@ public object WatchFaceTime {
     return result ?: "".rs
   }
 
-  /** [value] as whole digits, zero-padded to [padTo] when it is 2 (`09`). */
+  /**
+   * [value] as whole digits: zero-padded to [padTo] digits when it is 2 or more (`09`), otherwise
+   * every digit the number has (`8`, `18`). The player keeps only as many trailing digits as the
+   * format's width, so an unpadded number is formatted [UNPADDED_WIDTH] wide without padding.
+   */
   public fun digits(value: RemoteFloat, padTo: Int): RemoteString =
-    value.toRemoteStringWithPadding(
-      padTo.toShort(),
-      0,
-      (if (padTo > 1) TextFromFloat.PAD_PRE_ZERO else TextFromFloat.PAD_PRE_NONE) or
-        TextFromFloat.PAD_AFTER_NONE,
-    )
+    if (padTo > 1) {
+      value.toRemoteStringWithPadding(
+        padTo.toShort(),
+        0,
+        TextFromFloat.PAD_PRE_ZERO or TextFromFloat.PAD_AFTER_NONE,
+      )
+    } else {
+      value.toRemoteStringWithPadding(
+        UNPADDED_WIDTH.toShort(),
+        0,
+        TextFromFloat.PAD_PRE_NONE or TextFromFloat.PAD_AFTER_NONE,
+      )
+    }
+
+  /** The width an unpadded number is formatted at: more digits than a float holds exactly. */
+  public const val UNPADDED_WIDTH: Int = 7
 
   /** `[DAY_OF_WEEK_S]`: the day's short English name, `Sun` to `Sat`. */
   public fun dayOfWeekShort(): RemoteString {

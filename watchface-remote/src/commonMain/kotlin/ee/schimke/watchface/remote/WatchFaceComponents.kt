@@ -409,7 +409,19 @@ public object WatchFaceComponents {
         "RemoteWorldClock",
         "The time in another zone.",
       ),
-    )
+    ) +
+      // The surveyed feature components, one registry entry each.
+      WatchFaceFeatures.all.map {
+        Component(
+          it.id,
+          it.displayName,
+          it.group,
+          Support.REMOTE_ONLY,
+          null,
+          "$PKG.${it.composable}",
+          it.description,
+        )
+      }
 
   /** The whole catalog: WFF's components, then Remote Compose's. */
   public val all: List<Component> = wff + remoteOnly

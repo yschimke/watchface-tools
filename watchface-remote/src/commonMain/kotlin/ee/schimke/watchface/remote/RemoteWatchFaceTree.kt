@@ -545,10 +545,14 @@ private fun Node(node: WatchFaceNode, context: TreeContext) {
         fontSize = p.float("fontSize") ?: 28f,
         color = p.color("color") ?: 0xFFFFFFFF,
       )
-    else ->
-      if (WatchFaceComponents[node.component] == null) {
+    else -> {
+      val feature = WatchFaceFeatures[node.component]
+      if (feature != null) {
+        feature.draw(FeatureArgs(p, feature))
+      } else if (WatchFaceComponents[node.component] == null) {
         context.note(node, "unknown component; skipped")
       }
+    }
   }
 }
 
