@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.16.0](https://github.com/yschimke/watchface-tools/compare/v0.15.0...v0.16.0) (2026-12-18)
+
+
+### Features
+
+* primitive watch face building blocks and complication bindings ([#135](https://github.com/yschimke/watchface-tools/issues/135)) ([14f2a07](https://github.com/yschimke/watchface-tools/commit/14f2a079ecae96521b88768689f456d21b5804fa))
+
 ## [0.15.0](https://github.com/yschimke/watchface-tools/compare/v0.14.0...v0.15.0) (2026-12-18)
 
 
