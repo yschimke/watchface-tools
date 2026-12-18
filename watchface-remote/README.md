@@ -71,7 +71,9 @@ power reserve, retrograde, sub-dials, tachymeter, dive, GMT and world-time bezel
 movements (an open-heart balance and a tourbillon), digital displays (seven-segment, binary, word
 clock) and data dials (activity rings, daylight). The survey, and what WFF can and cannot do for each, is in
 [`docs/design/watch-face-features.md`](../docs/design/watch-face-features.md). `WatchFaceFeatures`
-is their registry.
+is the registry of every `rc/…` component, these thirty and the six above: their properties, how
+`RemoteWatchFaceTree` draws each, and the call a source exporter writes for each
+(`WatchFaceFeatures.Feature.call`), which the `rc-watchface` catalog publishes.
 
 ![The surveyed archetypes](renders/features/all-faces.png)
 

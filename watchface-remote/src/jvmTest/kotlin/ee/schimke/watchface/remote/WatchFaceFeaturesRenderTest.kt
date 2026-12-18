@@ -213,6 +213,8 @@ class WatchFaceFeaturesRenderTest {
       featureFace("rc/guilloche-dial", mapOf("pattern" to pattern, "density" to "0"))
     }
     featureFace("rc/sunburst-dial", mapOf("rays" to "-3"))
+    // A tick ring needs one tick; zero threw in both the interpreter and the exported source.
+    featureFace("rc/tick-ring", mapOf("count" to "0"))
   }
 
   @Test
@@ -231,11 +233,13 @@ class WatchFaceFeaturesRenderTest {
 
   @Test
   fun everyPropertyDefaultIsWellFormed() {
-    for (feature in WatchFaceFeatures.all) {
+    for (feature in WatchFaceFeatures.components) {
       assertTrue(feature.id.startsWith("rc/"), feature.id)
       assertTrue(WatchFaceComponents[feature.id] != null, "${feature.id} is not in the catalog")
       val names = feature.properties.map { it.name }
       assertEquals(names.size, names.toSet().size, "${feature.id} repeats a property")
+      val parameters = feature.call.arguments.map { it.parameter }
+      assertEquals(parameters.size, parameters.toSet().size, "${feature.id} repeats a parameter")
       for (p in feature.properties) {
         val default = p.default ?: continue
         when (p.type) {
@@ -253,6 +257,7 @@ class WatchFaceFeaturesRenderTest {
       }
     }
     assertEquals(30, WatchFaceFeatures.all.size)
+    assertEquals(36, WatchFaceFeatures.components.size)
   }
 
   @Test

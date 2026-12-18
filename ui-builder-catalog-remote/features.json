@@ -1,6 +1,7 @@
 {
     "$comment": "GENERATED from WatchFaceFeatures by FeatureManifestTest; do not edit. Rewrite with ./gradlew :watchface-remote:jvmTest -Pwatchface.features.update",
     "groups": [
+        "Remote Compose",
         "Dial finishes",
         "Markers",
         "Hands",
@@ -10,6 +11,696 @@
         "Data dials"
     ],
     "features": [
+        {
+            "id": "rc/progress-ring",
+            "displayName": "Progress ring",
+            "group": "Remote Compose",
+            "composable": "ee.schimke.watchface.remote.RemoteProgressRing",
+            "description": "A ring filled by any expression, with a round moving cap.",
+            "seenOn": [
+                "smartwatch",
+                "minimal"
+            ],
+            "properties": [
+                {
+                    "name": "progress",
+                    "jsonType": "string",
+                    "default": "day",
+                    "notes": "What fills the ring, 0..1: `day`, `minute`, `battery`, `steps`, a constant, or the name of a value the host sets."
+                },
+                {
+                    "name": "centerX",
+                    "jsonType": "number",
+                    "default": "225",
+                    "notes": "Centre x, face px."
+                },
+                {
+                    "name": "centerY",
+                    "jsonType": "number",
+                    "default": "225",
+                    "notes": "Centre y, face px."
+                },
+                {
+                    "name": "radius",
+                    "jsonType": "number",
+                    "default": "200",
+                    "notes": "Radius in px."
+                },
+                {
+                    "name": "strokeWidth",
+                    "jsonType": "number",
+                    "default": "12",
+                    "notes": "Ring width in px."
+                },
+                {
+                    "name": "color",
+                    "jsonType": "string",
+                    "default": "#FF4FC3F7",
+                    "notes": "`#aarrggbb` or `[CONFIGURATION.<id>.<n>]`."
+                },
+                {
+                    "name": "trackColor",
+                    "jsonType": "string",
+                    "default": "none",
+                    "notes": "The unfilled track; `none` for none."
+                },
+                {
+                    "name": "startAngle",
+                    "jsonType": "number",
+                    "default": "0",
+                    "notes": "Where the fill starts, degrees from twelve o'clock."
+                }
+            ],
+            "call": {
+                "function": "RemoteProgressRing",
+                "imports": [
+                    "ee.schimke.watchface.remote.RemoteProgressRing",
+                    "ee.schimke.watchface.remote.WatchFaceData"
+                ],
+                "arguments": [
+                    {
+                        "parameter": "progress",
+                        "property": "progress",
+                        "value": "string",
+                        "default": "day",
+                        "template": "WatchFaceData.source(%s)"
+                    },
+                    {
+                        "parameter": "centerX",
+                        "property": "centerX",
+                        "value": "float",
+                        "default": "225"
+                    },
+                    {
+                        "parameter": "centerY",
+                        "property": "centerY",
+                        "value": "float",
+                        "default": "225"
+                    },
+                    {
+                        "parameter": "radius",
+                        "property": "radius",
+                        "value": "float",
+                        "default": "200"
+                    },
+                    {
+                        "parameter": "strokeWidth",
+                        "property": "strokeWidth",
+                        "value": "float",
+                        "default": "12"
+                    },
+                    {
+                        "parameter": "color",
+                        "property": "color",
+                        "value": "color",
+                        "default": "#FF4FC3F7"
+                    },
+                    {
+                        "parameter": "trackColor",
+                        "property": "trackColor",
+                        "value": "optionalColor",
+                        "default": "none"
+                    },
+                    {
+                        "parameter": "startAngle",
+                        "property": "startAngle",
+                        "value": "float",
+                        "default": "0"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "rc/day-progress-ring",
+            "displayName": "Day progress",
+            "group": "Remote Compose",
+            "composable": "ee.schimke.watchface.remote.RemoteDayProgressRing",
+            "description": "A ring of how much of the day has passed.",
+            "seenOn": [
+                "smartwatch",
+                "minimal"
+            ],
+            "properties": [
+                {
+                    "name": "centerX",
+                    "jsonType": "number",
+                    "default": "225",
+                    "notes": "Centre x, face px."
+                },
+                {
+                    "name": "centerY",
+                    "jsonType": "number",
+                    "default": "225",
+                    "notes": "Centre y, face px."
+                },
+                {
+                    "name": "radius",
+                    "jsonType": "number",
+                    "default": "200",
+                    "notes": "Radius in px."
+                },
+                {
+                    "name": "strokeWidth",
+                    "jsonType": "number",
+                    "default": "8",
+                    "notes": "Ring width in px."
+                },
+                {
+                    "name": "color",
+                    "jsonType": "string",
+                    "default": "#FFFFA726",
+                    "notes": "`#aarrggbb` or `[CONFIGURATION.<id>.<n>]`."
+                },
+                {
+                    "name": "trackColor",
+                    "jsonType": "string",
+                    "default": "none",
+                    "notes": "The unfilled track; `none` for none."
+                }
+            ],
+            "call": {
+                "function": "RemoteDayProgressRing",
+                "imports": [
+                    "ee.schimke.watchface.remote.RemoteDayProgressRing"
+                ],
+                "arguments": [
+                    {
+                        "parameter": "centerX",
+                        "property": "centerX",
+                        "value": "float",
+                        "default": "225"
+                    },
+                    {
+                        "parameter": "centerY",
+                        "property": "centerY",
+                        "value": "float",
+                        "default": "225"
+                    },
+                    {
+                        "parameter": "radius",
+                        "property": "radius",
+                        "value": "float",
+                        "default": "200"
+                    },
+                    {
+                        "parameter": "strokeWidth",
+                        "property": "strokeWidth",
+                        "value": "float",
+                        "default": "8"
+                    },
+                    {
+                        "parameter": "color",
+                        "property": "color",
+                        "value": "color",
+                        "default": "#FFFFA726"
+                    },
+                    {
+                        "parameter": "trackColor",
+                        "property": "trackColor",
+                        "value": "optionalColor",
+                        "default": "none"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "rc/seconds-trail",
+            "displayName": "Seconds trail",
+            "group": "Remote Compose",
+            "composable": "ee.schimke.watchface.remote.RemoteSecondsTrail",
+            "description": "An arc that sweeps through the minute at frame rate; hidden in ambient.",
+            "seenOn": [
+                "smartwatch",
+                "minimal"
+            ],
+            "properties": [
+                {
+                    "name": "centerX",
+                    "jsonType": "number",
+                    "default": "225",
+                    "notes": "Centre x, face px."
+                },
+                {
+                    "name": "centerY",
+                    "jsonType": "number",
+                    "default": "225",
+                    "notes": "Centre y, face px."
+                },
+                {
+                    "name": "radius",
+                    "jsonType": "number",
+                    "default": "214",
+                    "notes": "Radius in px."
+                },
+                {
+                    "name": "strokeWidth",
+                    "jsonType": "number",
+                    "default": "6",
+                    "notes": "Arc width in px."
+                },
+                {
+                    "name": "color",
+                    "jsonType": "string",
+                    "default": "#FFFF5252",
+                    "notes": "`#aarrggbb` or `[CONFIGURATION.<id>.<n>]`."
+                }
+            ],
+            "call": {
+                "function": "RemoteSecondsTrail",
+                "imports": [
+                    "ee.schimke.watchface.remote.RemoteSecondsTrail"
+                ],
+                "arguments": [
+                    {
+                        "parameter": "centerX",
+                        "property": "centerX",
+                        "value": "float",
+                        "default": "225"
+                    },
+                    {
+                        "parameter": "centerY",
+                        "property": "centerY",
+                        "value": "float",
+                        "default": "225"
+                    },
+                    {
+                        "parameter": "radius",
+                        "property": "radius",
+                        "value": "float",
+                        "default": "214"
+                    },
+                    {
+                        "parameter": "strokeWidth",
+                        "property": "strokeWidth",
+                        "value": "float",
+                        "default": "6"
+                    },
+                    {
+                        "parameter": "color",
+                        "property": "color",
+                        "value": "color",
+                        "default": "#FFFF5252"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "rc/tick-ring",
+            "displayName": "Tick ring",
+            "group": "Remote Compose",
+            "composable": "ee.schimke.watchface.remote.RemoteTickRing",
+            "description": "Any number of ticks from one loop, with major ticks.",
+            "seenOn": [
+                "minimal",
+                "smartwatch",
+                "dive"
+            ],
+            "properties": [
+                {
+                    "name": "count",
+                    "jsonType": "integer",
+                    "default": "60",
+                    "notes": "Number of ticks, at least one."
+                },
+                {
+                    "name": "centerX",
+                    "jsonType": "number",
+                    "default": "225",
+                    "notes": "Centre x, face px."
+                },
+                {
+                    "name": "centerY",
+                    "jsonType": "number",
+                    "default": "225",
+                    "notes": "Centre y, face px."
+                },
+                {
+                    "name": "radius",
+                    "jsonType": "number",
+                    "default": "215",
+                    "notes": "Outer radius in px."
+                },
+                {
+                    "name": "length",
+                    "jsonType": "number",
+                    "default": "10",
+                    "notes": "Minor tick length in px."
+                },
+                {
+                    "name": "tickWidth",
+                    "jsonType": "number",
+                    "default": "3",
+                    "notes": "Minor tick width in px."
+                },
+                {
+                    "name": "color",
+                    "jsonType": "string",
+                    "default": "#99FFFFFF",
+                    "notes": "`#aarrggbb` or `[CONFIGURATION.<id>.<n>]`."
+                },
+                {
+                    "name": "majorEvery",
+                    "jsonType": "integer",
+                    "default": "5",
+                    "notes": "Every n-th tick is major; 0 for none."
+                },
+                {
+                    "name": "majorLength",
+                    "jsonType": "number",
+                    "default": "24",
+                    "notes": "Major tick length in px."
+                },
+                {
+                    "name": "majorWidth",
+                    "jsonType": "number",
+                    "default": "6",
+                    "notes": "Major tick width in px."
+                },
+                {
+                    "name": "majorColor",
+                    "jsonType": "string",
+                    "default": "#FFFFFFFF",
+                    "notes": "`#aarrggbb` or `[CONFIGURATION.<id>.<n>]`."
+                }
+            ],
+            "call": {
+                "function": "RemoteTickRing",
+                "imports": [
+                    "ee.schimke.watchface.remote.RemoteTickRing"
+                ],
+                "arguments": [
+                    {
+                        "parameter": "count",
+                        "property": "count",
+                        "value": "int",
+                        "default": "60",
+                        "min": 1,
+                        "max": 720
+                    },
+                    {
+                        "parameter": "centerX",
+                        "property": "centerX",
+                        "value": "float",
+                        "default": "225"
+                    },
+                    {
+                        "parameter": "centerY",
+                        "property": "centerY",
+                        "value": "float",
+                        "default": "225"
+                    },
+                    {
+                        "parameter": "radius",
+                        "property": "radius",
+                        "value": "float",
+                        "default": "215"
+                    },
+                    {
+                        "parameter": "length",
+                        "property": "length",
+                        "value": "float",
+                        "default": "10"
+                    },
+                    {
+                        "parameter": "width",
+                        "property": "tickWidth",
+                        "value": "float",
+                        "default": "3"
+                    },
+                    {
+                        "parameter": "color",
+                        "property": "color",
+                        "value": "color",
+                        "default": "#99FFFFFF"
+                    },
+                    {
+                        "parameter": "majorEvery",
+                        "property": "majorEvery",
+                        "value": "int",
+                        "default": "5",
+                        "min": 0,
+                        "max": 720
+                    },
+                    {
+                        "parameter": "majorLength",
+                        "property": "majorLength",
+                        "value": "float",
+                        "default": "24"
+                    },
+                    {
+                        "parameter": "majorWidth",
+                        "property": "majorWidth",
+                        "value": "float",
+                        "default": "6"
+                    },
+                    {
+                        "parameter": "majorColor",
+                        "property": "majorColor",
+                        "value": "color",
+                        "default": "#FFFFFFFF"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "rc/curved-text",
+            "displayName": "Curved text",
+            "group": "Remote Compose",
+            "composable": "ee.schimke.watchface.remote.RemoteCurvedText",
+            "description": "Text bent round a circle.",
+            "seenOn": [
+                "smartwatch",
+                "novelty digital"
+            ],
+            "properties": [
+                {
+                    "name": "text",
+                    "jsonType": "string",
+                    "default": "",
+                    "notes": "The text."
+                },
+                {
+                    "name": "centerX",
+                    "jsonType": "number",
+                    "default": "225",
+                    "notes": "Centre x, face px."
+                },
+                {
+                    "name": "centerY",
+                    "jsonType": "number",
+                    "default": "225",
+                    "notes": "Centre y, face px."
+                },
+                {
+                    "name": "radius",
+                    "jsonType": "number",
+                    "default": "190",
+                    "notes": "Radius in px."
+                },
+                {
+                    "name": "angle",
+                    "jsonType": "number",
+                    "default": "0",
+                    "notes": "Where the text is centred, degrees from twelve o'clock."
+                },
+                {
+                    "name": "fontSize",
+                    "jsonType": "number",
+                    "default": "24",
+                    "notes": "Font size in px."
+                },
+                {
+                    "name": "color",
+                    "jsonType": "string",
+                    "default": "#FFFFFFFF",
+                    "notes": "`#aarrggbb` or `[CONFIGURATION.<id>.<n>]`."
+                },
+                {
+                    "name": "placement",
+                    "jsonType": "string",
+                    "default": "inside",
+                    "notes": "Read from inside or outside the ring.",
+                    "allowedValues": [
+                        "inside",
+                        "outside"
+                    ]
+                }
+            ],
+            "call": {
+                "function": "RemoteCurvedText",
+                "imports": [
+                    "ee.schimke.watchface.remote.RemoteCurvedText"
+                ],
+                "arguments": [
+                    {
+                        "parameter": "text",
+                        "property": "text",
+                        "value": "string",
+                        "default": ""
+                    },
+                    {
+                        "parameter": "centerX",
+                        "property": "centerX",
+                        "value": "float",
+                        "default": "225"
+                    },
+                    {
+                        "parameter": "centerY",
+                        "property": "centerY",
+                        "value": "float",
+                        "default": "225"
+                    },
+                    {
+                        "parameter": "radius",
+                        "property": "radius",
+                        "value": "float",
+                        "default": "190"
+                    },
+                    {
+                        "parameter": "angle",
+                        "property": "angle",
+                        "value": "float",
+                        "default": "0"
+                    },
+                    {
+                        "parameter": "fontSize",
+                        "property": "fontSize",
+                        "value": "float",
+                        "default": "24"
+                    },
+                    {
+                        "parameter": "color",
+                        "property": "color",
+                        "value": "color",
+                        "default": "#FFFFFFFF"
+                    },
+                    {
+                        "parameter": "outside",
+                        "property": "placement",
+                        "value": "boolean",
+                        "default": "inside",
+                        "trueWhen": "outside"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "rc/world-clock",
+            "displayName": "World clock",
+            "group": "Remote Compose",
+            "composable": "ee.schimke.watchface.remote.RemoteWorldClock",
+            "description": "The time in another zone.",
+            "seenOn": [
+                "travel",
+                "smartwatch"
+            ],
+            "properties": [
+                {
+                    "name": "label",
+                    "jsonType": "string",
+                    "default": "UTC",
+                    "notes": "Shown before the time."
+                },
+                {
+                    "name": "offsetHours",
+                    "jsonType": "number",
+                    "default": "0",
+                    "notes": "Hours from the device's zone."
+                },
+                {
+                    "name": "x",
+                    "jsonType": "number",
+                    "default": "0",
+                    "notes": "Left edge in px."
+                },
+                {
+                    "name": "y",
+                    "jsonType": "number",
+                    "default": "0",
+                    "notes": "Top edge in px."
+                },
+                {
+                    "name": "width",
+                    "jsonType": "number",
+                    "default": "200",
+                    "notes": "Width in px."
+                },
+                {
+                    "name": "height",
+                    "jsonType": "number",
+                    "default": "40",
+                    "notes": "Height in px."
+                },
+                {
+                    "name": "fontSize",
+                    "jsonType": "number",
+                    "default": "28",
+                    "notes": "Font size in px."
+                },
+                {
+                    "name": "color",
+                    "jsonType": "string",
+                    "default": "#FFFFFFFF",
+                    "notes": "`#aarrggbb` or `[CONFIGURATION.<id>.<n>]`."
+                }
+            ],
+            "call": {
+                "function": "RemoteWorldClock",
+                "imports": [
+                    "ee.schimke.watchface.remote.RemoteWorldClock"
+                ],
+                "arguments": [
+                    {
+                        "parameter": "label",
+                        "property": "label",
+                        "value": "string",
+                        "default": "UTC"
+                    },
+                    {
+                        "parameter": "offsetHours",
+                        "property": "offsetHours",
+                        "value": "float",
+                        "default": "0"
+                    },
+                    {
+                        "parameter": "x",
+                        "property": "x",
+                        "value": "float",
+                        "default": "0"
+                    },
+                    {
+                        "parameter": "y",
+                        "property": "y",
+                        "value": "float",
+                        "default": "0"
+                    },
+                    {
+                        "parameter": "width",
+                        "property": "width",
+                        "value": "float",
+                        "default": "200"
+                    },
+                    {
+                        "parameter": "height",
+                        "property": "height",
+                        "value": "float",
+                        "default": "40"
+                    },
+                    {
+                        "parameter": "fontSize",
+                        "property": "fontSize",
+                        "value": "float",
+                        "default": "28"
+                    },
+                    {
+                        "parameter": "color",
+                        "property": "color",
+                        "value": "color",
+                        "default": "#FFFFFFFF"
+                    }
+                ]
+            }
+        },
         {
             "id": "rc/sunburst-dial",
             "displayName": "Sunburst dial",
@@ -58,7 +749,53 @@
                     "default": "90",
                     "notes": "Brushing rays."
                 }
-            ]
+            ],
+            "call": {
+                "function": "RemoteSunburstDial",
+                "imports": [
+                    "ee.schimke.watchface.remote.RemoteSunburstDial"
+                ],
+                "arguments": [
+                    {
+                        "parameter": "centerX",
+                        "property": "centerX",
+                        "value": "float",
+                        "default": "225"
+                    },
+                    {
+                        "parameter": "centerY",
+                        "property": "centerY",
+                        "value": "float",
+                        "default": "225"
+                    },
+                    {
+                        "parameter": "radius",
+                        "property": "radius",
+                        "value": "float",
+                        "default": "225"
+                    },
+                    {
+                        "parameter": "color",
+                        "property": "color",
+                        "value": "color",
+                        "default": "#FF1F3A5F"
+                    },
+                    {
+                        "parameter": "highlight",
+                        "property": "highlight",
+                        "value": "color",
+                        "default": "#FF5D86B8"
+                    },
+                    {
+                        "parameter": "rays",
+                        "property": "rays",
+                        "value": "int",
+                        "default": "90",
+                        "min": 0,
+                        "max": 720
+                    }
+                ]
+            }
         },
         {
             "id": "rc/guilloche-dial",
@@ -118,7 +855,61 @@
                     "default": "30",
                     "notes": "Lines from centre to rim."
                 }
-            ]
+            ],
+            "call": {
+                "function": "RemoteGuillocheDial",
+                "imports": [
+                    "ee.schimke.watchface.remote.RemoteGuillocheDial",
+                    "ee.schimke.watchface.remote.GuillochePattern"
+                ],
+                "arguments": [
+                    {
+                        "parameter": "pattern",
+                        "property": "pattern",
+                        "value": "enum",
+                        "default": "wave",
+                        "template": "GuillochePattern.%s"
+                    },
+                    {
+                        "parameter": "centerX",
+                        "property": "centerX",
+                        "value": "float",
+                        "default": "225"
+                    },
+                    {
+                        "parameter": "centerY",
+                        "property": "centerY",
+                        "value": "float",
+                        "default": "225"
+                    },
+                    {
+                        "parameter": "radius",
+                        "property": "radius",
+                        "value": "float",
+                        "default": "225"
+                    },
+                    {
+                        "parameter": "color",
+                        "property": "color",
+                        "value": "color",
+                        "default": "#FFE9E4D8"
+                    },
+                    {
+                        "parameter": "lineColor",
+                        "property": "lineColor",
+                        "value": "color",
+                        "default": "#40000000"
+                    },
+                    {
+                        "parameter": "density",
+                        "property": "density",
+                        "value": "int",
+                        "default": "30",
+                        "min": 1,
+                        "max": 200
+                    }
+                ]
+            }
         },
         {
             "id": "rc/dial-vignette",
@@ -162,7 +953,45 @@
                     "default": "#FF08120D",
                     "notes": "`#aarrggbb` or `[CONFIGURATION.<id>.<n>]`."
                 }
-            ]
+            ],
+            "call": {
+                "function": "RemoteDialVignette",
+                "imports": [
+                    "ee.schimke.watchface.remote.RemoteDialVignette"
+                ],
+                "arguments": [
+                    {
+                        "parameter": "centerX",
+                        "property": "centerX",
+                        "value": "float",
+                        "default": "225"
+                    },
+                    {
+                        "parameter": "centerY",
+                        "property": "centerY",
+                        "value": "float",
+                        "default": "225"
+                    },
+                    {
+                        "parameter": "radius",
+                        "property": "radius",
+                        "value": "float",
+                        "default": "225"
+                    },
+                    {
+                        "parameter": "centerColor",
+                        "property": "centerColor",
+                        "value": "color",
+                        "default": "#FF2F5240"
+                    },
+                    {
+                        "parameter": "edgeColor",
+                        "property": "edgeColor",
+                        "value": "color",
+                        "default": "#FF08120D"
+                    }
+                ]
+            }
         },
         {
             "id": "rc/sector-dial",
@@ -211,7 +1040,51 @@
                     "default": "#FF6D6656",
                     "notes": "Dividing lines."
                 }
-            ]
+            ],
+            "call": {
+                "function": "RemoteSectorDial",
+                "imports": [
+                    "ee.schimke.watchface.remote.RemoteSectorDial"
+                ],
+                "arguments": [
+                    {
+                        "parameter": "centerX",
+                        "property": "centerX",
+                        "value": "float",
+                        "default": "225"
+                    },
+                    {
+                        "parameter": "centerY",
+                        "property": "centerY",
+                        "value": "float",
+                        "default": "225"
+                    },
+                    {
+                        "parameter": "radius",
+                        "property": "radius",
+                        "value": "float",
+                        "default": "218"
+                    },
+                    {
+                        "parameter": "color",
+                        "property": "color",
+                        "value": "color",
+                        "default": "#FFE6E1D3"
+                    },
+                    {
+                        "parameter": "accent",
+                        "property": "accent",
+                        "value": "color",
+                        "default": "#FFCBC3AE"
+                    },
+                    {
+                        "parameter": "lineColor",
+                        "property": "lineColor",
+                        "value": "color",
+                        "default": "#FF6D6656"
+                    }
+                ]
+            }
         },
         {
             "id": "rc/crystal-glare",
@@ -249,7 +1122,39 @@
                     "default": "0.35",
                     "notes": "0–1."
                 }
-            ]
+            ],
+            "call": {
+                "function": "RemoteCrystalGlare",
+                "imports": [
+                    "ee.schimke.watchface.remote.RemoteCrystalGlare"
+                ],
+                "arguments": [
+                    {
+                        "parameter": "centerX",
+                        "property": "centerX",
+                        "value": "float",
+                        "default": "225"
+                    },
+                    {
+                        "parameter": "centerY",
+                        "property": "centerY",
+                        "value": "float",
+                        "default": "225"
+                    },
+                    {
+                        "parameter": "radius",
+                        "property": "radius",
+                        "value": "float",
+                        "default": "225"
+                    },
+                    {
+                        "parameter": "intensity",
+                        "property": "intensity",
+                        "value": "float",
+                        "default": "0.35"
+                    }
+                ]
+            }
         },
         {
             "id": "rc/hour-indices",
@@ -325,7 +1230,71 @@
                     "default": "",
                     "notes": "Hours left out, `3` or `3,6`."
                 }
-            ]
+            ],
+            "call": {
+                "function": "RemoteHourIndices",
+                "imports": [
+                    "ee.schimke.watchface.remote.RemoteHourIndices",
+                    "ee.schimke.watchface.remote.HourIndexStyle"
+                ],
+                "arguments": [
+                    {
+                        "parameter": "style",
+                        "property": "style",
+                        "value": "enum",
+                        "default": "applied",
+                        "template": "HourIndexStyle.%s"
+                    },
+                    {
+                        "parameter": "centerX",
+                        "property": "centerX",
+                        "value": "float",
+                        "default": "225"
+                    },
+                    {
+                        "parameter": "centerY",
+                        "property": "centerY",
+                        "value": "float",
+                        "default": "225"
+                    },
+                    {
+                        "parameter": "radius",
+                        "property": "radius",
+                        "value": "float",
+                        "default": "196"
+                    },
+                    {
+                        "parameter": "length",
+                        "property": "length",
+                        "value": "float",
+                        "default": "38"
+                    },
+                    {
+                        "parameter": "width",
+                        "property": "indexWidth",
+                        "value": "float",
+                        "default": "11"
+                    },
+                    {
+                        "parameter": "color",
+                        "property": "color",
+                        "value": "color",
+                        "default": "#FFD9D9D9"
+                    },
+                    {
+                        "parameter": "doubleAtTwelve",
+                        "property": "doubleAtTwelve",
+                        "value": "boolean",
+                        "default": "true"
+                    },
+                    {
+                        "parameter": "skip",
+                        "property": "skip",
+                        "value": "intSet",
+                        "default": ""
+                    }
+                ]
+            }
         },
         {
             "id": "rc/numeral-ring",
@@ -407,7 +1376,79 @@
                     "default": "",
                     "notes": "Hours left out, `3` or `3,6`."
                 }
-            ]
+            ],
+            "call": {
+                "function": "RemoteNumeralRing",
+                "imports": [
+                    "ee.schimke.watchface.remote.RemoteNumeralRing",
+                    "ee.schimke.watchface.remote.NumeralStyle",
+                    "ee.schimke.watchface.remote.NumeralSet"
+                ],
+                "arguments": [
+                    {
+                        "parameter": "style",
+                        "property": "numerals",
+                        "value": "enum",
+                        "default": "arabic",
+                        "template": "NumeralStyle.%s"
+                    },
+                    {
+                        "parameter": "set",
+                        "property": "set",
+                        "value": "enum",
+                        "default": "all",
+                        "template": "NumeralSet.%s"
+                    },
+                    {
+                        "parameter": "centerX",
+                        "property": "centerX",
+                        "value": "float",
+                        "default": "225"
+                    },
+                    {
+                        "parameter": "centerY",
+                        "property": "centerY",
+                        "value": "float",
+                        "default": "225"
+                    },
+                    {
+                        "parameter": "radius",
+                        "property": "radius",
+                        "value": "float",
+                        "default": "165"
+                    },
+                    {
+                        "parameter": "fontSize",
+                        "property": "fontSize",
+                        "value": "float",
+                        "default": "34"
+                    },
+                    {
+                        "parameter": "color",
+                        "property": "color",
+                        "value": "color",
+                        "default": "#FFF2F2F2"
+                    },
+                    {
+                        "parameter": "radial",
+                        "property": "radial",
+                        "value": "boolean",
+                        "default": "false"
+                    },
+                    {
+                        "parameter": "fourAsIIII",
+                        "property": "fourAsIIII",
+                        "value": "boolean",
+                        "default": "true"
+                    },
+                    {
+                        "parameter": "skip",
+                        "property": "skip",
+                        "value": "intSet",
+                        "default": ""
+                    }
+                ]
+            }
         },
         {
             "id": "rc/railroad-track",
@@ -451,7 +1492,45 @@
                     "default": "#FFE0E0E0",
                     "notes": "`#aarrggbb` or `[CONFIGURATION.<id>.<n>]`."
                 }
-            ]
+            ],
+            "call": {
+                "function": "RemoteRailroadTrack",
+                "imports": [
+                    "ee.schimke.watchface.remote.RemoteRailroadTrack"
+                ],
+                "arguments": [
+                    {
+                        "parameter": "centerX",
+                        "property": "centerX",
+                        "value": "float",
+                        "default": "225"
+                    },
+                    {
+                        "parameter": "centerY",
+                        "property": "centerY",
+                        "value": "float",
+                        "default": "225"
+                    },
+                    {
+                        "parameter": "radius",
+                        "property": "radius",
+                        "value": "float",
+                        "default": "214"
+                    },
+                    {
+                        "parameter": "width",
+                        "property": "trackWidth",
+                        "value": "float",
+                        "default": "12"
+                    },
+                    {
+                        "parameter": "color",
+                        "property": "color",
+                        "value": "color",
+                        "default": "#FFE0E0E0"
+                    }
+                ]
+            }
         },
         {
             "id": "rc/lume-plots",
@@ -501,7 +1580,51 @@
                     "default": "#FF8CFFC1",
                     "notes": "Ambient glow."
                 }
-            ]
+            ],
+            "call": {
+                "function": "RemoteLumePlots",
+                "imports": [
+                    "ee.schimke.watchface.remote.RemoteLumePlots"
+                ],
+                "arguments": [
+                    {
+                        "parameter": "centerX",
+                        "property": "centerX",
+                        "value": "float",
+                        "default": "225"
+                    },
+                    {
+                        "parameter": "centerY",
+                        "property": "centerY",
+                        "value": "float",
+                        "default": "225"
+                    },
+                    {
+                        "parameter": "radius",
+                        "property": "radius",
+                        "value": "float",
+                        "default": "200"
+                    },
+                    {
+                        "parameter": "size",
+                        "property": "size",
+                        "value": "float",
+                        "default": "9"
+                    },
+                    {
+                        "parameter": "dayColor",
+                        "property": "dayColor",
+                        "value": "color",
+                        "default": "#FFEDE6D0"
+                    },
+                    {
+                        "parameter": "glowColor",
+                        "property": "glowColor",
+                        "value": "color",
+                        "default": "#FF8CFFC1"
+                    }
+                ]
+            }
         },
         {
             "id": "rc/styled-hands",
@@ -579,7 +1702,71 @@
                     "default": "true",
                     "notes": "Cast a shadow on the dial."
                 }
-            ]
+            ],
+            "call": {
+                "function": "RemoteStyledHands",
+                "imports": [
+                    "ee.schimke.watchface.remote.RemoteStyledHands",
+                    "ee.schimke.watchface.remote.HandStyle"
+                ],
+                "arguments": [
+                    {
+                        "parameter": "style",
+                        "property": "style",
+                        "value": "enum",
+                        "default": "dauphine",
+                        "template": "HandStyle.%s"
+                    },
+                    {
+                        "parameter": "centerX",
+                        "property": "centerX",
+                        "value": "float",
+                        "default": "225"
+                    },
+                    {
+                        "parameter": "centerY",
+                        "property": "centerY",
+                        "value": "float",
+                        "default": "225"
+                    },
+                    {
+                        "parameter": "hourLength",
+                        "property": "hourLength",
+                        "value": "float",
+                        "default": "118"
+                    },
+                    {
+                        "parameter": "minuteLength",
+                        "property": "minuteLength",
+                        "value": "float",
+                        "default": "178"
+                    },
+                    {
+                        "parameter": "width",
+                        "property": "handWidth",
+                        "value": "float",
+                        "default": "16"
+                    },
+                    {
+                        "parameter": "color",
+                        "property": "color",
+                        "value": "color",
+                        "default": "#FFE6E6E6"
+                    },
+                    {
+                        "parameter": "lumeColor",
+                        "property": "lumeColor",
+                        "value": "color",
+                        "default": "#FFDCEFD4"
+                    },
+                    {
+                        "parameter": "shadow",
+                        "property": "shadow",
+                        "value": "boolean",
+                        "default": "true"
+                    }
+                ]
+            }
         },
         {
             "id": "rc/styled-seconds-hand",
@@ -648,7 +1835,65 @@
                     "default": "true",
                     "notes": "Sweep at frame rate instead of ticking."
                 }
-            ]
+            ],
+            "call": {
+                "function": "RemoteStyledSecondsHand",
+                "imports": [
+                    "ee.schimke.watchface.remote.RemoteStyledSecondsHand",
+                    "ee.schimke.watchface.remote.SecondHandStyle"
+                ],
+                "arguments": [
+                    {
+                        "parameter": "style",
+                        "property": "style",
+                        "value": "enum",
+                        "default": "needle",
+                        "template": "SecondHandStyle.%s"
+                    },
+                    {
+                        "parameter": "centerX",
+                        "property": "centerX",
+                        "value": "float",
+                        "default": "225"
+                    },
+                    {
+                        "parameter": "centerY",
+                        "property": "centerY",
+                        "value": "float",
+                        "default": "225"
+                    },
+                    {
+                        "parameter": "length",
+                        "property": "length",
+                        "value": "float",
+                        "default": "196"
+                    },
+                    {
+                        "parameter": "tail",
+                        "property": "tail",
+                        "value": "float",
+                        "default": "48"
+                    },
+                    {
+                        "parameter": "width",
+                        "property": "handWidth",
+                        "value": "float",
+                        "default": "3"
+                    },
+                    {
+                        "parameter": "color",
+                        "property": "color",
+                        "value": "color",
+                        "default": "#FFE53935"
+                    },
+                    {
+                        "parameter": "sweep",
+                        "property": "sweep",
+                        "value": "boolean",
+                        "default": "true"
+                    }
+                ]
+            }
         },
         {
             "id": "rc/hand-cap",
@@ -692,7 +1937,45 @@
                     "default": "#FF9E1B1B",
                     "notes": "The jewel; `none` for none."
                 }
-            ]
+            ],
+            "call": {
+                "function": "RemoteHandCap",
+                "imports": [
+                    "ee.schimke.watchface.remote.RemoteHandCap"
+                ],
+                "arguments": [
+                    {
+                        "parameter": "centerX",
+                        "property": "centerX",
+                        "value": "float",
+                        "default": "225"
+                    },
+                    {
+                        "parameter": "centerY",
+                        "property": "centerY",
+                        "value": "float",
+                        "default": "225"
+                    },
+                    {
+                        "parameter": "radius",
+                        "property": "radius",
+                        "value": "float",
+                        "default": "10"
+                    },
+                    {
+                        "parameter": "color",
+                        "property": "color",
+                        "value": "color",
+                        "default": "#FFCFCFCF"
+                    },
+                    {
+                        "parameter": "jewel",
+                        "property": "jewel",
+                        "value": "optionalColor",
+                        "default": "#FF9E1B1B"
+                    }
+                ]
+            }
         },
         {
             "id": "rc/date-window",
@@ -767,7 +2050,75 @@
                     "default": "#FFB8B8B8",
                     "notes": "`#aarrggbb` or `[CONFIGURATION.<id>.<n>]`."
                 }
-            ]
+            ],
+            "call": {
+                "function": "RemoteDateWindow",
+                "imports": [
+                    "ee.schimke.watchface.remote.RemoteDateWindow"
+                ],
+                "arguments": [
+                    {
+                        "parameter": "x",
+                        "property": "x",
+                        "value": "float",
+                        "default": "330"
+                    },
+                    {
+                        "parameter": "y",
+                        "property": "y",
+                        "value": "float",
+                        "default": "205"
+                    },
+                    {
+                        "parameter": "width",
+                        "property": "width",
+                        "value": "float",
+                        "default": "52"
+                    },
+                    {
+                        "parameter": "height",
+                        "property": "height",
+                        "value": "float",
+                        "default": "40"
+                    },
+                    {
+                        "parameter": "showDay",
+                        "property": "showDay",
+                        "value": "boolean",
+                        "default": "false"
+                    },
+                    {
+                        "parameter": "magnified",
+                        "property": "magnified",
+                        "value": "boolean",
+                        "default": "false"
+                    },
+                    {
+                        "parameter": "fontSize",
+                        "property": "fontSize",
+                        "value": "float",
+                        "default": "26"
+                    },
+                    {
+                        "parameter": "textColor",
+                        "property": "textColor",
+                        "value": "color",
+                        "default": "#FF111111"
+                    },
+                    {
+                        "parameter": "windowColor",
+                        "property": "windowColor",
+                        "value": "color",
+                        "default": "#FFF4F1E8"
+                    },
+                    {
+                        "parameter": "frameColor",
+                        "property": "frameColor",
+                        "value": "color",
+                        "default": "#FFB8B8B8"
+                    }
+                ]
+            }
         },
         {
             "id": "rc/pointer-date",
@@ -816,7 +2167,51 @@
                     "default": "#FFD32F2F",
                     "notes": "`#aarrggbb` or `[CONFIGURATION.<id>.<n>]`."
                 }
-            ]
+            ],
+            "call": {
+                "function": "RemotePointerDate",
+                "imports": [
+                    "ee.schimke.watchface.remote.RemotePointerDate"
+                ],
+                "arguments": [
+                    {
+                        "parameter": "centerX",
+                        "property": "centerX",
+                        "value": "float",
+                        "default": "225"
+                    },
+                    {
+                        "parameter": "centerY",
+                        "property": "centerY",
+                        "value": "float",
+                        "default": "225"
+                    },
+                    {
+                        "parameter": "radius",
+                        "property": "radius",
+                        "value": "float",
+                        "default": "190"
+                    },
+                    {
+                        "parameter": "fontSize",
+                        "property": "fontSize",
+                        "value": "float",
+                        "default": "12"
+                    },
+                    {
+                        "parameter": "color",
+                        "property": "color",
+                        "value": "color",
+                        "default": "#FFBDBDBD"
+                    },
+                    {
+                        "parameter": "handColor",
+                        "property": "handColor",
+                        "value": "color",
+                        "default": "#FFD32F2F"
+                    }
+                ]
+            }
         },
         {
             "id": "rc/moon-phase",
@@ -871,7 +2266,57 @@
                     "default": "#FFB8B8B8",
                     "notes": "`#aarrggbb` or `[CONFIGURATION.<id>.<n>]`."
                 }
-            ]
+            ],
+            "call": {
+                "function": "RemoteMoonPhase",
+                "imports": [
+                    "ee.schimke.watchface.remote.RemoteMoonPhase"
+                ],
+                "arguments": [
+                    {
+                        "parameter": "centerX",
+                        "property": "centerX",
+                        "value": "float",
+                        "default": "225"
+                    },
+                    {
+                        "parameter": "centerY",
+                        "property": "centerY",
+                        "value": "float",
+                        "default": "310"
+                    },
+                    {
+                        "parameter": "radius",
+                        "property": "radius",
+                        "value": "float",
+                        "default": "30"
+                    },
+                    {
+                        "parameter": "skyColor",
+                        "property": "skyColor",
+                        "value": "color",
+                        "default": "#FF0C1A3A"
+                    },
+                    {
+                        "parameter": "moonColor",
+                        "property": "moonColor",
+                        "value": "color",
+                        "default": "#FFF2E3AE"
+                    },
+                    {
+                        "parameter": "shadowColor",
+                        "property": "shadowColor",
+                        "value": "color",
+                        "default": "#FF1D2B4C"
+                    },
+                    {
+                        "parameter": "frameColor",
+                        "property": "frameColor",
+                        "value": "color",
+                        "default": "#FFB8B8B8"
+                    }
+                ]
+            }
         },
         {
             "id": "rc/power-reserve",
@@ -944,7 +2389,77 @@
                     "default": "RESERVE",
                     "notes": "Caption."
                 }
-            ]
+            ],
+            "call": {
+                "function": "RemotePowerReserve",
+                "imports": [
+                    "ee.schimke.watchface.remote.RemotePowerReserve",
+                    "ee.schimke.watchface.remote.WatchFaceData"
+                ],
+                "arguments": [
+                    {
+                        "parameter": "centerX",
+                        "property": "centerX",
+                        "value": "float",
+                        "default": "150"
+                    },
+                    {
+                        "parameter": "centerY",
+                        "property": "centerY",
+                        "value": "float",
+                        "default": "225"
+                    },
+                    {
+                        "parameter": "radius",
+                        "property": "radius",
+                        "value": "float",
+                        "default": "46"
+                    },
+                    {
+                        "parameter": "level",
+                        "property": "level",
+                        "value": "string",
+                        "default": "battery",
+                        "template": "WatchFaceData.source(%s)"
+                    },
+                    {
+                        "parameter": "startAngle",
+                        "property": "startAngle",
+                        "value": "float",
+                        "default": "-60"
+                    },
+                    {
+                        "parameter": "sweepAngle",
+                        "property": "sweepAngle",
+                        "value": "float",
+                        "default": "120"
+                    },
+                    {
+                        "parameter": "color",
+                        "property": "color",
+                        "value": "color",
+                        "default": "#FFD0D0D0"
+                    },
+                    {
+                        "parameter": "lowColor",
+                        "property": "lowColor",
+                        "value": "color",
+                        "default": "#FFE53935"
+                    },
+                    {
+                        "parameter": "handColor",
+                        "property": "handColor",
+                        "value": "color",
+                        "default": "#FFFFFFFF"
+                    },
+                    {
+                        "parameter": "label",
+                        "property": "label",
+                        "value": "string",
+                        "default": "RESERVE"
+                    }
+                ]
+            }
         },
         {
             "id": "rc/retrograde-day",
@@ -998,7 +2513,57 @@
                     "default": "#FF4FC3F7",
                     "notes": "`#aarrggbb` or `[CONFIGURATION.<id>.<n>]`."
                 }
-            ]
+            ],
+            "call": {
+                "function": "RemoteRetrogradeDay",
+                "imports": [
+                    "ee.schimke.watchface.remote.RemoteRetrogradeDay"
+                ],
+                "arguments": [
+                    {
+                        "parameter": "centerX",
+                        "property": "centerX",
+                        "value": "float",
+                        "default": "225"
+                    },
+                    {
+                        "parameter": "centerY",
+                        "property": "centerY",
+                        "value": "float",
+                        "default": "150"
+                    },
+                    {
+                        "parameter": "radius",
+                        "property": "radius",
+                        "value": "float",
+                        "default": "62"
+                    },
+                    {
+                        "parameter": "startAngle",
+                        "property": "startAngle",
+                        "value": "float",
+                        "default": "-60"
+                    },
+                    {
+                        "parameter": "sweepAngle",
+                        "property": "sweepAngle",
+                        "value": "float",
+                        "default": "120"
+                    },
+                    {
+                        "parameter": "color",
+                        "property": "color",
+                        "value": "color",
+                        "default": "#FFD0D0D0"
+                    },
+                    {
+                        "parameter": "handColor",
+                        "property": "handColor",
+                        "value": "color",
+                        "default": "#FF4FC3F7"
+                    }
+                ]
+            }
         },
         {
             "id": "rc/subdial",
@@ -1066,7 +2631,65 @@
                     "default": "true",
                     "notes": "Engrave concentric rings."
                 }
-            ]
+            ],
+            "call": {
+                "function": "RemoteSubdial",
+                "imports": [
+                    "ee.schimke.watchface.remote.RemoteSubdial",
+                    "ee.schimke.watchface.remote.SubdialKind"
+                ],
+                "arguments": [
+                    {
+                        "parameter": "kind",
+                        "property": "kind",
+                        "value": "enum",
+                        "default": "small-seconds",
+                        "template": "SubdialKind.%s"
+                    },
+                    {
+                        "parameter": "centerX",
+                        "property": "centerX",
+                        "value": "float",
+                        "default": "225"
+                    },
+                    {
+                        "parameter": "centerY",
+                        "property": "centerY",
+                        "value": "float",
+                        "default": "310"
+                    },
+                    {
+                        "parameter": "radius",
+                        "property": "radius",
+                        "value": "float",
+                        "default": "52"
+                    },
+                    {
+                        "parameter": "color",
+                        "property": "color",
+                        "value": "color",
+                        "default": "#FF1B1B1B"
+                    },
+                    {
+                        "parameter": "scaleColor",
+                        "property": "scaleColor",
+                        "value": "color",
+                        "default": "#FFD6D6D6"
+                    },
+                    {
+                        "parameter": "handColor",
+                        "property": "handColor",
+                        "value": "color",
+                        "default": "#FFFFFFFF"
+                    },
+                    {
+                        "parameter": "snailed",
+                        "property": "snailed",
+                        "value": "boolean",
+                        "default": "true"
+                    }
+                ]
+            }
         },
         {
             "id": "rc/tachymeter",
@@ -1114,7 +2737,51 @@
                     "default": "#FF161616",
                     "notes": "The band; `none` for none."
                 }
-            ]
+            ],
+            "call": {
+                "function": "RemoteTachymeterScale",
+                "imports": [
+                    "ee.schimke.watchface.remote.RemoteTachymeterScale"
+                ],
+                "arguments": [
+                    {
+                        "parameter": "centerX",
+                        "property": "centerX",
+                        "value": "float",
+                        "default": "225"
+                    },
+                    {
+                        "parameter": "centerY",
+                        "property": "centerY",
+                        "value": "float",
+                        "default": "225"
+                    },
+                    {
+                        "parameter": "radius",
+                        "property": "radius",
+                        "value": "float",
+                        "default": "222"
+                    },
+                    {
+                        "parameter": "width",
+                        "property": "scaleWidth",
+                        "value": "float",
+                        "default": "28"
+                    },
+                    {
+                        "parameter": "color",
+                        "property": "color",
+                        "value": "color",
+                        "default": "#FFEDEDED"
+                    },
+                    {
+                        "parameter": "ringColor",
+                        "property": "ringColor",
+                        "value": "optionalColor",
+                        "default": "#FF161616"
+                    }
+                ]
+            }
         },
         {
             "id": "rc/dive-bezel",
@@ -1174,7 +2841,63 @@
                     "default": "0",
                     "notes": "Degrees the bezel is turned."
                 }
-            ]
+            ],
+            "call": {
+                "function": "RemoteDiveBezel",
+                "imports": [
+                    "ee.schimke.watchface.remote.RemoteDiveBezel"
+                ],
+                "arguments": [
+                    {
+                        "parameter": "centerX",
+                        "property": "centerX",
+                        "value": "float",
+                        "default": "225"
+                    },
+                    {
+                        "parameter": "centerY",
+                        "property": "centerY",
+                        "value": "float",
+                        "default": "225"
+                    },
+                    {
+                        "parameter": "radius",
+                        "property": "radius",
+                        "value": "float",
+                        "default": "225"
+                    },
+                    {
+                        "parameter": "width",
+                        "property": "bezelWidth",
+                        "value": "float",
+                        "default": "34"
+                    },
+                    {
+                        "parameter": "bezelColor",
+                        "property": "bezelColor",
+                        "value": "color",
+                        "default": "#FF14202B"
+                    },
+                    {
+                        "parameter": "markColor",
+                        "property": "markColor",
+                        "value": "color",
+                        "default": "#FFF2F2F2"
+                    },
+                    {
+                        "parameter": "lumeColor",
+                        "property": "lumeColor",
+                        "value": "color",
+                        "default": "#FFA6F0C6"
+                    },
+                    {
+                        "parameter": "rotation",
+                        "property": "rotation",
+                        "value": "float",
+                        "default": "0"
+                    }
+                ]
+            }
         },
         {
             "id": "rc/gmt-bezel",
@@ -1248,7 +2971,75 @@
                     "default": "#FFFFB300",
                     "notes": "`#aarrggbb` or `[CONFIGURATION.<id>.<n>]`."
                 }
-            ]
+            ],
+            "call": {
+                "function": "RemoteGmtBezel",
+                "imports": [
+                    "ee.schimke.watchface.remote.RemoteGmtBezel"
+                ],
+                "arguments": [
+                    {
+                        "parameter": "centerX",
+                        "property": "centerX",
+                        "value": "float",
+                        "default": "225"
+                    },
+                    {
+                        "parameter": "centerY",
+                        "property": "centerY",
+                        "value": "float",
+                        "default": "225"
+                    },
+                    {
+                        "parameter": "radius",
+                        "property": "radius",
+                        "value": "float",
+                        "default": "225"
+                    },
+                    {
+                        "parameter": "width",
+                        "property": "bezelWidth",
+                        "value": "float",
+                        "default": "34"
+                    },
+                    {
+                        "parameter": "dayColor",
+                        "property": "dayColor",
+                        "value": "color",
+                        "default": "#FF56789E"
+                    },
+                    {
+                        "parameter": "nightColor",
+                        "property": "nightColor",
+                        "value": "color",
+                        "default": "#FF1B2433"
+                    },
+                    {
+                        "parameter": "markColor",
+                        "property": "markColor",
+                        "value": "color",
+                        "default": "#FFF2F2F2"
+                    },
+                    {
+                        "parameter": "offsetHours",
+                        "property": "offsetHours",
+                        "value": "float",
+                        "default": "0"
+                    },
+                    {
+                        "parameter": "showHand",
+                        "property": "showHand",
+                        "value": "boolean",
+                        "default": "true"
+                    },
+                    {
+                        "parameter": "handColor",
+                        "property": "handColor",
+                        "value": "color",
+                        "default": "#FFFFB300"
+                    }
+                ]
+            }
         },
         {
             "id": "rc/world-time-ring",
@@ -1315,7 +3106,69 @@
                     "default": "#FF5A5A5A",
                     "notes": "Hours on the day half."
                 }
-            ]
+            ],
+            "call": {
+                "function": "RemoteWorldTimeRing",
+                "imports": [
+                    "ee.schimke.watchface.remote.RemoteWorldTimeRing"
+                ],
+                "arguments": [
+                    {
+                        "parameter": "centerX",
+                        "property": "centerX",
+                        "value": "float",
+                        "default": "225"
+                    },
+                    {
+                        "parameter": "centerY",
+                        "property": "centerY",
+                        "value": "float",
+                        "default": "225"
+                    },
+                    {
+                        "parameter": "radius",
+                        "property": "radius",
+                        "value": "float",
+                        "default": "225"
+                    },
+                    {
+                        "parameter": "cityWidth",
+                        "property": "cityWidth",
+                        "value": "float",
+                        "default": "26"
+                    },
+                    {
+                        "parameter": "hourWidth",
+                        "property": "hourWidth",
+                        "value": "float",
+                        "default": "24"
+                    },
+                    {
+                        "parameter": "cityColor",
+                        "property": "cityColor",
+                        "value": "color",
+                        "default": "#FFE8E8E8"
+                    },
+                    {
+                        "parameter": "dayColor",
+                        "property": "dayColor",
+                        "value": "color",
+                        "default": "#FFE9DFC4"
+                    },
+                    {
+                        "parameter": "nightColor",
+                        "property": "nightColor",
+                        "value": "color",
+                        "default": "#FF22324A"
+                    },
+                    {
+                        "parameter": "hourColor",
+                        "property": "hourColor",
+                        "value": "color",
+                        "default": "#FF5A5A5A"
+                    }
+                ]
+            }
         },
         {
             "id": "rc/jumping-hour",
@@ -1406,7 +3259,93 @@
                     "default": "#FFFF7043",
                     "notes": "`#aarrggbb` or `[CONFIGURATION.<id>.<n>]`."
                 }
-            ]
+            ],
+            "call": {
+                "function": "RemoteJumpingHour",
+                "imports": [
+                    "ee.schimke.watchface.remote.RemoteJumpingHour"
+                ],
+                "arguments": [
+                    {
+                        "parameter": "x",
+                        "property": "x",
+                        "value": "float",
+                        "default": "180"
+                    },
+                    {
+                        "parameter": "y",
+                        "property": "y",
+                        "value": "float",
+                        "default": "90"
+                    },
+                    {
+                        "parameter": "width",
+                        "property": "width",
+                        "value": "float",
+                        "default": "90"
+                    },
+                    {
+                        "parameter": "height",
+                        "property": "height",
+                        "value": "float",
+                        "default": "66"
+                    },
+                    {
+                        "parameter": "fontSize",
+                        "property": "fontSize",
+                        "value": "float",
+                        "default": "50"
+                    },
+                    {
+                        "parameter": "textColor",
+                        "property": "textColor",
+                        "value": "color",
+                        "default": "#FFF5F5F5"
+                    },
+                    {
+                        "parameter": "windowColor",
+                        "property": "windowColor",
+                        "value": "color",
+                        "default": "#FF101010"
+                    },
+                    {
+                        "parameter": "frameColor",
+                        "property": "frameColor",
+                        "value": "color",
+                        "default": "#FFB8B8B8"
+                    },
+                    {
+                        "parameter": "centerX",
+                        "property": "centerX",
+                        "value": "float",
+                        "default": "225"
+                    },
+                    {
+                        "parameter": "centerY",
+                        "property": "centerY",
+                        "value": "float",
+                        "default": "225"
+                    },
+                    {
+                        "parameter": "minuteRadius",
+                        "property": "minuteRadius",
+                        "value": "float",
+                        "default": "200"
+                    },
+                    {
+                        "parameter": "minuteColor",
+                        "property": "minuteColor",
+                        "value": "color",
+                        "default": "#FFD0D0D0"
+                    },
+                    {
+                        "parameter": "pointerColor",
+                        "property": "pointerColor",
+                        "value": "color",
+                        "default": "#FFFF7043"
+                    }
+                ]
+            }
         },
         {
             "id": "rc/balance-wheel",
@@ -1473,7 +3412,69 @@
                     "default": "#FFB8B8B8",
                     "notes": "`#aarrggbb` or `[CONFIGURATION.<id>.<n>]`."
                 }
-            ]
+            ],
+            "call": {
+                "function": "RemoteBalanceWheel",
+                "imports": [
+                    "ee.schimke.watchface.remote.RemoteBalanceWheel"
+                ],
+                "arguments": [
+                    {
+                        "parameter": "centerX",
+                        "property": "centerX",
+                        "value": "float",
+                        "default": "150"
+                    },
+                    {
+                        "parameter": "centerY",
+                        "property": "centerY",
+                        "value": "float",
+                        "default": "290"
+                    },
+                    {
+                        "parameter": "radius",
+                        "property": "radius",
+                        "value": "float",
+                        "default": "40"
+                    },
+                    {
+                        "parameter": "frequencyHz",
+                        "property": "frequencyHz",
+                        "value": "float",
+                        "default": "4"
+                    },
+                    {
+                        "parameter": "amplitude",
+                        "property": "amplitude",
+                        "value": "float",
+                        "default": "200"
+                    },
+                    {
+                        "parameter": "apertureColor",
+                        "property": "apertureColor",
+                        "value": "color",
+                        "default": "#FF0E0E0E"
+                    },
+                    {
+                        "parameter": "wheelColor",
+                        "property": "wheelColor",
+                        "value": "color",
+                        "default": "#FFD4A84A"
+                    },
+                    {
+                        "parameter": "steelColor",
+                        "property": "steelColor",
+                        "value": "color",
+                        "default": "#FFB0BEC5"
+                    },
+                    {
+                        "parameter": "frameColor",
+                        "property": "frameColor",
+                        "value": "color",
+                        "default": "#FFB8B8B8"
+                    }
+                ]
+            }
         },
         {
             "id": "rc/tourbillon",
@@ -1527,7 +3528,57 @@
                     "default": "#FFB8B8B8",
                     "notes": "`#aarrggbb` or `[CONFIGURATION.<id>.<n>]`."
                 }
-            ]
+            ],
+            "call": {
+                "function": "RemoteTourbillon",
+                "imports": [
+                    "ee.schimke.watchface.remote.RemoteTourbillon"
+                ],
+                "arguments": [
+                    {
+                        "parameter": "centerX",
+                        "property": "centerX",
+                        "value": "float",
+                        "default": "225"
+                    },
+                    {
+                        "parameter": "centerY",
+                        "property": "centerY",
+                        "value": "float",
+                        "default": "320"
+                    },
+                    {
+                        "parameter": "radius",
+                        "property": "radius",
+                        "value": "float",
+                        "default": "52"
+                    },
+                    {
+                        "parameter": "apertureColor",
+                        "property": "apertureColor",
+                        "value": "color",
+                        "default": "#FF0E0E0E"
+                    },
+                    {
+                        "parameter": "cageColor",
+                        "property": "cageColor",
+                        "value": "color",
+                        "default": "#FFC9CFD4"
+                    },
+                    {
+                        "parameter": "wheelColor",
+                        "property": "wheelColor",
+                        "value": "color",
+                        "default": "#FFD4A84A"
+                    },
+                    {
+                        "parameter": "frameColor",
+                        "property": "frameColor",
+                        "value": "color",
+                        "default": "#FFB8B8B8"
+                    }
+                ]
+            }
         },
         {
             "id": "rc/segment-time",
@@ -1598,7 +3649,69 @@
                     "default": "true",
                     "notes": "Flash the colon each second."
                 }
-            ]
+            ],
+            "call": {
+                "function": "RemoteSegmentTime",
+                "imports": [
+                    "ee.schimke.watchface.remote.RemoteSegmentTime"
+                ],
+                "arguments": [
+                    {
+                        "parameter": "x",
+                        "property": "x",
+                        "value": "float",
+                        "default": "75"
+                    },
+                    {
+                        "parameter": "y",
+                        "property": "y",
+                        "value": "float",
+                        "default": "165"
+                    },
+                    {
+                        "parameter": "height",
+                        "property": "height",
+                        "value": "float",
+                        "default": "120"
+                    },
+                    {
+                        "parameter": "onColor",
+                        "property": "onColor",
+                        "value": "color",
+                        "default": "#FF121A12"
+                    },
+                    {
+                        "parameter": "ghostColor",
+                        "property": "ghostColor",
+                        "value": "color",
+                        "default": "#1C121A12"
+                    },
+                    {
+                        "parameter": "panelColor",
+                        "property": "panelColor",
+                        "value": "optionalColor",
+                        "default": "#FF9BAE8A"
+                    },
+                    {
+                        "parameter": "hourFormat",
+                        "property": "hourFormat",
+                        "value": "string",
+                        "default": "24"
+                    },
+                    {
+                        "parameter": "showSeconds",
+                        "property": "showSeconds",
+                        "value": "boolean",
+                        "default": "false"
+                    },
+                    {
+                        "parameter": "blinkColon",
+                        "property": "blinkColon",
+                        "value": "boolean",
+                        "default": "true"
+                    }
+                ]
+            }
         },
         {
             "id": "rc/binary-clock",
@@ -1652,7 +3765,57 @@
                     "default": "true",
                     "notes": "Seconds columns (hidden in ambient)."
                 }
-            ]
+            ],
+            "call": {
+                "function": "RemoteBinaryClock",
+                "imports": [
+                    "ee.schimke.watchface.remote.RemoteBinaryClock"
+                ],
+                "arguments": [
+                    {
+                        "parameter": "x",
+                        "property": "x",
+                        "value": "float",
+                        "default": "105"
+                    },
+                    {
+                        "parameter": "y",
+                        "property": "y",
+                        "value": "float",
+                        "default": "125"
+                    },
+                    {
+                        "parameter": "cell",
+                        "property": "cell",
+                        "value": "float",
+                        "default": "26"
+                    },
+                    {
+                        "parameter": "gap",
+                        "property": "gap",
+                        "value": "float",
+                        "default": "14"
+                    },
+                    {
+                        "parameter": "onColor",
+                        "property": "onColor",
+                        "value": "color",
+                        "default": "#FF40C4FF"
+                    },
+                    {
+                        "parameter": "offColor",
+                        "property": "offColor",
+                        "value": "color",
+                        "default": "#FF1E2A33"
+                    },
+                    {
+                        "parameter": "showSeconds",
+                        "property": "showSeconds",
+                        "value": "boolean",
+                        "default": "true"
+                    }
+                ]
+            }
         },
         {
             "id": "rc/word-clock",
@@ -1701,7 +3864,51 @@
                     "default": "#33FFFFFF",
                     "notes": "`#aarrggbb` or `[CONFIGURATION.<id>.<n>]`."
                 }
-            ]
+            ],
+            "call": {
+                "function": "RemoteWordClock",
+                "imports": [
+                    "ee.schimke.watchface.remote.RemoteWordClock"
+                ],
+                "arguments": [
+                    {
+                        "parameter": "x",
+                        "property": "x",
+                        "value": "float",
+                        "default": "45"
+                    },
+                    {
+                        "parameter": "y",
+                        "property": "y",
+                        "value": "float",
+                        "default": "90"
+                    },
+                    {
+                        "parameter": "cell",
+                        "property": "cell",
+                        "value": "float",
+                        "default": "30"
+                    },
+                    {
+                        "parameter": "fontSize",
+                        "property": "fontSize",
+                        "value": "float",
+                        "default": "20"
+                    },
+                    {
+                        "parameter": "onColor",
+                        "property": "onColor",
+                        "value": "color",
+                        "default": "#FFFFFFFF"
+                    },
+                    {
+                        "parameter": "offColor",
+                        "property": "offColor",
+                        "value": "color",
+                        "default": "#33FFFFFF"
+                    }
+                ]
+            }
         },
         {
             "id": "rc/activity-rings",
@@ -1743,7 +3950,45 @@
                     "default": "4",
                     "notes": "Between rings."
                 }
-            ]
+            ],
+            "call": {
+                "function": "RemoteActivityRings",
+                "imports": [
+                    "ee.schimke.watchface.remote.RemoteActivityRings"
+                ],
+                "arguments": [
+                    {
+                        "parameter": "centerX",
+                        "property": "centerX",
+                        "value": "float",
+                        "default": "225"
+                    },
+                    {
+                        "parameter": "centerY",
+                        "property": "centerY",
+                        "value": "float",
+                        "default": "225"
+                    },
+                    {
+                        "parameter": "radius",
+                        "property": "radius",
+                        "value": "float",
+                        "default": "80"
+                    },
+                    {
+                        "parameter": "strokeWidth",
+                        "property": "strokeWidth",
+                        "value": "float",
+                        "default": "16"
+                    },
+                    {
+                        "parameter": "gap",
+                        "property": "gap",
+                        "value": "float",
+                        "default": "4"
+                    }
+                ]
+            }
         },
         {
             "id": "rc/daylight-dial",
@@ -1798,7 +4043,57 @@
                     "default": "#FFE0E0E0",
                     "notes": "`#aarrggbb` or `[CONFIGURATION.<id>.<n>]`."
                 }
-            ]
+            ],
+            "call": {
+                "function": "RemoteDaylightDial",
+                "imports": [
+                    "ee.schimke.watchface.remote.RemoteDaylightDial"
+                ],
+                "arguments": [
+                    {
+                        "parameter": "centerX",
+                        "property": "centerX",
+                        "value": "float",
+                        "default": "225"
+                    },
+                    {
+                        "parameter": "centerY",
+                        "property": "centerY",
+                        "value": "float",
+                        "default": "300"
+                    },
+                    {
+                        "parameter": "radius",
+                        "property": "radius",
+                        "value": "float",
+                        "default": "56"
+                    },
+                    {
+                        "parameter": "dayColor",
+                        "property": "dayColor",
+                        "value": "color",
+                        "default": "#FF5EA8E0"
+                    },
+                    {
+                        "parameter": "nightColor",
+                        "property": "nightColor",
+                        "value": "color",
+                        "default": "#FF16204A"
+                    },
+                    {
+                        "parameter": "sunColor",
+                        "property": "sunColor",
+                        "value": "color",
+                        "default": "#FFFFD54F"
+                    },
+                    {
+                        "parameter": "markColor",
+                        "property": "markColor",
+                        "value": "color",
+                        "default": "#FFE0E0E0"
+                    }
+                ]
+            }
         }
     ]
 }

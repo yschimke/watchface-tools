@@ -124,3 +124,42 @@ jobs:
           if git diff --cached --quiet; then echo "nothing to publish"; exit 0; fi
           git commit --quiet -m 'chore(wff-watchface): publish UI Builder catalog and renderer runtime' -m "Source: ${REPO}@${SOURCE_SHA}"
           git push origin "HEAD:${branch}"
+      # The Remote Compose superset: the same delivery layout on its own branch, so a host serves it
+      # as `rc-watchface=https://raw.githubusercontent.com/<repo>/design-artifacts/rc-watchface`.
+      # Its rc/* builtins carry `remoteCompose.call`, which compose-ui-builder's watch face exporter
+      # interprets; no renderer runtime is published for it yet.
+      - name: Publish to design-artifacts/rc-watchface
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_SHA: ${{ github.sha }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          branch=design-artifacts/rc-watchface
+          out="$RUNNER_TEMP/out-rc"
+          git clone --quiet "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" "$out" --no-checkout --depth 1 \
+            $(git ls-remote --exit-code --heads "https://github.com/${REPO}.git" "$branch" >/dev/null 2>&1 && echo "--branch $branch")
+          cd "$out"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if git ls-remote --exit-code --heads origin "$branch" >/dev/null 2>&1; then
+            git checkout "$branch"
+          else
+            git checkout --orphan "$branch"
+          fi
+          git rm -rf --quiet --ignore-unmatch .
+          cp -R "$GITHUB_WORKSPACE/ui-builder-catalog-remote/." .
+          python3 - <<'PY'
+          import json, pathlib
+          catalog_path = pathlib.Path("catalog.json")
+          catalog = json.loads(catalog_path.read_text())
+          catalog.pop("supersetOf", None)  # a source-tree path; meaningless on the branch
+          catalog_path.write_text(json.dumps(catalog, indent=2) + "\n")
+          PY
+          python3 "$GITHUB_WORKSPACE/ui-builder-catalog/validate.py" .
+          rm -f generate.py README.md
+          printf '%s\n' "$SOURCE_SHA" > source-commit.txt
+          git add -A
+          if git diff --cached --quiet; then echo "nothing to publish"; exit 0; fi
+          git commit --quiet -m 'chore(rc-watchface): publish UI Builder catalog' -m "Source: ${REPO}@${SOURCE_SHA}"
+          git push origin "HEAD:${branch}"

@@ -23,19 +23,6 @@ def prop(name, json_type, notes, allowed=None):
   return p
 
 
-CENTER = [
-  prop("centerX", "number", "Centre x in px of the face. Default 225."),
-  prop("centerY", "number", "Centre y in px of the face. Default 225."),
-]
-BOX = [
-  prop("x", "number", "Left edge in px of the face."),
-  prop("y", "number", "Top edge in px of the face."),
-  prop("width", "number", "Width in px."),
-  prop("height", "number", "Height in px."),
-]
-COLOR = "Colour, `#aarrggbb` or `[CONFIGURATION.<id>.<n>]`."
-
-
 def element(display, composable, properties, description):
   return {
     "role": "element",
@@ -49,87 +36,8 @@ def element(display, composable, properties, description):
   }
 
 
-REMOTE_ONLY = {
-  "rc/progress-ring": element(
-    "Progress ring",
-    "RemoteProgressRing",
-    [
-      prop(
-        "progress",
-        "string",
-        "What fills the ring, 0..1: `day`, `minute`, a constant, or the name of a value the host sets.",
-      ),
-      *CENTER,
-      prop("radius", "number", "Radius in px. Default 200."),
-      prop("strokeWidth", "number", "Ring width in px. Default 12."),
-      prop("color", "string", COLOR),
-      prop("trackColor", "string", "The unfilled track; none when absent."),
-      prop("startAngle", "number", "Where the fill starts, degrees from twelve o'clock."),
-    ],
-    "A ring filled by any expression, with a round moving cap.",
-  ),
-  "rc/day-progress-ring": element(
-    "Day progress",
-    "RemoteDayProgressRing",
-    [*CENTER, prop("radius", "number", "Radius in px."), prop("strokeWidth", "number", "Width in px."),
-     prop("color", "string", COLOR), prop("trackColor", "string", "The unfilled track.")],
-    "How much of the day has passed.",
-  ),
-  "rc/seconds-trail": element(
-    "Seconds trail",
-    "RemoteSecondsTrail",
-    [*CENTER, prop("radius", "number", "Radius in px."), prop("strokeWidth", "number", "Width in px."),
-     prop("color", "string", COLOR)],
-    "An arc that sweeps through the minute at frame rate; hidden in ambient.",
-  ),
-  "rc/tick-ring": element(
-    "Tick ring",
-    "RemoteTickRing",
-    [
-      prop("count", "integer", "Number of ticks. Default 60."),
-      *CENTER,
-      prop("radius", "number", "Outer radius in px. Default 215."),
-      prop("length", "number", "Minor tick length in px."),
-      prop("tickWidth", "number", "Minor tick width in px."),
-      prop("color", "string", COLOR),
-      prop("majorEvery", "integer", "Every n-th tick is major. Default 5; 0 for none."),
-      prop("majorLength", "number", "Major tick length in px."),
-      prop("majorWidth", "number", "Major tick width in px."),
-      prop("majorColor", "string", COLOR),
-    ],
-    "Any number of ticks from one loop.",
-  ),
-  "rc/curved-text": element(
-    "Curved text",
-    "RemoteCurvedText",
-    [
-      prop("text", "string", "The text."),
-      *CENTER,
-      prop("radius", "number", "Radius in px. Default 190."),
-      prop("angle", "number", "Where the text is centred, degrees from twelve o'clock."),
-      prop("fontSize", "number", "Font size in px."),
-      prop("color", "string", COLOR),
-      prop("placement", "string", "Read from inside or outside the ring.", ["inside", "outside"]),
-    ],
-    "Text bent round a circle.",
-  ),
-  "rc/world-clock": element(
-    "World clock",
-    "RemoteWorldClock",
-    [
-      prop("label", "string", "Shown before the time. Default UTC."),
-      prop("offsetHours", "number", "Hours from the device's zone."),
-      *BOX,
-      prop("fontSize", "number", "Font size in px."),
-      prop("color", "string", COLOR),
-    ],
-    "The time in another zone.",
-  ),
-}
-
-
 def features():
-  """The surveyed feature components, from :watchface-remote's registry (features.json)."""
+  """Every rc/ component, from :watchface-remote's registry (features.json)."""
   manifest = json.loads((here / "features.json").read_text())
   out = {}
   for f in manifest["features"]:
@@ -146,6 +54,21 @@ def features():
   return manifest["groups"], out
 
 
+def calls():
+  """Each rc/ component's call, by id: what a source exporter writes for it. An enum argument
+  carries its property's allowed values, so an exporter can tell a constant from a typo."""
+  manifest = json.loads((here / "features.json").read_text())
+  out = {}
+  for f in manifest["features"]:
+    allowed = {p["name"]: p.get("allowedValues") for p in f["properties"]}
+    call = copy.deepcopy(f["call"])
+    for a in call["arguments"]:
+      if a["value"] == "enum" and allowed.get(a["property"]):
+        a["allowedValues"] = allowed[a["property"]]
+    out[f["id"]] = call
+  return out
+
+
 def build():
   wff = json.loads((wff_dir / "ui-builder.json").read_text())
   out = copy.deepcopy(wff)
@@ -158,7 +81,10 @@ def build():
   out["catalog"]["id"] = SYSTEM
   out["catalog"]["title"] = "Wear OS watch face (Remote Compose)"
   sem = out["statusSemantics"]
-  sem["composeSourceExport"] = {"adapter": SYSTEM, "version": 1}
+  # Designs are written as Remote Compose Kotlin over :watchface-remote, each rc/ component from the
+  # call published below: compose-ui-builder's `remote-compose-watch-face-source` document format
+  # interprets the calls and knows no component.
+  sem["documentFormat"] = {"adapter": "remote-compose-watch-face-source", "version": 1}
   sem["previewSurfaces"] = {
     "wasm": {
       "fidelity": "authoritative",
@@ -169,17 +95,16 @@ def build():
   sem["templates"] = [f"ui-builder/designs/{name}.json" for name in TEMPLATES]
   builtins = sem["builtins"]
   groups, feature_specs = features()
-  for component_id, spec in {**REMOTE_ONLY, **feature_specs}.items():
+  for component_id, spec in feature_specs.items():
     assert component_id not in builtins
     builtins[component_id] = spec
+  sem["remoteComposeSource"] = {"calls": calls()}
   # rc/* components sit wherever a WFF drawable may.
   menu = sem["componentMenu"]
   order = menu["groupOrder"]
-  for group in ["Remote Compose", *groups]:
+  for group in groups:
     if group not in order:
       order.insert(order.index("Raw XML"), group)
-  for component_id in REMOTE_ONLY:
-    menu["components"][component_id] = {"group": "Remote Compose"}
   for component_id, spec in feature_specs.items():
     menu["components"][component_id] = {"group": spec["group"]}
   return out

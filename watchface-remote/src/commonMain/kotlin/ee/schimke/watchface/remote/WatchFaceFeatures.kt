@@ -20,16 +20,75 @@ public object WatchFaceFeatures {
 
     /** `#aarrggbb`, `[CONFIGURATION.<id>.<n>]`, or `none` where the property is optional. */
     COLOR("string"),
-    BOOLEAN("boolean"),
+    BOOLEAN("boolean");
+
+    internal val argument: ArgumentKind
+      get() =
+        when (this) {
+          NUMBER -> ArgumentKind.FLOAT
+          INTEGER -> ArgumentKind.INT
+          STRING -> ArgumentKind.STRING
+          COLOR -> ArgumentKind.COLOR
+          BOOLEAN -> ArgumentKind.BOOLEAN
+        }
   }
 
-  /** One property of a feature: its name, type, default and meaning. */
+  /**
+   * A component as a call: [function] with every property passed as its parameter. What a source
+   * exporter writes for a design node; the catalog publishes it so the exporter is told, not
+   * taught.
+   */
+  public class RemoteCall
+  internal constructor(
+    public val function: String,
+    public val imports: List<String>,
+    public val arguments: List<Property>,
+  )
+
+  /**
+   * How a property's value is written as a Kotlin argument when a design is exported as source: the
+   * vocabulary a code generator interprets, so it needs no knowledge of any one component.
+   */
+  public enum class ArgumentKind(public val wire: String) {
+    /** `12f`. */
+    FLOAT("float"),
+    /** `12`, clamped to [Property.min]..[Property.max] when they are set. */
+    INT("int"),
+    /** `true` / `false`; with [Property.trueWhen], true when the value is that word. */
+    BOOLEAN("boolean"),
+    /** A string literal. */
+    STRING("string"),
+    /** A colour literal (`0xAARRGGBB`), configuration references resolved. */
+    COLOR("color"),
+    /** As [COLOR], or `null` for `none`. */
+    OPTIONAL_COLOR("optionalColor"),
+    /**
+     * A constant of [Property.template]'s enum class: the value upper-cased with `-` as `_`; one
+     * the enum does not have falls back to the default.
+     */
+    ENUM("enum"),
+    /** `setOf(3, 6)` from `3,6`; `emptySet()` for none. */
+    INT_SET("intSet"),
+  }
+
+  /**
+   * One property of a feature: its name, type, default and meaning, and how it is passed to the
+   * composable — [parameter], written as [argument], inside [template] (Kotlin with `%s` where the
+   * value goes) when there is one, needing [imports].
+   */
   public data class Property(
     val name: String,
     val type: PropertyType,
     val default: String?,
     val notes: String,
     val allowedValues: List<String> = emptyList(),
+    val parameter: String = name,
+    val argument: ArgumentKind = type.argument,
+    val template: String? = null,
+    val imports: List<String> = emptyList(),
+    val min: Int? = null,
+    val max: Int? = null,
+    val trueWhen: String? = null,
   )
 
   /** A feature component. */
@@ -47,7 +106,22 @@ public object WatchFaceFeatures {
     public val seenOn: List<String>,
     public val properties: List<Property>,
     internal val draw: @Composable (FeatureArgs) -> Unit,
-  )
+  ) {
+    /** This feature as a call, for source export. */
+    public val call: RemoteCall
+      get() =
+        RemoteCall(
+          composable,
+          (listOf("$LIBRARY.$composable") + properties.flatMap { it.imports }).distinct(),
+          properties,
+        )
+  }
+
+  /** The package the composables are in. */
+  public const val LIBRARY: String = "ee.schimke.watchface.remote"
+
+  /** The menu group of the first Remote-Compose-only components. */
+  public const val REMOTE: String = "Remote Compose"
 
   public const val DIAL: String = "Dial finishes"
   public const val MARKERS: String = "Markers"
@@ -69,9 +143,19 @@ public object WatchFaceFeatures {
       DATA,
     )
 
+  /** The thirty surveyed features. */
   public val all: List<Feature> by lazy { featureList() }
 
-  private val byId by lazy { all.associateBy { it.id } }
+  /** The first Remote-Compose-only components: rings, ticks, curved text, a world clock. */
+  public val basics: List<Feature> by lazy { basicList() }
+
+  /** Every `rc/…` component: [basics], then [all]. */
+  public val components: List<Feature> by lazy { basics + all }
+
+  /** [groups] after [REMOTE]: every component's menu group, in menu order. */
+  public val componentGroups: List<String> = listOf(REMOTE) + groups
+
+  private val byId by lazy { components.associateBy { it.id } }
 
   public operator fun get(id: String): Feature? = byId[id]
 }
@@ -123,13 +207,39 @@ private fun num(name: String, default: Float, notes: String) =
 private fun int(name: String, default: Int, notes: String) =
   P(name, T.INTEGER, default.toString(), notes)
 
-private fun color(name: String, default: Long?, notes: String) =
+private fun color(
+  name: String,
+  default: Long?,
+  notes: String,
+  optional: Boolean = default == null,
+) =
   P(
     name,
     T.COLOR,
     default?.let { "#" + it.toString(16).uppercase().padStart(8, '0') } ?: "none",
     notes,
+    argument = if (optional) WatchFaceFeatures.ArgumentKind.OPTIONAL_COLOR else T.COLOR.argument,
   )
+
+/** Hours left out of a ring, `3` or `3,6`. */
+private fun hours(name: String, notes: String) =
+  P(name, T.STRING, "", notes, argument = WatchFaceFeatures.ArgumentKind.INT_SET)
+
+/** A fraction from [WatchFaceData.source]: `day`, `battery`, a constant, or a named value. */
+private fun source(name: String, default: String, notes: String) =
+  P(
+    name,
+    T.STRING,
+    default,
+    notes,
+    template = "WatchFaceData.source(%s)",
+    imports = listOf("${WatchFaceFeatures.LIBRARY}.WatchFaceData"),
+  )
+
+/** Passed as the composable's [parameter], not as a parameter of the property's own name. */
+private fun P.passedAs(parameter: String) = copy(parameter = parameter)
+
+private fun P.clamped(min: Int, max: Int) = copy(min = min, max = max)
 
 private fun bool(name: String, default: Boolean, notes: String) =
   P(name, T.BOOLEAN, default.toString(), notes)
@@ -143,6 +253,9 @@ private inline fun <reified E : Enum<E>> choice(name: String, default: E, notes:
     default.name.lowercase().replace('_', '-'),
     notes,
     enumValues<E>().map { it.name.lowercase().replace('_', '-') },
+    argument = WatchFaceFeatures.ArgumentKind.ENUM,
+    template = "${E::class.simpleName}.%s",
+    imports = listOf("${WatchFaceFeatures.LIBRARY}.${E::class.simpleName}"),
   )
 
 private fun center(x: Float = 225f, y: Float = 225f) =
@@ -198,7 +311,7 @@ private fun featureList(): List<WatchFaceFeatures.Feature> =
       num("radius", 225f, "Dial radius."),
       color("color", 0xFF1F3A5F, COLOR_NOTES),
       color("highlight", 0xFF5D86B8, "The sheen's colour."),
-      int("rays", 90, "Brushing rays."),
+      int("rays", 90, "Brushing rays.").clamped(0, 720),
     ) {
       RemoteSunburstDial(
         it.float("centerX"),
@@ -221,7 +334,7 @@ private fun featureList(): List<WatchFaceFeatures.Feature> =
       num("radius", 225f, "Dial radius."),
       color("color", 0xFFE9E4D8, COLOR_NOTES),
       color("lineColor", 0x40000000, "The engraved lines."),
-      int("density", 30, "Lines from centre to rim."),
+      int("density", 30, "Lines from centre to rim.").clamped(1, 200),
     ) {
       RemoteGuillocheDial(
         it.choice("pattern"),
@@ -305,10 +418,10 @@ private fun featureList(): List<WatchFaceFeatures.Feature> =
       *center().toTypedArray(),
       num("radius", 196f, "Where the indices start, from the centre."),
       num("length", 38f, "Index length."),
-      num("indexWidth", 11f, "Index width."),
+      num("indexWidth", 11f, "Index width.").passedAs("width"),
       color("color", 0xFFD9D9D9, COLOR_NOTES),
       bool("doubleAtTwelve", true, "Double the twelve o'clock index."),
-      text("skip", "", "Hours left out, `3` or `3,6`."),
+      hours("skip", "Hours left out, `3` or `3,6`."),
     ) {
       RemoteHourIndices(
         it.choice("style"),
@@ -329,7 +442,7 @@ private fun featureList(): List<WatchFaceFeatures.Feature> =
       "RemoteNumeralRing",
       "Arabic or Roman hour numerals, upright or along the rim.",
       listOf(DRESS, PILOT, FIELD),
-      choice("numerals", NumeralStyle.ARABIC, "Arabic or Roman."),
+      choice("numerals", NumeralStyle.ARABIC, "Arabic or Roman.").passedAs("style"),
       choice("set", NumeralSet.ALL, "Every hour or only 12, 3, 6 and 9."),
       *center().toTypedArray(),
       num("radius", 165f, "Radius of the numerals' centres."),
@@ -337,7 +450,7 @@ private fun featureList(): List<WatchFaceFeatures.Feature> =
       color("color", 0xFFF2F2F2, COLOR_NOTES),
       bool("radial", false, "Turn each numeral to the rim."),
       bool("fourAsIIII", true, "Write Roman four as IIII."),
-      text("skip", "", "Hours left out, `3` or `3,6`."),
+      hours("skip", "Hours left out, `3` or `3,6`."),
     ) {
       RemoteNumeralRing(
         it.choice("numerals"),
@@ -361,7 +474,7 @@ private fun featureList(): List<WatchFaceFeatures.Feature> =
       listOf(PILOT, FIELD, DRESS),
       *center().toTypedArray(),
       num("radius", 214f, "Outer rail radius."),
-      num("trackWidth", 12f, "Distance between the rails."),
+      num("trackWidth", 12f, "Distance between the rails.").passedAs("width"),
       color("color", 0xFFE0E0E0, COLOR_NOTES),
     ) {
       RemoteRailroadTrack(
@@ -406,7 +519,7 @@ private fun featureList(): List<WatchFaceFeatures.Feature> =
       *center().toTypedArray(),
       num("hourLength", 118f, "Hour hand length."),
       num("minuteLength", 178f, "Minute hand length."),
-      num("handWidth", 16f, "Hand width."),
+      num("handWidth", 16f, "Hand width.").passedAs("width"),
       color("color", 0xFFE6E6E6, COLOR_NOTES),
       color("lumeColor", 0xFFDCEFD4, "Lume inlay (arrow and skeleton)."),
       bool("shadow", true, "Cast a shadow on the dial."),
@@ -434,7 +547,7 @@ private fun featureList(): List<WatchFaceFeatures.Feature> =
       *center().toTypedArray(),
       num("length", 196f, "Length from the pivot."),
       num("tail", 48f, "Tail behind the pivot."),
-      num("handWidth", 3f, "Hand width."),
+      num("handWidth", 3f, "Hand width.").passedAs("width"),
       color("color", 0xFFE53935, COLOR_NOTES),
       bool("sweep", true, "Sweep at frame rate instead of ticking."),
     ) {
@@ -459,7 +572,7 @@ private fun featureList(): List<WatchFaceFeatures.Feature> =
       *center().toTypedArray(),
       num("radius", 10f, "Cap radius."),
       color("color", 0xFFCFCFCF, COLOR_NOTES),
-      color("jewel", 0xFF9E1B1B, "The jewel; `none` for none."),
+      color("jewel", 0xFF9E1B1B, "The jewel; `none` for none.", optional = true),
     ) {
       RemoteHandCap(
         it.float("centerX"),
@@ -556,7 +669,7 @@ private fun featureList(): List<WatchFaceFeatures.Feature> =
       listOf(HAUTE, PILOT),
       *center(x = 150f).toTypedArray(),
       num("radius", 46f, "Gauge radius."),
-      text(
+      source(
         "level",
         "battery",
         "What the hand shows, 0–1: `battery`, `steps`, a constant, or a value the host sets.",
@@ -640,9 +753,9 @@ private fun featureList(): List<WatchFaceFeatures.Feature> =
       listOf(CHRONO),
       *center().toTypedArray(),
       num("radius", 222f, "Outer radius."),
-      num("scaleWidth", 28f, "Band width."),
+      num("scaleWidth", 28f, "Band width.").passedAs("width"),
       color("color", 0xFFEDEDED, COLOR_NOTES),
-      color("ringColor", 0xFF161616, "The band; `none` for none."),
+      color("ringColor", 0xFF161616, "The band; `none` for none.", optional = true),
     ) {
       RemoteTachymeterScale(
         it.float("centerX"),
@@ -662,7 +775,7 @@ private fun featureList(): List<WatchFaceFeatures.Feature> =
       listOf(DIVE),
       *center().toTypedArray(),
       num("radius", 225f, "Outer radius."),
-      num("bezelWidth", 34f, "Band width."),
+      num("bezelWidth", 34f, "Band width.").passedAs("width"),
       color("bezelColor", 0xFF14202B, COLOR_NOTES),
       color("markColor", 0xFFF2F2F2, COLOR_NOTES),
       color("lumeColor", 0xFFA6F0C6, COLOR_NOTES),
@@ -688,7 +801,7 @@ private fun featureList(): List<WatchFaceFeatures.Feature> =
       listOf(TRAVEL, PILOT, DIVE),
       *center().toTypedArray(),
       num("radius", 225f, "Outer radius."),
-      num("bezelWidth", 34f, "Band width."),
+      num("bezelWidth", 34f, "Band width.").passedAs("width"),
       color("dayColor", 0xFF56789E, COLOR_NOTES),
       color("nightColor", 0xFF1B2433, COLOR_NOTES),
       color("markColor", 0xFFF2F2F2, COLOR_NOTES),
@@ -840,7 +953,7 @@ private fun featureList(): List<WatchFaceFeatures.Feature> =
       num("height", 120f, "Display height; with seconds the digits shrink to keep the width."),
       color("onColor", 0xFF121A12, "Lit segments."),
       color("ghostColor", 0x1C121A12, "Unlit segments."),
-      color("panelColor", 0xFF9BAE8A, "The LCD panel; `none` for none."),
+      color("panelColor", 0xFF9BAE8A, "The LCD panel; `none` for none.", optional = true),
       P("hourFormat", T.STRING, "24", "`24` or `12`.", listOf("24", "12")),
       bool("showSeconds", false, "Small seconds after the minutes."),
       bool("blinkColon", true, "Flash the colon each second."),
@@ -950,6 +1063,176 @@ private fun featureList(): List<WatchFaceFeatures.Feature> =
         it.color("nightColor"),
         it.color("sunColor"),
         it.color("markColor"),
+      )
+    },
+  )
+
+private const val PROGRESS_NOTES =
+  "What fills the ring, 0..1: `day`, `minute`, `battery`, `steps`, a constant, or the name of a " +
+    "value the host sets."
+
+private fun basicList(): List<WatchFaceFeatures.Feature> =
+  listOf(
+    feature(
+      "progress-ring",
+      "Progress ring",
+      WatchFaceFeatures.REMOTE,
+      "RemoteProgressRing",
+      "A ring filled by any expression, with a round moving cap.",
+      listOf(SMART, MINIMAL),
+      source("progress", "day", PROGRESS_NOTES),
+      *center().toTypedArray(),
+      num("radius", 200f, "Radius in px."),
+      num("strokeWidth", 12f, "Ring width in px."),
+      color("color", 0xFF4FC3F7, COLOR_NOTES),
+      color("trackColor", null, "The unfilled track; `none` for none."),
+      num("startAngle", 0f, "Where the fill starts, degrees from twelve o'clock."),
+    ) {
+      RemoteProgressRing(
+        WatchFaceData.source(it.string("progress")),
+        it.float("centerX"),
+        it.float("centerY"),
+        it.float("radius"),
+        it.float("strokeWidth"),
+        it.color("color"),
+        it.optionalColor("trackColor"),
+        it.float("startAngle"),
+      )
+    },
+    feature(
+      "day-progress-ring",
+      "Day progress",
+      WatchFaceFeatures.REMOTE,
+      "RemoteDayProgressRing",
+      "A ring of how much of the day has passed.",
+      listOf(SMART, MINIMAL),
+      *center().toTypedArray(),
+      num("radius", 200f, "Radius in px."),
+      num("strokeWidth", 8f, "Ring width in px."),
+      color("color", 0xFFFFA726, COLOR_NOTES),
+      color("trackColor", null, "The unfilled track; `none` for none."),
+    ) {
+      RemoteDayProgressRing(
+        it.float("centerX"),
+        it.float("centerY"),
+        it.float("radius"),
+        it.float("strokeWidth"),
+        it.color("color"),
+        it.optionalColor("trackColor"),
+      )
+    },
+    feature(
+      "seconds-trail",
+      "Seconds trail",
+      WatchFaceFeatures.REMOTE,
+      "RemoteSecondsTrail",
+      "An arc that sweeps through the minute at frame rate; hidden in ambient.",
+      listOf(SMART, MINIMAL),
+      *center().toTypedArray(),
+      num("radius", 214f, "Radius in px."),
+      num("strokeWidth", 6f, "Arc width in px."),
+      color("color", 0xFFFF5252, COLOR_NOTES),
+    ) {
+      RemoteSecondsTrail(
+        it.float("centerX"),
+        it.float("centerY"),
+        it.float("radius"),
+        it.float("strokeWidth"),
+        it.color("color"),
+      )
+    },
+    feature(
+      "tick-ring",
+      "Tick ring",
+      WatchFaceFeatures.REMOTE,
+      "RemoteTickRing",
+      "Any number of ticks from one loop, with major ticks.",
+      listOf(MINIMAL, SMART, DIVE),
+      int("count", 60, "Number of ticks, at least one.").clamped(1, 720),
+      *center().toTypedArray(),
+      num("radius", 215f, "Outer radius in px."),
+      num("length", 10f, "Minor tick length in px."),
+      num("tickWidth", 3f, "Minor tick width in px.").passedAs("width"),
+      color("color", 0x99FFFFFF, COLOR_NOTES),
+      int("majorEvery", 5, "Every n-th tick is major; 0 for none.").clamped(0, 720),
+      num("majorLength", 24f, "Major tick length in px."),
+      num("majorWidth", 6f, "Major tick width in px."),
+      color("majorColor", 0xFFFFFFFF, COLOR_NOTES),
+    ) {
+      RemoteTickRing(
+        it.int("count").coerceIn(1, 720),
+        it.float("centerX"),
+        it.float("centerY"),
+        it.float("radius"),
+        it.float("length"),
+        it.float("tickWidth"),
+        it.color("color"),
+        it.int("majorEvery").coerceIn(0, 720),
+        it.float("majorLength"),
+        it.float("majorWidth"),
+        it.color("majorColor"),
+      )
+    },
+    feature(
+      "curved-text",
+      "Curved text",
+      WatchFaceFeatures.REMOTE,
+      "RemoteCurvedText",
+      "Text bent round a circle.",
+      listOf(SMART, NOVELTY),
+      text("text", "", "The text."),
+      *center().toTypedArray(),
+      num("radius", 190f, "Radius in px."),
+      num("angle", 0f, "Where the text is centred, degrees from twelve o'clock."),
+      num("fontSize", 24f, "Font size in px."),
+      color("color", 0xFFFFFFFF, COLOR_NOTES),
+      P(
+        "placement",
+        T.STRING,
+        "inside",
+        "Read from inside or outside the ring.",
+        listOf("inside", "outside"),
+        parameter = "outside",
+        argument = WatchFaceFeatures.ArgumentKind.BOOLEAN,
+        trueWhen = "outside",
+      ),
+    ) {
+      RemoteCurvedText(
+        it.string("text"),
+        it.float("centerX"),
+        it.float("centerY"),
+        it.float("radius"),
+        it.float("angle"),
+        it.float("fontSize"),
+        it.color("color"),
+        it.string("placement") == "outside",
+      )
+    },
+    feature(
+      "world-clock",
+      "World clock",
+      WatchFaceFeatures.REMOTE,
+      "RemoteWorldClock",
+      "The time in another zone.",
+      listOf(TRAVEL, SMART),
+      text("label", "UTC", "Shown before the time."),
+      num("offsetHours", 0f, "Hours from the device's zone."),
+      num("x", 0f, "Left edge in px."),
+      num("y", 0f, "Top edge in px."),
+      num("width", 200f, "Width in px."),
+      num("height", 40f, "Height in px."),
+      num("fontSize", 28f, "Font size in px."),
+      color("color", 0xFFFFFFFF, COLOR_NOTES),
+    ) {
+      RemoteWorldClock(
+        it.string("label"),
+        it.float("offsetHours"),
+        it.float("x"),
+        it.float("y"),
+        it.float("width"),
+        it.float("height"),
+        it.float("fontSize"),
+        it.color("color"),
       )
     },
   )
