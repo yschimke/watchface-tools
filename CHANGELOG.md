@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.15.0](https://github.com/yschimke/watchface-tools/compare/v0.14.0...v0.15.0) (2026-12-18)
+
+
+### Features
+
+* publish each rc/ component's source call in the rc-watchface catalog ([#134](https://github.com/yschimke/watchface-tools/issues/134)) ([d6e8bd1](https://github.com/yschimke/watchface-tools/commit/d6e8bd1f2ebeafc1289fb98efb17c2d8d8df291f))
+* watch face feature components from a survey of 30 features ([#132](https://github.com/yschimke/watchface-tools/issues/132)) ([08119b7](https://github.com/yschimke/watchface-tools/commit/08119b7dbd7afccc38044bee14631587180ff557))
+
 ## [0.14.0](https://github.com/yschimke/watchface-tools/compare/v0.13.0...v0.14.0) (2026-12-17)
 
 
