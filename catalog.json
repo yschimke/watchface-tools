@@ -1,0 +1,7 @@
+{
+  "schema": "design-parity-catalog/v1",
+  "system": "rc-watchface",
+  "title": "Wear OS watch faces (Remote Compose)",
+  "components": [],
+  "uiBuilderFile": "ui-builder.json"
+}
