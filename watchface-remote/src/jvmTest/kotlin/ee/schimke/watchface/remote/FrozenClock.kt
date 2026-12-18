@@ -42,3 +42,34 @@ internal fun FrozenPlayer(bytes: ByteArray) {
     RcComposePlayer(bytes, Modifier.fillMaxSize())
   }
 }
+
+/** A clock stopped at noon UTC on [year]-[month]-[day]. */
+internal fun clockAt(year: Int, month: Int, day: Int): RcTimeSource {
+  val date = java.time.LocalDate.of(year, month, day)
+  val epochMillis = date.atTime(12, 0).toInstant(java.time.ZoneOffset.UTC).toEpochMilli()
+  return object : RcTimeSource {
+    override fun currentTimeMillis(): Long = epochMillis
+
+    override fun snapshot(epochMillis: Long): RcTimeSnapshot =
+      RcTimeSnapshot(
+        epochMillis = epochMillis,
+        year = year,
+        month = month,
+        dayOfMonth = day,
+        dayOfYear = date.dayOfYear,
+        hour = 12,
+        minute = 0,
+        second = 0,
+        isoDayOfWeek = date.dayOfWeek.value,
+        offsetSeconds = 0,
+      )
+  }
+}
+
+/** [RcComposePlayer] at [clock]. */
+@Composable
+internal fun PlayerAt(clock: RcTimeSource, bytes: ByteArray) {
+  CompositionLocalProvider(LocalRcTimeSource provides clock) {
+    RcComposePlayer(bytes, Modifier.fillMaxSize())
+  }
+}
