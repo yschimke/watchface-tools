@@ -213,6 +213,8 @@ class WatchFaceFeaturesRenderTest {
       featureFace("rc/guilloche-dial", mapOf("pattern" to pattern, "density" to "0"))
     }
     featureFace("rc/sunburst-dial", mapOf("rays" to "-3"))
+    // A tick ring needs one tick; zero threw in both the interpreter and the exported source.
+    featureFace("rc/tick-ring", mapOf("count" to "0"))
   }
 
   @Test

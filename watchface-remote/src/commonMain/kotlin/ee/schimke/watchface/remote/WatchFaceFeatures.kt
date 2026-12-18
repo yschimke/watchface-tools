@@ -1148,7 +1148,7 @@ private fun basicList(): List<WatchFaceFeatures.Feature> =
       "RemoteTickRing",
       "Any number of ticks from one loop, with major ticks.",
       listOf(MINIMAL, SMART, DIVE),
-      int("count", 60, "Number of ticks.").clamped(0, 720),
+      int("count", 60, "Number of ticks, at least one.").clamped(1, 720),
       *center().toTypedArray(),
       num("radius", 215f, "Outer radius in px."),
       num("length", 10f, "Minor tick length in px."),
@@ -1160,7 +1160,7 @@ private fun basicList(): List<WatchFaceFeatures.Feature> =
       color("majorColor", 0xFFFFFFFF, COLOR_NOTES),
     ) {
       RemoteTickRing(
-        it.int("count").coerceIn(0, 720),
+        it.int("count").coerceIn(1, 720),
         it.float("centerX"),
         it.float("centerY"),
         it.float("radius"),

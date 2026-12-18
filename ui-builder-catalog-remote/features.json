@@ -320,7 +320,7 @@
                     "name": "count",
                     "jsonType": "integer",
                     "default": "60",
-                    "notes": "Number of ticks."
+                    "notes": "Number of ticks, at least one."
                 },
                 {
                     "name": "centerX",
@@ -394,7 +394,7 @@
                         "property": "count",
                         "value": "int",
                         "default": "60",
-                        "min": 0,
+                        "min": 1,
                         "max": 720
                     },
                     {
