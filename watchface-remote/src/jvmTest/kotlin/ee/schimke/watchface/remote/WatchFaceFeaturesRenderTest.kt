@@ -257,7 +257,8 @@ class WatchFaceFeaturesRenderTest {
       }
     }
     assertEquals(30, WatchFaceFeatures.all.size)
-    assertEquals(36, WatchFaceFeatures.components.size)
+    assertEquals(8, WatchFaceFeatures.primitives.size)
+    assertEquals(44, WatchFaceFeatures.components.size)
   }
 
   @Test

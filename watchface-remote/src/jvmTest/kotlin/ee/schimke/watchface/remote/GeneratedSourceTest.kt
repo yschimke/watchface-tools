@@ -12,6 +12,7 @@ import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.unit.Density
 import ee.schimke.watchface.remote.generated.AnalogWatchFace
 import ee.schimke.watchface.remote.generated.ComponentActivityRings
+import ee.schimke.watchface.remote.generated.ComponentArc
 import ee.schimke.watchface.remote.generated.ComponentBalanceWheel
 import ee.schimke.watchface.remote.generated.ComponentBinaryClock
 import ee.schimke.watchface.remote.generated.ComponentCrystalGlare
@@ -29,14 +30,19 @@ import ee.schimke.watchface.remote.generated.ComponentJumpingHour
 import ee.schimke.watchface.remote.generated.ComponentLumePlots
 import ee.schimke.watchface.remote.generated.ComponentMoonPhase
 import ee.schimke.watchface.remote.generated.ComponentNumeralRing
+import ee.schimke.watchface.remote.generated.ComponentPointer
 import ee.schimke.watchface.remote.generated.ComponentPointerDate
 import ee.schimke.watchface.remote.generated.ComponentPowerReserve
 import ee.schimke.watchface.remote.generated.ComponentProgressRing
 import ee.schimke.watchface.remote.generated.ComponentRailroadTrack
 import ee.schimke.watchface.remote.generated.ComponentRetrogradeDay
+import ee.schimke.watchface.remote.generated.ComponentScale
+import ee.schimke.watchface.remote.generated.ComponentScaleLabels
 import ee.schimke.watchface.remote.generated.ComponentSecondsTrail
+import ee.schimke.watchface.remote.generated.ComponentSector
 import ee.schimke.watchface.remote.generated.ComponentSectorDial
 import ee.schimke.watchface.remote.generated.ComponentSegmentTime
+import ee.schimke.watchface.remote.generated.ComponentSlotImage
 import ee.schimke.watchface.remote.generated.ComponentStyledHands
 import ee.schimke.watchface.remote.generated.ComponentStyledSecondsHand
 import ee.schimke.watchface.remote.generated.ComponentSubdial
@@ -44,6 +50,8 @@ import ee.schimke.watchface.remote.generated.ComponentSunburstDial
 import ee.schimke.watchface.remote.generated.ComponentTachymeter
 import ee.schimke.watchface.remote.generated.ComponentTickRing
 import ee.schimke.watchface.remote.generated.ComponentTourbillon
+import ee.schimke.watchface.remote.generated.ComponentValueText
+import ee.schimke.watchface.remote.generated.ComponentWeightedArc
 import ee.schimke.watchface.remote.generated.ComponentWordClock
 import ee.schimke.watchface.remote.generated.ComponentWorldClock
 import ee.schimke.watchface.remote.generated.ComponentWorldTimeRing
@@ -162,6 +170,14 @@ class GeneratedSourceTest {
   fun everyPublishedCallMatchesTheInterpreter() {
     val generated =
       mapOf<String, @Composable () -> Unit>(
+        "rc/arc" to { ComponentArc() },
+        "rc/weighted-arc" to { ComponentWeightedArc() },
+        "rc/scale" to { ComponentScale() },
+        "rc/scale-labels" to { ComponentScaleLabels() },
+        "rc/pointer" to { ComponentPointer() },
+        "rc/sector" to { ComponentSector() },
+        "rc/value-text" to { ComponentValueText() },
+        "rc/slot-image" to { ComponentSlotImage() },
         "rc/progress-ring" to { ComponentProgressRing() },
         "rc/day-progress-ring" to { ComponentDayProgressRing() },
         "rc/seconds-trail" to { ComponentSecondsTrail() },

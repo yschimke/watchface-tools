@@ -61,6 +61,33 @@ The first two are `ui-builder-catalog/ui-builder/designs/*.json`, read as node t
 the CMP player in `RemoteWatchFaceRenderTest`; the third uses the `rc/…` components. Regenerate with
 `./gradlew :watchface-remote:jvmTest -Pwatchface.remote.renders=watchface-remote/renders`.
 
+## Primitives
+
+Eight `rc/…` components are building blocks rather than features: each knows nothing of any one
+watch and draws from a value, so a face is built by combining them. A power reserve is an arc, a
+scale and a pointer; a GMT bezel is a sector, a scale and labels; a ranged-value complication is an
+arc bound to its slot.
+
+| Id | Composable | Draws |
+| --- | --- | --- |
+| `rc/arc` | `RemoteArc` | An arc filling with its value over a track, whole or in segments, either way round: progress rings, gauges, retrograde tracks, segmented battery bars, ranged and goal complications. |
+| `rc/weighted-arc` | `RemoteWeightedArc` | A slot's `WEIGHTED_ELEMENTS`, one arc split by weight in the provider's colours. |
+| `rc/scale` | `RemoteScale` | Divisions of an arc or circle as lines, dots or triangles, with major marks and skips. |
+| `rc/scale-labels` | `RemoteScaleLabels` | Labels spaced round an arc, upright or radial: numerals, bezel numbers, gauge ends. |
+| `rc/pointer` | `RemotePointer` | A hand turned by its value through any sweep: a gauge needle, a retrograde or sub-dial hand. |
+| `rc/sector` | `RemoteSector` | A filled ring or pie slice: a bezel's night half, a zone, a sector dial. |
+| `rc/value-text` | `RemoteValueText` | A value as text, with prefix, suffix and decimals; a slot's text or title. |
+| `rc/slot-image` | `RemoteSlotImage` | A slot's monochromatic, small or photo image. |
+
+Every `value` is read by `WatchFaceData.source`: `hour`, `minute`, `seconds`, `day`, `week`,
+`month`, `battery`, `steps`, `activeMinutes`, `calories`, a constant from 0 to 1, a named value, or
+a complication slot: `complication.<slot>` is its ranged value as a fraction of its range,
+`complication.<slot>.goal` its goal progress, and `complication.<slot>.<field>` any raw field.
+Inside a WFF complication layout, `complication` and `complication.<field>` name the enclosing
+slot, so one layout serves every slot.
+
+![A face from primitives alone: sector bezel, scale, labels, pointer hands, segmented battery arc, steps gauge, ranged complication](renders/primitives/primitives-face.png)
+
 ## Feature components
 
 Thirty more `rc/…` components cover the features a survey of dress, dive, chronograph, pilot, haute
@@ -71,7 +98,7 @@ power reserve, retrograde, sub-dials, tachymeter, dive, GMT and world-time bezel
 movements (an open-heart balance and a tourbillon), digital displays (seven-segment, binary, word
 clock) and data dials (activity rings, daylight). The survey, and what WFF can and cannot do for each, is in
 [`docs/design/watch-face-features.md`](../docs/design/watch-face-features.md). `WatchFaceFeatures`
-is the registry of every `rc/…` component, these thirty and the six above: their properties, how
+is the registry of every `rc/…` component, these thirty, the primitives and the six below: their properties, how
 `RemoteWatchFaceTree` draws each, and the call a source exporter writes for each
 (`WatchFaceFeatures.Feature.call`), which the `rc-watchface` catalog publishes.
 
@@ -82,7 +109,10 @@ is the registry of every `rc/…` component, these thirty and the six above: the
 | Named value | What it is |
 | --- | --- |
 | `watchface.ambient` (float) | 1 in ambient, 0 interactive. Hides `<Variant mode="AMBIENT" target="alpha" value="0">` parts and second hands. |
-| `watchface.complication.<slotId>.text` / `.title` (string) | A complication's data; `--` until set. |
+| `watchface.complication.<slotId>.text` / `.title` (string) | A complication's text; `--` until set. WFF's `[COMPLICATION.TEXT]` / `[COMPLICATION.TITLE]`. |
+| `watchface.complication.<slotId>.value` / `.min` / `.max` / `.target` (float) | A ranged-value or goal complication; WFF's `[COMPLICATION.RANGED_VALUE_*]` and `[COMPLICATION.GOAL_PROGRESS_*]`. Previews as 62 of 0–100 until set. |
+| `watchface.complication.<slotId>.elementCount`, `.element.<i>.weight` (float) / `.color` (colour) | A weighted-elements complication, up to six elements; elements from `elementCount` on weigh nothing. |
+| `watchface.complication.<slotId>.monochromaticImage` / `.smallImage` / `.photoImage` (bitmap) | A complication's images; WFF's `[COMPLICATION.*_IMAGE]` parts draw them. A faint disc until set. |
 | any name an `rc/progress-ring` names | Its progress, 0–1. |
 | `watchface.battery` (0–100), `watchface.steps` / `.goal`, `watchface.activeMinutes` / `.goal`, `watchface.calories` / `.goal` | `WatchFaceData`: power reserve and activity rings. Preview defaults until set. |
 | `watchface.sunrise`, `watchface.sunset` (minutes after midnight) | `rc/daylight-dial`. |

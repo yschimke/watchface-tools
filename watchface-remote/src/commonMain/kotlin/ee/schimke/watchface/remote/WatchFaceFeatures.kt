@@ -131,6 +131,9 @@ public object WatchFaceFeatures {
   public const val DIGITAL: String = "Digital displays"
   public const val DATA: String = "Data dials"
 
+  /** The menu group of the primitives every other drawing can be built from. */
+  public const val PRIMITIVES: String = "Primitives"
+
   /** The groups, in menu order. */
   public val groups: List<String> =
     listOf(
@@ -149,11 +152,19 @@ public object WatchFaceFeatures {
   /** The first Remote-Compose-only components: rings, ticks, curved text, a world clock. */
   public val basics: List<Feature> by lazy { basicList() }
 
-  /** Every `rc/…` component: [basics], then [all]. */
-  public val components: List<Feature> by lazy { basics + all }
+  /**
+   * The primitives: an arc gauge, a weighted arc, a scale, scale labels, a pointer, a sector, a
+   * value text and a slot image, each bound to any value [WatchFaceData.source] reads — the time,
+   * the wearer's data or a complication slot. The other components are fixed arrangements of what
+   * these draw.
+   */
+  public val primitives: List<Feature> by lazy { primitiveList() }
 
-  /** [groups] after [REMOTE]: every component's menu group, in menu order. */
-  public val componentGroups: List<String> = listOf(REMOTE) + groups
+  /** Every `rc/…` component: [primitives], [basics], then [all]. */
+  public val components: List<Feature> by lazy { primitives + basics + all }
+
+  /** [PRIMITIVES], [REMOTE], then [groups]: every component's menu group, in menu order. */
+  public val componentGroups: List<String> = listOf(PRIMITIVES, REMOTE) + groups
 
   private val byId by lazy { components.associateBy { it.id } }
 
@@ -1233,6 +1244,268 @@ private fun basicList(): List<WatchFaceFeatures.Feature> =
         it.float("height"),
         it.float("fontSize"),
         it.color("color"),
+      )
+    },
+  )
+
+private const val VALUE_NOTES =
+  "What drives it, 0..1: `hour`, `minuteOfHour`, `minute`, `day`, `week`, `month`, `battery`, " +
+    "`steps`, `activeMinutes`, `calories`, `complication.<slot>` (a ranged value), " +
+    "`complication.<slot>.goal`, a constant, or a value the host sets."
+
+private const val SLOT_NOTES = "The complication slot id whose data it reads."
+
+private fun arcSpan(sweep: Float = 360f) =
+  listOf(
+    num("startAngle", 0f, "Where it starts, degrees clockwise from twelve o'clock."),
+    num("sweepAngle", sweep, "How far it runs, degrees; negative runs anticlockwise."),
+  )
+
+private fun primitiveList(): List<WatchFaceFeatures.Feature> =
+  listOf(
+    feature(
+      "arc",
+      "Arc gauge",
+      WatchFaceFeatures.PRIMITIVES,
+      "RemoteArc",
+      "An arc filled by any value over any span, optionally in segments: rings, gauges, " +
+        "ranged and goal complications.",
+      listOf(SMART, MINIMAL, CHRONO),
+      source("value", "steps", VALUE_NOTES),
+      *center().toTypedArray(),
+      num("radius", 200f, "Radius in px."),
+      num("strokeWidth", 12f, "Width in px."),
+      *arcSpan().toTypedArray(),
+      color("color", 0xFF4FC3F7, COLOR_NOTES),
+      color("trackColor", 0x33FFFFFF, "The unfilled track; `none` for none.", optional = true),
+      bool("roundCap", true, "Round ends; square when false."),
+      int("segments", 1, "Pieces the arc is split into, filling in turn.").clamped(1, 360),
+      num("gap", 4f, "Degrees between segments."),
+    ) {
+      RemoteArc(
+        WatchFaceData.source(it.string("value")),
+        it.float("centerX"),
+        it.float("centerY"),
+        it.float("radius"),
+        it.float("strokeWidth"),
+        it.float("startAngle"),
+        it.float("sweepAngle"),
+        it.color("color"),
+        it.optionalColor("trackColor"),
+        it.bool("roundCap"),
+        it.int("segments").coerceIn(1, 360),
+        it.float("gap"),
+      )
+    },
+    feature(
+      "weighted-arc",
+      "Weighted arc",
+      WatchFaceFeatures.PRIMITIVES,
+      "RemoteWeightedArc",
+      "A complication slot's weighted elements as one arc split by weight, in the provider's " +
+        "colours.",
+      listOf(SMART),
+      int("slot", 0, SLOT_NOTES).clamped(0, 999),
+      *center().toTypedArray(),
+      num("radius", 200f, "Radius in px."),
+      num("strokeWidth", 12f, "Width in px."),
+      *arcSpan().toTypedArray(),
+      num("gap", 3f, "Degrees between elements."),
+      color("trackColor", 0x22FFFFFF, "The track behind; `none` for none.", optional = true),
+    ) {
+      RemoteWeightedArc(
+        it.int("slot").coerceIn(0, 999),
+        it.float("centerX"),
+        it.float("centerY"),
+        it.float("radius"),
+        it.float("strokeWidth"),
+        it.float("startAngle"),
+        it.float("sweepAngle"),
+        it.float("gap"),
+        it.optionalColor("trackColor"),
+      )
+    },
+    feature(
+      "scale",
+      "Scale",
+      WatchFaceFeatures.PRIMITIVES,
+      "RemoteScale",
+      "Marks at equal divisions of any arc, with majors: minute tracks, indices, bezel and " +
+        "gauge scales.",
+      listOf(DRESS, DIVE, PILOT, CHRONO, FIELD),
+      int("divisions", 60, "Equal divisions of the span.").clamped(1, 720),
+      *center().toTypedArray(),
+      num("radius", 215f, "Outer radius of the marks, px."),
+      *arcSpan().toTypedArray(),
+      choice("mark", ScaleMark.LINE, "The mark at each division."),
+      num("length", 10f, "Minor mark length, px."),
+      num("width", 3f, "Minor mark width, px."),
+      color("color", 0x99FFFFFF, COLOR_NOTES),
+      int("majorEvery", 5, "Every n-th mark is major; 0 for none.").clamped(0, 720),
+      num("majorLength", 22f, "Major mark length, px."),
+      num("majorWidth", 6f, "Major mark width, px."),
+      color("majorColor", 0xFFFFFFFF, COLOR_NOTES),
+      hours("skip", "Mark numbers left out, `0,15`."),
+    ) {
+      RemoteScale(
+        it.int("divisions").coerceIn(1, 720),
+        it.float("centerX"),
+        it.float("centerY"),
+        it.float("radius"),
+        it.float("startAngle"),
+        it.float("sweepAngle"),
+        it.choice<ScaleMark>("mark"),
+        it.float("length"),
+        it.float("width"),
+        it.color("color"),
+        it.int("majorEvery").coerceIn(0, 720),
+        it.float("majorLength"),
+        it.float("majorWidth"),
+        it.color("majorColor"),
+        it.hours("skip"),
+      )
+    },
+    feature(
+      "scale-labels",
+      "Scale labels",
+      WatchFaceFeatures.PRIMITIVES,
+      "RemoteScaleLabels",
+      "Labels spread over any arc, upright or turned: numerals, bezel digits, gauge figures, " +
+        "cities.",
+      listOf(DRESS, DIVE, PILOT, TRAVEL),
+      text("labels", "12,1,2,3,4,5,6,7,8,9,10,11", "Comma-separated; an empty entry is a gap."),
+      *center().toTypedArray(),
+      num("radius", 180f, "Radius of the labels' centres, px."),
+      *arcSpan().toTypedArray(),
+      num("fontSize", 28f, "Text size, px."),
+      color("color", 0xFFFFFFFF, COLOR_NOTES),
+      choice("orientation", LabelOrientation.UPRIGHT, "Level, or turned with the angle."),
+    ) {
+      RemoteScaleLabels(
+        it.string("labels"),
+        it.float("centerX"),
+        it.float("centerY"),
+        it.float("radius"),
+        it.float("startAngle"),
+        it.float("sweepAngle"),
+        it.float("fontSize"),
+        it.color("color"),
+        it.choice<LabelOrientation>("orientation"),
+      )
+    },
+    feature(
+      "pointer",
+      "Pointer",
+      WatchFaceFeatures.PRIMITIVES,
+      "RemotePointer",
+      "A hand turned by any value over any span: time hands, retrograde, power reserve, GMT, " +
+        "subdial and complication pointers.",
+      listOf(DRESS, DIVE, CHRONO, TRAVEL),
+      source("value", "hour", VALUE_NOTES),
+      choice("style", HandStyle.BATON, "The hand's shape."),
+      *center().toTypedArray(),
+      num("length", 170f, "Pivot to tip, px."),
+      num("tail", 0f, "Back past the pivot, px."),
+      num("width", 10f, "Width, px."),
+      color("color", 0xFFE6E6E6, COLOR_NOTES),
+      *arcSpan().toTypedArray(),
+    ) {
+      RemotePointer(
+        WatchFaceData.source(it.string("value")),
+        it.choice<HandStyle>("style"),
+        it.float("centerX"),
+        it.float("centerY"),
+        it.float("length"),
+        it.float("tail"),
+        it.float("width"),
+        it.color("color"),
+        it.float("startAngle"),
+        it.float("sweepAngle"),
+      )
+    },
+    feature(
+      "sector",
+      "Sector",
+      WatchFaceFeatures.PRIMITIVES,
+      "RemoteSector",
+      "A band or pie slice over any arc: bezel halves, day/night, a gauge's red zone.",
+      listOf(TRAVEL, DIVE, PILOT),
+      *center().toTypedArray(),
+      num("innerRadius", 190f, "Inner radius, px; 0 for a pie slice."),
+      num("outerRadius", 222f, "Outer radius, px."),
+      *arcSpan(180f).toTypedArray(),
+      color("color", 0xFF1E3A5F, COLOR_NOTES),
+    ) {
+      RemoteSector(
+        it.float("centerX"),
+        it.float("centerY"),
+        it.float("innerRadius"),
+        it.float("outerRadius"),
+        it.float("startAngle"),
+        it.float("sweepAngle"),
+        it.color("color"),
+      )
+    },
+    feature(
+      "value-text",
+      "Value text",
+      WatchFaceFeatures.PRIMITIVES,
+      "RemoteValueText",
+      "A number or a complication's text in a box, with a prefix and suffix.",
+      listOf(SMART, LCD),
+      text(
+        "value",
+        "steps",
+        "`hour24`, `hour12`, `minute`, `second`, `dayOfMonth`, `dayOfWeek`, `battery`, `steps`, " +
+          "`activeMinutes`, `calories`, `complication.<slot>` (its value), " +
+          "`complication.<slot>.text` or `.title`, a constant, or a value the host sets.",
+      ),
+      num("x", 145f, "Box left, px."),
+      num("y", 290f, "Box top, px."),
+      num("width", 160f, "Box width, px."),
+      num("height", 40f, "Box height, px."),
+      num("fontSize", 28f, "Text size, px."),
+      color("color", 0xFFFFFFFF, COLOR_NOTES),
+      choice("align", WatchFaceTextAlign.CENTER, "Where the text sits in its box."),
+      text("prefix", "", "Text before the value."),
+      text("suffix", "", "Text after the value."),
+      int("decimals", 0, "Decimal places.").clamped(0, 4),
+    ) {
+      RemoteValueText(
+        it.string("value"),
+        it.float("x"),
+        it.float("y"),
+        it.float("width"),
+        it.float("height"),
+        it.float("fontSize"),
+        it.color("color"),
+        it.choice<WatchFaceTextAlign>("align"),
+        it.string("prefix"),
+        it.string("suffix"),
+        it.int("decimals").coerceIn(0, 4),
+      )
+    },
+    feature(
+      "slot-image",
+      "Slot image",
+      WatchFaceFeatures.PRIMITIVES,
+      "RemoteSlotImage",
+      "A complication slot's icon, small image or photo, fitted to a box.",
+      listOf(SMART),
+      int("slot", 0, SLOT_NOTES).clamped(0, 999),
+      choice("kind", SlotImageKind.MONOCHROMATIC, "Which of the slot's images."),
+      num("x", 205f, "Box left, px."),
+      num("y", 120f, "Box top, px."),
+      num("width", 40f, "Box width, px."),
+      num("height", 40f, "Box height, px."),
+    ) {
+      RemoteSlotImage(
+        it.int("slot").coerceIn(0, 999),
+        it.choice<SlotImageKind>("kind"),
+        it.float("x"),
+        it.float("y"),
+        it.float("width"),
+        it.float("height"),
       )
     },
   )

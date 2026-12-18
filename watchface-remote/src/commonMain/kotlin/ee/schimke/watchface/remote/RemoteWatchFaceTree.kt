@@ -130,6 +130,19 @@ internal class Props(
 
   fun int(name: String): Int? = float(name)?.toInt()
 
+  /**
+   * These props with every value naming the enclosing complication (`complication`,
+   * `complication.text`, …) bound to [slot]: a primitive in a complication's layout reads its own
+   * slot without knowing its id.
+   */
+  fun boundTo(slot: Int?): Props {
+    if (slot == null) return this
+    return Props(
+      values.mapValues { (_, v) -> boundToSlot(v, slot) },
+      configurations,
+    )
+  }
+
   /** These props with `alpha` set to [fraction] (0..1) of opaque. */
   fun withAlpha(fraction: Float): Props =
     Props(values + ("alpha" to (fraction * 255f).toString()), configurations)
@@ -442,6 +455,13 @@ private fun Node(node: WatchFaceNode, context: TreeContext) {
     }
     "wff/complication-slot" -> ComplicationSlot(node, p, context)
     "wff/part-image" -> {
+      val kind = SLOT_IMAGES[p["resource"]?.trim()]
+      val slot = context.complicationSlot
+      if (kind != null && slot != null) {
+        // A complication's image, from the provider through the slot's named image.
+        Part(node, p, context) { (x, y, w, h), _ -> RemoteSlotImage(slot, kind, x, y, w, h) }
+        return
+      }
       context.note(node, "bitmap `${p["resource"]}` is not carried; its bounds are outlined")
       Part(node, p, context) { (x, y, w, h), _ ->
         WatchFacePartDraw(
@@ -483,13 +503,47 @@ private fun Node(node: WatchFaceNode, context: TreeContext) {
     else -> {
       val feature = WatchFaceFeatures[node.component]
       if (feature != null) {
-        feature.draw(FeatureArgs(p, feature))
+        feature.draw(FeatureArgs(p.boundTo(context.complicationSlot), feature))
       } else if (WatchFaceComponents[node.component] == null) {
         context.note(node, "unknown component; skipped")
       }
     }
   }
 }
+
+/**
+ * [value] with `complication` (the enclosing slot) or `complication.<field>` bound to [slot];
+ * anything else, a numbered slot included, as it is.
+ */
+internal fun boundToSlot(value: String, slot: Int?): String {
+  val t = value.trim()
+  if (slot == null || !t.startsWith("complication")) return value
+  val rest = t.removePrefix("complication")
+  return when {
+    rest.isEmpty() -> "complication.$slot"
+    rest.startsWith(".") && rest.length > 1 && !rest[1].isDigit() -> "complication.$slot$rest"
+    else -> value
+  }
+}
+
+/** WFF's numeric complication sources, as the slot field each reads. */
+private val COMPLICATION_NUMBERS =
+  mapOf(
+    "[COMPLICATION.RANGED_VALUE_VALUE]" to WatchFaceComplicationData.VALUE,
+    "[COMPLICATION.RANGED_VALUE_MIN]" to WatchFaceComplicationData.MIN,
+    "[COMPLICATION.RANGED_VALUE_MAX]" to WatchFaceComplicationData.MAX,
+    "[COMPLICATION.GOAL_PROGRESS_VALUE]" to WatchFaceComplicationData.VALUE,
+    "[COMPLICATION.GOAL_PROGRESS_TARGET_VALUE]" to WatchFaceComplicationData.TARGET,
+  )
+
+/** WFF's complication image sources, as the slot image each names. */
+private val SLOT_IMAGES =
+  mapOf(
+    "[COMPLICATION.MONOCHROMATIC_IMAGE]" to SlotImageKind.MONOCHROMATIC,
+    "[COMPLICATION.MONOCHROMATIC_IMAGE_AMBIENT]" to SlotImageKind.MONOCHROMATIC,
+    "[COMPLICATION.SMALL_IMAGE]" to SlotImageKind.SMALL,
+    "[COMPLICATION.PHOTO_IMAGE]" to SlotImageKind.PHOTO,
+  )
 
 private val SHAPE_TYPES =
   mapOf(
@@ -847,6 +901,19 @@ private fun source(
     "[SECOND_Z]" -> number(WatchFaceTime.second(), 2)
     "[DAY]" -> number(WatchFaceTime.dayOfMonth(), 1)
     "[DAY_OF_WEEK_S]" -> text(WatchFaceTime.dayOfWeekShort())
+    in COMPLICATION_NUMBERS ->
+      if (complicationSlot != null) {
+        number(
+          WatchFaceComplicationData.number(
+            complicationSlot,
+            COMPLICATION_NUMBERS.getValue(expression!!),
+          ),
+          1,
+        )
+      } else {
+        note("$expression outside a complication is shown as --")
+        "--".rs
+      }
     "[COMPLICATION.TEXT]",
     "[COMPLICATION.TITLE]" ->
       if (complicationSlot != null) {
