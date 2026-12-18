@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.16.1](https://github.com/yschimke/watchface-tools/compare/v0.16.0...v0.16.1) (2026-12-18)
+
+
+### Bug Fixes
+
+* month progress by the month's length, and faded complication images ([#137](https://github.com/yschimke/watchface-tools/issues/137)) ([3f745a5](https://github.com/yschimke/watchface-tools/commit/3f745a51fd578e2beb6fd65549c933529fed405d))
+
 ## [0.16.0](https://github.com/yschimke/watchface-tools/compare/v0.15.0...v0.16.0) (2026-12-18)
 
 
