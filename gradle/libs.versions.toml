@@ -31,7 +31,7 @@ rcPlayers = "3.12.1"
 rcCreation = "4.13.3"
 # compose-ai-tools: the preview renderer behind .github/workflows/compose-preview.yml. The CI
 # action installs the CLI at this plugin version (cli-version: auto), so bump it here only.
-composePreviewPlugin = "2.109.2"
+composePreviewPlugin = "2.113.2"
 composePreviewAnnotations = "3.30.4"
 compose-multiplatform = "1.13.0"
 uiBuilderSource = "source"
