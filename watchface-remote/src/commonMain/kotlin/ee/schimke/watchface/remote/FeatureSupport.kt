@@ -2,6 +2,10 @@
 
 package ee.schimke.watchface.remote
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
+import ee.schimke.composeai.rccreation.compose.capture.currentProfileSupports
+import ee.schimke.composeai.rccreation.compose.layout.RemoteComposable
 import ee.schimke.composeai.rccreation.compose.layout.RemoteCornerRadius
 import ee.schimke.composeai.rccreation.compose.layout.RemoteDrawScope
 import ee.schimke.composeai.rccreation.compose.layout.RemoteOffset
@@ -113,6 +117,78 @@ internal fun RemoteDrawScope.radialText(
 ) {
   rotate(degrees.rf, off(cx, cy)) { centredText(text, cx, cy - radius, paint) }
 }
+
+/**
+ * Whether the profile being captured under can write `DrawTextOnCircle`:
+ * [WatchFaceProfiles.STANDARD] can, [WatchFaceProfiles.PORTABLE] (exactly what released AndroidX
+ * players read) cannot.
+ */
+@Composable
+@ReadOnlyComposable
+@RemoteComposable
+internal fun profileDrawsTextOnCircle(): Boolean = currentProfileSupports(DRAW_TEXT_ON_CIRCLE)
+
+/** `DrawTextOnCircle`'s opcode; the creation API names no constant for it. */
+internal const val DRAW_TEXT_ON_CIRCLE: Int = 57
+
+/**
+ * [text] bent round a circle of [radius], centred on [degrees] (WFF degrees, 0 at twelve o'clock)
+ * and on the circle itself. [outside] reads it from outside the ring, upright at the bottom of a
+ * dial.
+ *
+ * With [onCircle] (see [profileDrawsTextOnCircle]) it is one `DrawTextOnCircle`, which the player
+ * lays out with the font's own advances. Without it the text is drawn glyph by glyph, each turned
+ * to the tangent and spaced by an estimated advance of [fontSize] x [advance]: what a profile
+ * without the operation, such as a released AndroidX player's, can still play.
+ */
+internal fun RemoteDrawScope.curvedText(
+  text: String,
+  cx: Float,
+  cy: Float,
+  radius: Float,
+  degrees: Float,
+  paint: RemotePaint,
+  fontSize: Float,
+  onCircle: Boolean,
+  outside: Boolean = false,
+  advance: Float = 0.62f,
+) {
+  if (onCircle) {
+    // The operation sits the baseline on the circle, glyphs outward (or inward, read from
+    // outside); half a cap height of warp centres them on it, as the glyph path does.
+    drawTextOnCircle(
+      text.rs,
+      off(cx, cy),
+      radius.rf,
+      // Canvas degrees, 0 at three o'clock.
+      (degrees - 90f).rf,
+      (if (outside) CAP_CENTRE else -CAP_CENTRE).times(fontSize).rf,
+      paint,
+      RemoteDrawScope.CircularAlignment.Center,
+      if (outside) RemoteDrawScope.CircularPlacement.Inside
+      else RemoteDrawScope.CircularPlacement.Outside,
+    )
+    return
+  }
+  val step = (fontSize * advance / radius) * (180f / kotlin.math.PI.toFloat())
+  val first = degrees - step * (text.length - 1) / 2f
+  text.forEachIndexed { index, glyph ->
+    if (glyph == ' ') return@forEachIndexed
+    val at = if (outside) degrees * 2 - (first + step * index) else first + step * index
+    rotate(at.rf, off(cx, cy)) {
+      if (outside) {
+        rotate(180f.rf, off(cx, cy - radius)) {
+          centredText(glyph.toString(), cx, cy - radius, paint)
+        }
+      } else {
+        centredText(glyph.toString(), cx, cy - radius, paint)
+      }
+    }
+  }
+}
+
+/** Half a capital's height, as a fraction of the font size. */
+private const val CAP_CENTRE = 0.35f
 
 /** 1 when [value] is the whole number [k], else 0: arithmetic, so it composes into sums. */
 internal fun eq(value: RemoteFloat, k: Float): RemoteFloat = abs(value - k).min(1f) * -1f + 1f
