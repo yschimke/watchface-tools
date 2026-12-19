@@ -162,8 +162,7 @@ public fun RemoteNumeralRing(
       if (radial) {
         radialText(label, centerX, centerY, radius, hour * 30f, p)
       } else {
-        val (x, y) = polar(centerX, centerY, radius, hour * 30f)
-        centredText(label, x, y, p)
+        uprightRimText(label, centerX, centerY, radius, hour * 30f, p, fontSize, family)
       }
     }
   }

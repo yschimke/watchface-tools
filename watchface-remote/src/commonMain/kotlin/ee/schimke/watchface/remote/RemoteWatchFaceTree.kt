@@ -3,6 +3,7 @@
 package ee.schimke.watchface.remote
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.ImageBitmap
 import ee.schimke.composeai.rccreation.common.TextFromFloat
 import ee.schimke.composeai.rccreation.compose.layout.RemoteComposable
 import ee.schimke.composeai.rccreation.compose.shaders.RemoteShaderBrush
@@ -49,11 +50,16 @@ public data class WatchFaceTreeNote(val nodeId: String, val component: String, v
  * are named values too ([WatchFaceData.configuration]): a host switches a theme, a list option or a
  * boolean without capturing the face again, and each `[CONFIGURATION.<id>.<n>]` colour, in a
  * `wff/…` attribute or an `rc/…` component's colour, follows it.
+ *
+ * Bitmaps are named bitmaps ([WatchFaceData.resource], [WatchFaceData.photos]). [images] are the
+ * ones the design ships with, by that name: each is written into the document as its named bitmap's
+ * contents, where a bitmap with none shows a placeholder.
  */
 @Composable
 @RemoteComposable
 public fun RemoteWatchFaceTree(
   root: WatchFaceNode,
+  images: Map<String, ImageBitmap> = emptyMap(),
   onNote: (WatchFaceTreeNote) -> Unit = {},
 ) {
   require(root.component == "wff/scene") {
@@ -66,6 +72,7 @@ public fun RemoteWatchFaceTree(
       onNote = { if (heard.add(it)) onNote(it) },
       states = LayoutStates.from(root),
       bitmapFonts = bitmapFonts(root),
+      images = images,
     )
   val props = context.props(root)
   RemoteWatchFace(
@@ -223,10 +230,20 @@ internal class TreeContext(
   /** The complication slot whose data `[COMPLICATION.*]` reads, inside a complication's drawing. */
   val complicationSlot: Int? = null,
   val bitmapFonts: Map<String, WatchFaceNode> = emptyMap(),
+  /** The design's own bitmaps by named-bitmap name, drawn in place of placeholders. */
+  val images: Map<String, ImageBitmap> = emptyMap(),
 ) {
+  /** Named bitmap [name], holding the design's image of that name, else [placeholder]. */
+  fun namedImage(name: String, placeholder: ImageBitmap): RemoteImageBitmap =
+    RemoteImageBitmap.createNamedRemoteImageBitmap(name, images[name] ?: placeholder)
+
+  /** A bitmap resource's named bitmap ([WatchFaceData.resource]). */
+  fun resourceImage(name: String, placeholder: ImageBitmap): RemoteImageBitmap =
+    namedImage(WatchFaceData.resource(name), placeholder)
+
   /** This context inside a container drawn at [alpha] (already including [inheritedAlpha]). */
   fun within(alpha: Float = inheritedAlpha, complicationSlot: Int? = this.complicationSlot) =
-    TreeContext(configurations, onNote, states, alpha, complicationSlot, bitmapFonts)
+    TreeContext(configurations, onNote, states, alpha, complicationSlot, bitmapFonts, images)
 
   /** Compiles WFF expressions against this context's sources. */
   val compiler: WffExpressionCompiler by lazy {
@@ -1073,7 +1090,7 @@ private fun bitmapFont(node: WatchFaceNode, context: TreeContext): RemoteBitmapF
       }
       RemoteBitmapFont.Glyph(
         name,
-        resourceImage(resource, Placeholders.frame(width, height)),
+        context.resourceImage(resource, Placeholders.frame(width, height)),
         (g.int("marginLeft") ?: 0).toShort(),
         (g.int("marginTop") ?: 0).toShort(),
         (g.int("marginRight") ?: 0).toShort(),
@@ -1153,7 +1170,7 @@ private fun ClockHand(live: LiveNode, context: TreeContext) {
       }
     } else {
       // The hand's bitmap from the host; a white bar, tinted, until it is set.
-      val image = resourceImage(resource, Placeholders.hand(w, h))
+      val image = context.resourceImage(resource, Placeholders.hand(w, h))
       WatchFaceCanvas { drawLiveImage(image, inner, shown.alpha, tint) }
     }
   }
@@ -1197,17 +1214,14 @@ private fun PartImage(live: LiveNode, context: TreeContext) {
             "photos change on `$it` is not played; the host sets the photo shown",
           )
         }
-      RemoteImageBitmap.createNamedRemoteImageBitmap(
-        WatchFaceData.photos(id ?: "photos"),
-        Placeholders.frame(),
-      )
+      context.namedImage(WatchFaceData.photos(id ?: "photos"), Placeholders.frame())
     } else {
       val resource = p["resource"]?.trim()?.takeIf { it.isNotEmpty() }
       if (resource == null) {
         context.note(node, "a part image without a resource draws nothing")
         return
       }
-      resourceImage(resource, Placeholders.frame())
+      context.resourceImage(resource, Placeholders.frame())
     }
   val tint = live.color("tintColor")
   Part(live, context) { box, shown ->

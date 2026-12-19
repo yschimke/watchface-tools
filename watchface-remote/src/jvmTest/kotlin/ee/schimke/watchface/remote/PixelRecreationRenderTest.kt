@@ -8,6 +8,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asSkiaBitmap
+import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
@@ -155,6 +156,20 @@ class PixelRecreationRenderTest {
     }
   }
 
+  /**
+   * The design's own bitmaps: the sidecar's `images`, a named bitmap's name to a PNG beside the
+   * designs (a sample photo, say), written into the document as that bitmap's contents.
+   */
+  private fun images(design: File): Map<String, ImageBitmap> {
+    val sidecar = design.resolveSibling(design.nameWithoutExtension + ".values.json")
+    if (!sidecar.exists()) return emptyMap()
+    val images = Json.parseToJsonElement(sidecar.readText()).jsonObject["images"]?.jsonObject
+    return images.orEmpty().mapValues { (_, file) ->
+      val png = design.resolveSibling(file.jsonPrimitive.content).readBytes()
+      Image.makeFromEncoded(png).toComposeImageBitmap()
+    }
+  }
+
   private fun namedValue(value: JsonPrimitive): RcNamedValue {
     value.booleanOrNull?.let {
       return RcNamedValue.FloatValue(if (it) 1f else 0f)
@@ -239,7 +254,9 @@ class PixelRecreationRenderTest {
     for (design in designs) {
       val name = design.nameWithoutExtension
       val notes = mutableListOf<WatchFaceTreeNote>()
-      val bytes = runBlocking { captureRemoteWatchFace(designTree(design), size) { notes += it } }
+      val bytes = runBlocking {
+        captureRemoteWatchFace(designTree(design), size, images = images(design)) { notes += it }
+      }
       rendersDir?.let { dir ->
         dir.mkdirs()
         dir

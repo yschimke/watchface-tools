@@ -248,11 +248,16 @@ class Design:
         return self.node("wff/user-configurations", "configurations", {"content": list(content)})
 
 
-def values(doc_id, *renders):
-    """The named values a host would set for each render of a design: designs/<id>.values.json."""
+def values(doc_id, *renders, images=None):
+    """The named values a host would set for each render of a design: designs/<id>.values.json.
+
+    [images] maps a named bitmap to a PNG beside the designs that the design ships with: written
+    into the document as that bitmap's contents in place of its placeholder.
+    """
     OUT.mkdir(parents=True, exist_ok=True)
-    (OUT / f"{doc_id}.values.json").write_text(json.dumps({"renders": list(renders)}, indent=2)
-                                               + "\n")
+    document = {"images": images} if images else {}
+    document["renders"] = list(renders)
+    (OUT / f"{doc_id}.values.json").write_text(json.dumps(document, indent=2) + "\n")
 
 
 def slot_values(slot_id, text=None, title=None, value=None, low=None, high=None, target=None):
@@ -795,6 +800,8 @@ def photos():
         d.text(125, 370, 200, 30, "%d%%", 20, "#ffe0e0e0", "[BATTERY_PERCENT]"),
     ]
     d.write(d.scene(content, face=[d.configurations(album)]))
+    # An original drawn landscape stands in for the wearer's photo (photos-album.sample.png).
+    values(d.doc_id, {}, images={"watchface.photos.album": "photos-album.sample.png"})
 
 
 RANGED_FRACTION = ("clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / "

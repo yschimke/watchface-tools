@@ -63,8 +63,8 @@ Research note, 2026-12-18; updated 2026-12-19 with what this branch implemented 
 | Ambient mode | `wff/variant mode=AMBIENT` on any target | **Any attribute** (colour, size, stroke width, dimming alpha) blends on `watchface.ambient`. Was: only an alpha variant that hides or reveals |
 | Gradients | **Typed now**: `wff/linear-gradient`, `wff/radial-gradient`, `wff/sweep-gradient` in `wff/fill`/`wff/stroke`. Was: `wff/raw` only | **Painted** (was: flat). A sweep gradient's expression-valued angles are drawn static |
 | Fonts | `family` names a system font or a font asset (`res/font/<name>`); **typed** `wff/bitmap-fonts`/`wff/bitmap-font`/`wff/bitmap-character`/`wff/bitmap-word` and a `bitmapFont` property on texts. Was: system fonts only, BitmapFonts via `wff/raw`. The catalog's `assetRegistry` is still `null`: packing a font into the bundle is server work in progress | `family` is passed to the player's typeface loader; bitmap-font glyphs are host-supplied named bitmaps |
-| Bitmaps / backgrounds | `wff/part-image resource=…` | Host-supplied named bitmaps, a faint frame until set (was: bounds outlined only) |
-| Photos (user album) | **Typed now**: `wff/photos` in a `wff/part-image`, `wff/photos-configuration`. Was: `wff/raw` only | The host sets `watchface.photos.<id>` to the photo shown; `change` events are not played |
+| Bitmaps / backgrounds | `wff/part-image resource=…` | Named bitmaps: the design's own images when it ships them (`images`), else a faint frame until the host sets them (was: bounds outlined only) |
+| Photos (user album) | **Typed now**: `wff/photos` in a `wff/part-image`, `wff/photos-configuration`. Was: `wff/raw` only | The photo is the named bitmap `watchface.photos.<id>`: the design's own image (`images`) or a placeholder until the host sets it; `change` events are not played |
 | Wrist tilt | `wff/gyro` | **Played**: offsets by `watchface.accelerometer.*` (was: drawn untilted) |
 | Weather, heart rate | `[WEATHER.*]`, `[HEART_RATE]` in `wff/part-text.parameters` | **Read** from named values (`watchface.weather.*`, `watchface.heartRate`), with preview defaults. Was: `--` unless through a complication |
 | Second time zone | None (device zone only) | `rc/world-clock`, `rc/gmt-bezel`, `rc/world-time-ring`, and now any clock value at a UTC offset: `hour@+5:30`, `day@-8`, `hour24@+1`, `words@+9` (fixed offsets, no daylight saving) |
@@ -373,8 +373,10 @@ https://the5krunner.com/2025/12/03/every-google-pixel-watch-4-watchface-options/
   | --- | --- |
   | ![Photo face, before](pixel-faces/before/photos-album.png) | ![Photo face, after](pixel-faces/after/photos-album.png) |
 
-  *After:* the photo is a placeholder frame until a host supplies `watchface.photos.album` (this harness supplies no
-  bitmaps); the linear-gradient scrim is painted, and `[MONTH_S]` and `[BATTERY_PERCENT]` read. *Before:* only the
+  *After:* the photo is the design's own sample (`designs/photos-album.sample.png`, an original drawn landscape),
+  written into the document as `watchface.photos.album` through `RemoteWatchFaceTree`'s `images`; with no image the
+  named bitmap is a placeholder frame. The linear-gradient scrim is painted, and `[MONTH_S]` and `[BATTERY_PERCENT]`
+  read. *Before:* only the
   image's bounds were outlined, the scrim was flat and the sources read `--`. *Still approximate:* `change="TAP"` is
   not played (noted); the host changes the photo.
 
@@ -633,8 +635,10 @@ https://www.androidcentral.com/wearables/google-pixel-watch-4-review
   | ![Concentric rings turned by values, before](pixel-faces/before/concentric-rings.png) | ![Concentric rings turned by values, after](pixel-faces/after/concentric-rings.png) |
 
   *After:* hour, minute and seconds rings turn by `hour`, `minuteOfHour` and `seconds` with `rotationSweep -360`,
-  labels upright, so the pill at three reads 10, 08 and 32. *Before:* `rotation` was an unknown property, ignored
-  without a note, so the rings stood still at 12, 00 and 00. *Still approximate:* nothing noted.
+  labels upright, so the pill at three reads 10, 08 and 32. Each upright label is pulled in by its own width as it
+  passes three and nine o'clock, so the two-digit figures clear the ticks there as they do at twelve. *Before:*
+  `rotation` was an unknown property, ignored without a note, so the rings stood still at 12, 00 and 00. *Still
+  approximate:* nothing noted.
 
 ### Pixel Watch 5 (August 2026), and on Pixel Watch 4 from Oct 2026
 

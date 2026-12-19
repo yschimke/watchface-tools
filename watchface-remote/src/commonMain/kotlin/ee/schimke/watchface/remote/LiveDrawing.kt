@@ -13,6 +13,7 @@ import ee.schimke.composeai.rccreation.compose.capture.RemoteDensity
 import ee.schimke.composeai.rccreation.compose.layout.RemoteCornerRadius
 import ee.schimke.composeai.rccreation.compose.layout.RemoteDrawScope
 import ee.schimke.composeai.rccreation.compose.layout.RemoteOffset
+import ee.schimke.composeai.rccreation.compose.layout.RemotePaintBounds
 import ee.schimke.composeai.rccreation.compose.layout.RemoteSize
 import ee.schimke.composeai.rccreation.compose.layout.RemoteTextMeasurer
 import ee.schimke.composeai.rccreation.compose.path.RemotePath
@@ -33,7 +34,6 @@ import ee.schimke.composeai.rccreation.compose.state.RemoteString
 import ee.schimke.composeai.rccreation.compose.state.RemoteStrokeCap
 import ee.schimke.composeai.rccreation.compose.state.RemoteTextUnit
 import ee.schimke.composeai.rccreation.compose.state.abs
-import ee.schimke.composeai.rccreation.compose.state.createNamedRemoteImageBitmap
 import ee.schimke.composeai.rccreation.compose.state.lerp
 import ee.schimke.composeai.rccreation.compose.state.max
 import ee.schimke.composeai.rccreation.compose.state.rf
@@ -173,7 +173,17 @@ internal fun measuredTextWidth(
   text: RemoteString,
   fontSize: RemoteFloat,
   family: String? = null,
-): RemoteFloat {
+): RemoteFloat = measuredTextBounds(text, fontSize, family).width
+
+/**
+ * The box [text]'s glyphs cover at [fontSize] px, measured by the player in the typeface [family]
+ * names, about the origin [RemoteDrawScope.drawText] draws it from (its baseline start).
+ */
+internal fun measuredTextBounds(
+  text: RemoteString,
+  fontSize: RemoteFloat,
+  family: String? = null,
+): RemotePaintBounds {
   // A density of one: the style's sp are the paint's px.
   val density = RemoteDensity(1f.rf, 1f.rf)
   // Measured in the typeface it is drawn in ([namedTypeface]), or the advances would not match.
@@ -183,7 +193,7 @@ internal fun measuredTextWidth(
       fontSize = RemoteTextUnit(fontSize, TextUnitType.Sp),
       fontFamily = named?.let { RemoteFontFamily.Named(it) },
     )
-  return RemoteTextMeasurer(density, style).measurePaintBounds(text, style, density).width
+  return RemoteTextMeasurer(density, style).measurePaintBounds(text, style, density)
 }
 
 /**
@@ -296,13 +306,6 @@ internal fun RemoteDrawScope.drawLiveImage(
     p,
   )
 }
-
-/**
- * A bitmap resource as a named bitmap the host supplies ([WatchFaceData.resource]), drawn as
- * [placeholder] until it does.
- */
-internal fun resourceImage(name: String, placeholder: ImageBitmap): RemoteImageBitmap =
-  RemoteImageBitmap.createNamedRemoteImageBitmap(WatchFaceData.resource(name), placeholder)
 
 internal object Placeholders {
   /**

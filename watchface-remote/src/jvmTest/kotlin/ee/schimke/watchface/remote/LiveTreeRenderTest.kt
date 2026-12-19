@@ -8,6 +8,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.PixelMap
+import androidx.compose.ui.graphics.asComposeImageBitmap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
@@ -55,8 +56,9 @@ class LiveTreeRenderTest {
   private fun play(
     root: WatchFaceNode,
     named: Map<String, RcNamedValue> = emptyMap(),
+    images: Map<String, ImageBitmap> = emptyMap(),
   ): PixelMap {
-    val bytes = runBlocking { captureRemoteWatchFace(root, size) }
+    val bytes = runBlocking { captureRemoteWatchFace(root, size, images = images) }
     lateinit var image: ImageBitmap
     runSkikoComposeUiTest(Size(size.toFloat(), size.toFloat()), Density(1f)) {
       setContent {
@@ -730,6 +732,40 @@ class LiveTreeRenderTest {
       )
     assertTrue(notesOf(scene(photos)).isEmpty(), "photos are played")
     assertTrue(!play(scene(photos))[225, 225].isBlack(), "the photo placeholder did not draw")
+  }
+
+  @Test
+  fun aDesignsOwnImagesAreDrawnInPlaceOfThePlaceholders() {
+    val red =
+      org.jetbrains.skia
+        .Bitmap()
+        .apply {
+          allocN32Pixels(8, 8)
+          erase(org.jetbrains.skia.Color.RED)
+        }
+        .asComposeImageBitmap()
+    fun image(id: String, props: Map<String, String>, slots: Map<String, List<WatchFaceNode>>) =
+      WatchFaceNode(
+        id,
+        "wff/part-image",
+        mapOf("x" to "100", "y" to "100", "width" to "250", "height" to "250") + props,
+        slots,
+      )
+    val photo =
+      image(
+        "img",
+        emptyMap(),
+        mapOf(
+          "variants" to
+            listOf(WatchFaceNode("ph", "wff/photos", mapOf("source" to "[CONFIGURATION.album]"))),
+        ),
+      )
+    val photos = play(scene(photo), images = mapOf(WatchFaceData.photos("album") to red))
+    assertTrue(photos[225, 225].isRed(), "the design's photo was not drawn: ${photos[225, 225]}")
+    val resource = image("img", mapOf("resource" to "dial"), emptyMap())
+    val drawn = play(scene(resource), images = mapOf(WatchFaceData.resource("dial") to red))
+    assertTrue(drawn[225, 225].isRed(), "the design's bitmap was not drawn: ${drawn[225, 225]}")
+    assertTrue(!play(scene(resource))[225, 225].isRed(), "the placeholder is red")
   }
 
   @Test

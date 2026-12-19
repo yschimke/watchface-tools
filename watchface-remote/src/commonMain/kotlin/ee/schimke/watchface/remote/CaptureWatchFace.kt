@@ -75,15 +75,19 @@ public suspend fun captureRemoteWatchFace(
 private fun encodePng(image: ImageBitmap): ByteArray? =
   Image.makeFromBitmap(image.asSkiaBitmap()).encodeToData(EncodedImageFormat.PNG)?.bytes
 
-/** Captures a [WatchFaceNode] tree; [onNote] hears what Remote Compose could not play exactly. */
+/**
+ * Captures a [WatchFaceNode] tree; [onNote] hears what Remote Compose could not play exactly.
+ * [images] are the design's own bitmaps by named-bitmap name ([RemoteWatchFaceTree]).
+ */
 public suspend fun captureRemoteWatchFace(
   root: WatchFaceNode,
   sizePx: Int = WatchFaceDefaults.SIZE,
   densityDpi: Int = 320,
+  images: Map<String, ImageBitmap> = emptyMap(),
   onNote: (WatchFaceTreeNote) -> Unit = {},
 ): ByteArray =
   captureRemoteWatchFace(sizePx, densityDpi) {
-    RemoteWatchFaceTree(root, onNote)
+    RemoteWatchFaceTree(root, images, onNote)
   }
 
 /** Every component id in this tree, the root's included. */
