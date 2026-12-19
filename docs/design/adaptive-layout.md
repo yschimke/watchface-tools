@@ -718,7 +718,7 @@ Checks:
 | A designer authors a pose that is valid only at p = 1 | The validator samples every p and the combined-state grid |
 | Interrupted tweens run the full duration again | Spring channel (phase 4); acceptable meanwhile |
 | Editing semantics differ by platform (who sends `editing.*`?) | The host contract is explicit; `push-app` or the face host implements it in phase 3 |
-| Partial-alpha `rc/` components (`Node()` notes "an enclosing group's partial alpha is not applied to rc/ components") | Phase 2 threads a `RemoteFloat` alpha through `LocalWatchFaceFrame` so groups fade their `rc/` children |
+| Partial-alpha `rc/` components | Done (#170): a group's fixed alpha joins the frame alpha that every `rc/` canvas applies as a layer; live alpha already reached them that way |
 
 ### 8.2 Open questions
 

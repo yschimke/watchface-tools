@@ -61,15 +61,15 @@ Research note, 2026-12-18; updated 2026-12-19 with what this branch implemented 
 | `<Condition>`/`<Compare>` | Exported | **Played**: the first true branch, else the default. Was: default branch only |
 | Colour/list/boolean user settings, flavors | `wff/color-configuration`, `wff/list-configuration`, `wff/boolean-configuration`, `wff/flavors` | **Live**: each setting is a named value `watchface.config.<id>`; scene switches follow it, and `[CONFIGURATION.<id>.<n>]` colours work in `wff/` attributes and `rc/` colours alike. Was: the default only, `rc/` colours constant |
 | Ambient mode | `wff/variant mode=AMBIENT` on any target | **Any attribute** (colour, size, stroke width, dimming alpha) blends on `watchface.ambient`. Was: only an alpha variant that hides or reveals |
-| Gradients | **Typed now**: `wff/linear-gradient`, `wff/radial-gradient`, `wff/sweep-gradient` in `wff/fill`/`wff/stroke`. Was: `wff/raw` only | **Painted** (was: flat). A sweep gradient's expression-valued angles are drawn static |
+| Gradients | **Typed now**: `wff/linear-gradient`, `wff/radial-gradient`, `wff/sweep-gradient` in `wff/fill`/`wff/stroke`. Was: `wff/raw` only | **Painted** (was: flat). A sweep gradient's expression-valued angles are live: its stops turn and its span changes (#169) |
 | Fonts | `family` names a system font or a font asset (`res/font/<name>`); **typed** `wff/bitmap-fonts`/`wff/bitmap-font`/`wff/bitmap-character`/`wff/bitmap-word` and a `bitmapFont` property on texts. Was: system fonts only, BitmapFonts via `wff/raw`. The catalog's `assetRegistry` is still `null`: packing a font into the bundle is server work in progress | `family` is passed to the player's typeface loader; bitmap-font glyphs are host-supplied named bitmaps |
 | Bitmaps / backgrounds | `wff/part-image resource=…` | Named bitmaps: the design's own images when it ships them (`images`), else a faint frame until the host sets them (was: bounds outlined only) |
-| Photos (user album) | **Typed now**: `wff/photos` in a `wff/part-image`, `wff/photos-configuration`. Was: `wff/raw` only | The photo is the named bitmap `watchface.photos.<id>`: the design's own image (`images`) or a placeholder until the host sets it; `change` events are not played |
+| Photos (user album) | **Typed now**: `wff/photos` in a `wff/part-image`, `wff/photos-configuration`. Was: `wff/raw` only | The photo is the named bitmap `watchface.photos.<id>`: the design's own image (`images`) or a placeholder, and a host can swap it at runtime (`RcNamedValue.Image`, yschimke/rc-players#1295). A design that ships `watchface.photos.<id>.0`, `.1`, … cycles them on `change="TAP"` (#170) |
 | Wrist tilt | `wff/gyro` | **Played**: offsets by `watchface.accelerometer.*` (was: drawn untilted) |
 | Weather, heart rate | `[WEATHER.*]`, `[HEART_RATE]` in `wff/part-text.parameters` | **Read** from named values (`watchface.weather.*`, `watchface.heartRate`), with preview defaults. Was: `--` unless through a complication |
 | Second time zone | None (device zone only) | `rc/world-clock`, `rc/gmt-bezel`, `rc/world-time-ring`, and now any clock value at a UTC offset: `hour@+5:30`, `day@-8`, `hour24@+1`, `words@+9` (fixed offsets, no daylight saving) |
 | Stopwatch | None | **New**: `stopwatch.*` values and `rc/stopwatch-control` pushers; the document keeps the state, no host needed |
-| Animation and transitions | `wff/transform` presets, and **typed** `wff/animation` (duration, interpolation, repeat). Was: `wff/raw` only | A transform's `<Animation>` eases once from old to new value; `repeat`, `fps`, `angleDirection` are noted, not played. Frame-rate seconds (`rc/seconds-trail`, `rc/balance-wheel`, `rc/tourbillon`) |
+| Animation and transitions | `wff/transform` presets, and **typed** `wff/animation` (duration, interpolation, repeat). Was: `wff/raw` only | A transform's `<Animation>` eases from old to new value, and plays `repeat`, `fps` and `angleDirection` on the document clock from load (#169); for a live target those three shape the first play only. Frame-rate seconds (`rc/seconds-trail`, `rc/balance-wheel`, `rc/tourbillon`) |
 
 **What the verdicts mean.** A face is "Buildable in wff" when every element and setting maps to typed `wff/`
 builtins, with `wff/raw` not required. **Buildable in wff†** means the same, but using vocabulary added on this
@@ -87,7 +87,7 @@ named each time.
 | 3 | Dial | PW1 (maybe refreshed in PW2 [S-c]) | analog | 2–4 circular | **Buildable in wff** | — |
 | 4 | Pacific | PW1 | analog, diver-style | switchable layouts [S-u] | **Buildable in wff** | — |
 | 5 | Pilot | PW1 | analog | 2–4 | **Buildable in wff** | — |
-| 6 | Pilot Bold | PW1 | analog, heavy numerals | 2–4 | Partially | custom font asset [I]: typed as a `family`, but packing it into the bundle is still open |
+| 6 | Pilot Bold | PW1 | analog, heavy numerals | 2–4 | Partially | custom font asset [I]: typed as a `family` and packed as `res/font/<name>` (compose-preview-server#2283); uploads reach the hosted editor with its next release |
 | 7 | Radial | PW1 | analog + segmented radial complications | ~3 ranged [S-u] | **Buildable in wff†** | — (was: data-bound arc via `wff/raw`); in rc, `rc/arc segments` gives true segments |
 | 8 | Index | PW1 | digital clock on left edge | line-style (long text) | **Buildable in wff** | — |
 | 9 | Big Time | PW1 | digital, large numerals | 4–6 by layout | **Buildable in wff** | font fidelity [I] |
@@ -103,8 +103,8 @@ named each time.
 | 19 | Photos | PW1 era (via Google Photos) | digital over user photo, up to 30 photos | 1 line or 3 circular [S-c] | **Buildable in wff†** | rc: the host picks and changes the photo |
 | 20 | Adventure | PW2 2023 | analog (or digital) + day/date | 4, +4 arcs | **Buildable in wff†** | — (was: arcs in wff; rc layout switch default-only) |
 | 21 | Analog Arcs | PW2 | analog, arc slots | up to 8 | **Buildable in wff†** | — (as Adventure) |
-| 22 | Analog Bold | PW2 | analog, Android 14 lock-clock style | multiple colours | Partially | bespoke typeface [I]: font packing still open |
-| 23 | Digital Bold | PW2 | big bold digits | up to 3 | Partially | bespoke typeface [I]: font packing still open |
+| 22 | Analog Bold | PW2 | analog, Android 14 lock-clock style | multiple colours | Partially | bespoke typeface [I]: a font asset, packed as for #6 |
+| 23 | Digital Bold | PW2 | big bold digits | up to 3 | Partially | bespoke typeface [I]: a font asset, packed as for #6 |
 | 24 | Large Scale | PW2 | large digital | 1 slot or weather [S-c] | **Buildable in wff** | — (was: rc showed `[WEATHER.*]` as `--`) |
 | 25 | Rotation | PW2 | analog + date [S-c] | 0 or 1 [S-c] | **Buildable in wff** (per the "analog + date" reading) | under-specified |
 | 26 | Accessible | PW2 | large digital: Circular, Linear, Stacked, Just Time | 0–1 | **Buildable in wff** | — |
@@ -374,11 +374,13 @@ https://the5krunner.com/2025/12/03/every-google-pixel-watch-4-watchface-options/
   | ![Photo face, before](pixel-faces/before/photos-album.png) | ![Photo face, after](pixel-faces/after/photos-album.png) |
 
   *After:* the photo is the design's own sample (`designs/photos-album.sample.png`, an original drawn landscape),
-  written into the document as `watchface.photos.album` through `RemoteWatchFaceTree`'s `images`; with no image the
-  named bitmap is a placeholder frame. The linear-gradient scrim is painted, and `[MONTH_S]` and `[BATTERY_PERCENT]`
-  read. *Before:* only the
-  image's bounds were outlined, the scrim was flat and the sources read `--`. *Still approximate:* `change="TAP"` is
-  not played (noted); the host changes the photo.
+  written into the document as `watchface.photos.album.0` through `RemoteWatchFaceTree`'s `images`, with a second
+  photo as `.1`; a tap on the photo shows the next one (#170), as in the tapped render below. With no image the
+  named bitmap is a placeholder frame, and a host can swap it at runtime (yschimke/rc-players#1295). The
+  linear-gradient scrim is painted, and `[MONTH_S]` and `[BATTERY_PERCENT]` read. *Before:* only the image's bounds
+  were outlined, the scrim was flat and the sources read `--`.
+
+  ![Photo face after a tap, showing the second photo](pixel-faces/after/photos-album-tapped.png)
 
 ### Pixel Watch 2 (October 2023)
 
@@ -573,7 +575,7 @@ https://www.androidcentral.com/wearables/google-pixel-watch-4-review
   - **Missing:** an eased transition or animation primitive, in WFF an `<Animation>` inside `<Transform>` (only via
     `wff/raw`); and in rc, a tween value source.
 - **Now: Buildable in wff†** [I]: `wff/animation` (duration, interpolation, repeat) is typed. The rc lane eases each
-  change once; `repeat`, `fps` and `angleDirection` are noted, not played.
+  change, and plays `repeat`, `fps` and `angleDirection` (#169).
 
 #### 33. Rushhour
 
@@ -849,15 +851,15 @@ have an answer, in three places:
 
 | Rank | Building block (faces at 869d990) | Status | Where and how |
 | --- | --- | --- | --- |
-| 1 | Data-bound arc sweep in the WFF lane (10) | **Closed** in the catalog and the player; WFF export open | `wff/transform.target` takes `startAngle`, `endAngle` (written inside the `<Arc>`) and `thickness` (inside the `<Stroke>`); `fillWith` = `ranged-value`, `goal-progress`, `battery`, `steps-goal` writes the clamped sweep. The player plays them live. Track, Active and Field above. |
+| 1 | Data-bound arc sweep in the WFF lane (10) | **Closed** in the catalog, the player and WFF export (compose-ui-builder#1561) | `wff/transform.target` takes `startAngle`, `endAngle` (written inside the `<Arc>`) and `thickness` (inside the `<Stroke>`); `fillWith` = `ranged-value`, `goal-progress`, `battery`, `steps-goal` writes the clamped sweep. The player plays them live. Track, Active and Field above. |
 | 2 | Live user settings in the rc lane (10, ~25 use settings) | **Closed** | `wff/*-configuration` are named values `watchface.config.<id>`; colours `watchface.config.<id>.<n>` follow them unless the host sets them. Scene list and boolean switches, `wff/` colours and every `rc/` colour property read them. The theme face above. |
-| 3 | Expressions in the rc lane (3–4) | **Closed**, with noted exceptions | `WffExpressions.kt` compiles arithmetic, comparisons, logic, `?:`, the numeric functions and the clock, battery, health, weather, accelerometer, complication and configuration sources. `<Condition>` draws its first true `<Compare>`. Both Concentric recreations above. |
-| 4 | Bundled fonts (4–6 [mostly I]) | **Partly closed** | Catalog: `family` names a font asset (`res/font/<name>`); `wff/bitmap-fonts`, `wff/bitmap-font`, `wff/bitmap-character`, `wff/bitmap-word` and `bitmapFont` on texts. Player: passes `family` to the typeface loader; glyphs are host bitmaps. Server: packs font assets as `res/font/<name>` (yschimke/compose-preview-server#2283, merged). **Open:** accepting font uploads in the design asset store (compose-ui-builder). |
+| 3 | Expressions in the rc lane (3–4) | **Closed**, with noted exceptions | `WffExpressions.kt` compiles arithmetic, comparisons, logic, `?:`, the numeric functions and the clock, battery, health, weather, accelerometer, complication and configuration sources, the bitwise operators, and the text functions `subText`, `textLength`, `numberFormat` (negative subpatterns, `%`, `‰`) and `icuText`/`icuBestText` (English) (#171). `<Condition>` draws its first true `<Compare>`. **Still noted:** `[UTC_TIMESTAMP]`, which no live value holds to the millisecond, and `numberFormat` currency and exponents. Both Concentric recreations above. |
+| 4 | Bundled fonts (4–6 [mostly I]) | **Partly closed** | Catalog: `family` names a font asset (`res/font/<name>`); `wff/bitmap-fonts`, `wff/bitmap-font`, `wff/bitmap-character`, `wff/bitmap-word` and `bitmapFont` on texts. Player: passes `family` to the typeface loader; glyphs are host bitmaps. Server: packs font assets as `res/font/<name>` (yschimke/compose-preview-server#2283, merged). Design asset store accepts TTF/OTF uploads (compose-ui-builder#1561, merged); end to end once the server picks up that release. |
 | 5 | Label ring turned by a value (2–3) | **Closed** | `rotation` and `rotationSweep` on `rc/scale`, `rc/scale-labels` (upright labels stay level) and `rc/repeat`. In WFF, custom transforms, now played. Concentric above. |
 | 6 | Typed gradient paint (3–4) | **Closed** | `wff/linear-gradient`, `wff/radial-gradient`, `wff/sweep-gradient` in `wff/fill` / `wff/stroke`, colours may be `[CONFIGURATION.<id>.<n>]`; the player paints them. Colourform above. |
-| 7 | Ambient variants beyond alpha in rc (all restyling faces [I]) | **Closed** for `wff/variant` | Any attribute's AMBIENT variant blends on `watchface.ambient`. **Open:** `rc/` components have no ambient colour of their own (the `ambientColor` suggested here was not added), and an enclosing group's partial alpha is not applied to them (noted). The ambient face above. |
+| 7 | Ambient variants beyond alpha in rc (all restyling faces [I]) | **Closed** | Any attribute's AMBIENT variant blends on `watchface.ambient`, and so does any `rc/` colour property, derived shades included; an enclosing group's partial alpha fades `rc/` components too (#170). Exported Kotlin draws the interactive colour. The ambient face above. |
 | 8 | Photos builtin (2–3) | **Closed**; a feed stays out of scope | `wff/photos` and `wff/photos-configuration`; the player draws `watchface.photos.<id>`. Photos above. |
-| 9 | Eased transition (2–3) | **Partly closed** | `wff/animation` (duration, interpolation, controls, repeat, fps, angleDirection) inside `wff/transform`; the player eases each change once at frame rate. **Open:** `repeat`, `fps`, `angleDirection` (noted), and an `animate(…)` source for `rc/` properties. |
+| 9 | Eased transition (2–3) | **Closed**, with one note | `wff/animation` (duration, interpolation, controls, repeat, fps, angleDirection) inside `wff/transform`; the player plays all of them on the document clock from load (#169). For a live target, `fps` and `angleDirection` shape the first play; later changes ease directly. **Open:** an `animate(…)` source for `rc/` properties. |
 | 10 | Weather and heart rate outside complications in rc (2) | **Closed** | `[WEATHER.*]`, `[HEART_RATE]` and the other device sources read `watchface.*` named values with preview defaults. Large Scale and Expedition above. |
 | 11 | Polygon/path shape (1–2 [I]) | **Closed in rc**, open in WFF | `rc/polygon`: rounded polygons and stars. WFF has no polygon element; an exported face needs a bitmap. Modular above. |
 | 12 | Repeat/pattern fill (1) | **Closed in rc** | `rc/repeat`: a dot, capsule, rounded rectangle or line round a ring or over a grid, tilted, alternating, turned by a value. Weave above. |
@@ -881,13 +883,16 @@ have an answer, in three places:
   constant centre and size).
 - **Remote Compose limits**, from `watchface-remote/README.md` and `docs/design/watch-face-features.md`, each
   reported through `onNote` where it applies:
-  - text functions (`numberFormat`, `icuText`, `subText`, `textLength`) and bitwise operators, and
-    `[UTC_TIMESTAMP]`, which a float cannot hold to the millisecond;
-  - an `<Animation>`'s `repeat`, `fps` and `angleDirection`;
-  - a sweep gradient whose angles are expressions (drawn static), and gradients held as raw XML;
-  - `<Photos>` `change` events (the host changes the photo), `<Launch>`, and raw WFF;
-  - bitmaps, hand bitmaps, glyphs and photos are not in the document: the host supplies them as named bitmaps, and a
-    placeholder shows until it does;
-  - an enclosing group's partial alpha on `rc/` components, and an ambient colour for them;
-  - time zones are fixed offsets without daylight saving; the stopwatch's limits under rank 14.
+  - `[UTC_TIMESTAMP]`, which no live value holds to the millisecond, and `numberFormat` currency and exponents;
+    live values round as 32-bit floats;
+  - for an animation of a live value, `fps` and `angleDirection` shape its first play only;
+  - gradients held as raw XML, `<Launch>`, raw WFF, and `<Photos>` `change` other than `TAP`;
+  - a tap region ignores a group's rotation or scale (photos and the stopwatch);
+  - time zones are fixed offsets without daylight saving, which needs a time zone source in the player; the
+    stopwatch's limits under rank 14.
+
+  Closed since the first pass: text functions and bitwise operators (#171), animation `repeat`, `fps` and
+  `angleDirection` and live sweep gradients (#169), partial alpha and ambient colours on `rc/` components and photos
+  that change on tap (#170), and design images in the document plus host-swapped named bitmaps (#167,
+  yschimke/rc-players#1295).
 - **Outside both lanes:** a polygon in WFF itself, a wearer-picked second zone, and Arts & Culture's online feed.
