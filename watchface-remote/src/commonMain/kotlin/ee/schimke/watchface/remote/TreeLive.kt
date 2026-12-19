@@ -249,9 +249,10 @@ internal class LiveNode(
           "eases directly at the player's frame rate",
       )
     }
-    // Once the plays end, a later change of a live value eases as a transform without them does.
+    // Once the plays end, a later change of a live value eases as a transform without them does; a
+    // constant target rests where the last play ended ([played]'s turned end).
     val settled =
-      if (to.constantValueOrNull != null) to else animateRemoteFloat(to, duration, type, spec)
+      if (to.constantValueOrNull != null) null else animateRemoteFloat(to, duration, type, spec)
     return played(from, to, duration, type, spec, repeat, fps, direction, settled)
   }
 
@@ -259,8 +260,10 @@ internal class LiveNode(
    * An `<Animation>` played on the document's own clock from load, as the Watch Face Format plays
    * it: [repeat] more times after the first (`-1` for ever), each play starting again from [from];
    * time advancing in whole frames at [fps]; an angle turning the way [direction] says. Once the
-   * last play ends it is [settled], the player's own ease of [to], which by then has reached it and
-   * eases any later change.
+   * last play ends it is [settled], the player's own ease of a live [to], which by then has reached
+   * it and eases any later change; with none, where the play ended: an angle turned the way
+   * [direction] says rests at that turned end (-10° after turning back from 10° to 350°), as the
+   * reference renderer settles it, so a transform after it starts from there.
    */
   private fun played(
     from: RemoteFloat,
@@ -271,7 +274,7 @@ internal class LiveNode(
     repeat: Int,
     fps: Int?,
     direction: String?,
-    settled: RemoteFloat,
+    settled: RemoteFloat?,
   ): RemoteFloat {
     val end =
       when (direction) {
@@ -290,7 +293,7 @@ internal class LiveNode(
         interpolateRemoteFloat(progress, from, end, type)
       }
     if (repeat < 0) return value
-    return selectIfLt(time, (duration * (repeat + 1)).rf, value, settled)
+    return selectIfLt(time, (duration * (repeat + 1)).rf, value, settled ?: end)
   }
 
   /**

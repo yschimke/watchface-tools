@@ -1051,6 +1051,33 @@ class LiveTreeRenderTest {
     assertTrue(!round[225, 40].isRed(), "the stick went back through twelve")
   }
 
+  /**
+   * Once a counter-clockwise play from 10° to 350° ends, the angle rests at -10°, where it turned
+   * to, as the reference renderer settles it, not at 350°: a transform after it starts from there.
+   */
+  @Test
+  fun aTurnedAngleSettlesWhereItTurnedTo() {
+    val back = turnedStick(animation("angleDirection" to "COUNTER_CLOCKWISE"))
+    val stick = back.slots.getValue("content").single()
+    val then =
+      WatchFaceNode(
+        "t2",
+        "wff/transform",
+        mapOf("target" to "angle", "value" to "180"),
+        mapOf(
+          "content" to
+            listOf(WatchFaceNode("anim2", "wff/animation", mapOf("duration" to "2", "fps" to "2"))),
+        ),
+      )
+    val chained =
+      scene(stick.copy(slots = mapOf("variants" to stick.slots.getValue("variants") + then)))
+    // One second in, the first play has ended and the second is half way from -10° to 180°: 85°,
+    // just above three o'clock. From 350° it would be half way to 265°, by nine.
+    val image = play(chained, animationSeconds = 1f)
+    assertTrue(image[380, 215].isRed(), "the second turn did not start from -10°")
+    assertTrue(!image[70, 240].isRed(), "the second turn started from 350°")
+  }
+
   @Test
   fun anAnimationOfALiveValueNotesWhatOnlyItsFirstPlayHas() {
     val animation = animation("fps" to "2")
