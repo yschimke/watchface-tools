@@ -11,6 +11,7 @@ import ee.schimke.composeai.rccreation.compose.state.RemoteBoolean
 import ee.schimke.composeai.rccreation.compose.state.RemoteColor
 import ee.schimke.composeai.rccreation.compose.state.RemoteFloat
 import ee.schimke.composeai.rccreation.compose.state.RemoteImageBitmap
+import ee.schimke.composeai.rccreation.compose.state.RemotePaint
 import ee.schimke.composeai.rccreation.compose.state.RemoteString
 import ee.schimke.composeai.rccreation.compose.state.createNamedRemoteImageBitmap
 import ee.schimke.composeai.rccreation.compose.state.rb
@@ -896,7 +897,78 @@ private fun PartText(live: LiveNode, shown: Shown, context: TreeContext, box: Li
     template(raw, p["parameters"], context.complicationSlot, context.compiler) {
       context.note(node, it)
     }
-  TreeText(live, shown, context, box, text, 32f)
+  if (!p["circleStartAngle"].isNullOrBlank()) {
+    CircularText(live, shown, context, box, text)
+  } else {
+    TreeText(live, shown, context, box, text, 32f)
+  }
+}
+
+/**
+ * A part-text laid along a circle (`<TextCircular>`): centred in the part and as big as it unless
+ * the circle says, between its start and end angles.
+ */
+@Composable
+private fun CircularText(
+  live: LiveNode,
+  shown: Shown,
+  context: TreeContext,
+  box: LiveBox,
+  text: RemoteString,
+) {
+  val p = live.props
+  if (!p["bitmapFont"].isNullOrBlank()) {
+    context.note(live.node, "a bitmap font along a circle is drawn with the default font")
+  }
+  val color = fade(live.color("color") ?: RemoteColor(0xFFFFFFFF.toInt()), shown.alpha)
+  val align = ALIGN[p["align"]?.uppercase()] ?: WatchFaceTextAlign.CENTER
+  // The path is a constant: a circle that moves is drawn where it starts.
+  fun constant(attribute: String, fallback: () -> Float): Float {
+    val value = live.number(attribute, null) ?: return fallback()
+    return value.constantValueOrNull
+      ?: fallback().also {
+        context.note(live.node, "a live `$attribute` is drawn at its default; angles may move")
+      }
+  }
+  fun boxValue(value: RemoteFloat, what: String): Float =
+    value.constantValueOrNull
+      ?: 0f.also { context.note(live.node, "a live part $what is not followed by its circle") }
+  val boxX = boxValue(box.x, "x")
+  val boxY = boxValue(box.y, "y")
+  val boxWidth = boxValue(box.width, "width")
+  val boxHeight = boxValue(box.height, "height")
+  val centerX = boxX + constant("circleCenterX") { boxWidth / 2f }
+  val centerY = boxY + constant("circleCenterY") { boxHeight / 2f }
+  val radius =
+    minOf(constant("circleWidth") { boxWidth }, constant("circleHeight") { boxHeight }) / 2f
+  val start = live.float("circleStartAngle", 0f)
+  val end =
+    live.number("circleEndAngle", null)
+      ?: start.also {
+        context.note(live.node, "circleEndAngle is unset; the text is placed at circleStartAngle")
+      }
+  val clockwise = !p["circleDirection"].equals("COUNTER_CLOCKWISE", ignoreCase = true)
+  val fontSize = live.float("fontSize", 32f)
+  val size = fontSize.constantValueOrNull ?: 32f
+  val face = typeface(p["family"])
+  val anchor =
+    when (align) {
+      WatchFaceTextAlign.START -> start
+      WatchFaceTextAlign.CENTER -> (start + end) / 2f
+      WatchFaceTextAlign.END -> end
+    }
+  // Glyphs stand outward from the baseline on clockwise text, so it sits a cap height inside the
+  // circle; on counter-clockwise text they hang inward, so it sits a descent inside.
+  val baseline = radius - size * (if (clockwise) CAP_HEIGHT else DESCENT)
+  val width = measuredTextWidth(text, fontSize)
+  WatchFaceCanvas {
+    val paint = RemotePaint {
+      this.color = color
+      textSize = fontSize
+      if (face != null) typeface = face
+    }
+    drawTextAlongCircle(text, centerX, centerY, baseline, anchor, width, align, clockwise, paint)
+  }
 }
 
 /** Text drawn with its live size, colour and family, or with its bitmap font. */

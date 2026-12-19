@@ -146,6 +146,10 @@ public fun RemoteTickRing(
  * degrees, 0 at twelve o'clock), each glyph turned to the tangent. WFF has no curved text before
  * format version 4, and then only a fixed `<TextCircular>`. Glyphs are spaced by an estimated
  * advance of [fontSize] x [advance]; [outside] reads the text from outside the ring, bottom-up.
+ *
+ * With a [source], the text is live instead: a slot's `complication.<slot>.text` or `.title`, or
+ * anything [RemoteValueText] shows (`words`, `steps`, `hour24@+5:30`, a value the host sets), laid
+ * along the circle with its measured glyph advances.
  */
 @Composable
 @RemoteComposable
@@ -159,7 +163,31 @@ public fun RemoteCurvedText(
   color: Long = 0xFFFFFFFF,
   outside: Boolean = false,
   advance: Float = 0.62f,
+  source: String = "",
 ) {
+  if (source.isNotBlank()) {
+    val live = valueText(source.trim(), 0)
+    val width = measuredTextWidth(live, fontSize.rf)
+    WatchFaceCanvas {
+      val p = paint(color) { textSize = fontSize.rf }
+      // Glyphs centred on the radius, as the fixed text's are: the baseline half a glyph inward
+      // when they stand outward, half a glyph outward when they hang inward.
+      val baseline =
+        if (outside) radius + fontSize * GLYPH_MIDDLE else radius - fontSize * GLYPH_MIDDLE
+      drawTextAlongCircle(
+        live,
+        centerX,
+        centerY,
+        baseline,
+        angle.rf,
+        width,
+        WatchFaceTextAlign.CENTER,
+        clockwise = !outside,
+        paint = p,
+      )
+    }
+    return
+  }
   if (text.isEmpty()) return
   WatchFaceCanvas {
     val p = paint(color) { textSize = fontSize.rf }
@@ -207,6 +235,9 @@ public fun RemoteWorldClock(
       (minutes % 60f).toRemoteStringWithPadding(2, 0, PAD_TWO)
   WatchFaceText(text, x, y, width, height, fontSize, color)
 }
+
+/** A glyph's middle above its baseline, as a fraction of the font size. */
+private const val GLYPH_MIDDLE = 0.35f
 
 private const val PAD_TWO: Int =
   ee.schimke.composeai.rccreation.common.TextFromFloat.PAD_PRE_ZERO or

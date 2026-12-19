@@ -77,6 +77,11 @@ The tree plays a design live, not as a snapshot:
 - Linear, radial and sweep gradients paint fills and strokes; a font asset's `family` is passed to
   the player; bitmaps, hand bitmaps, photos and bitmap font glyphs are named bitmaps the host
   supplies, drawn as placeholders until it does.
+- A part-text with `circleStartAngle` (WFF `<TextCircular>`) lays its live template along a circle
+  between its start and end angles, by its `align` and `circleDirection`. The circle is a
+  constant (a live centre or size is drawn at its default, with a note); the angles may move. Its
+  glyph height above and below the baseline is estimated from the font size, and a bitmap font is
+  drawn with the default font.
 
 | Analog template | Digital template | A Remote Compose-only face |
 | --- | --- | --- |
@@ -222,5 +227,5 @@ complication, the editor's focus) are proposed in
 | `rc/day-progress-ring` | `RemoteDayProgressRing` | As above, over the day. |
 | `rc/seconds-trail` | `RemoteSecondsTrail` | A frame-rate arc through the minute. |
 | `rc/tick-ring` | `RemoteTickRing` | Any number of ticks from one loop; WFF spells each as a rotated group. |
-| `rc/curved-text` | `RemoteCurvedText` | Text round a circle at any format version. |
+| `rc/curved-text` | `RemoteCurvedText` | Text round a circle at any format version; with `source`, a live string (`complication.<slot>.text` or `.title`, or any `rc/value-text` value), which WFF's `<TextCircular>` shows only inside a complication. |
 | `rc/world-clock` | `RemoteWorldClock` | WFF has only the device's own time zone. |

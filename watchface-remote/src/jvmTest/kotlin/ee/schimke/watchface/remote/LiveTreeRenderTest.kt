@@ -864,4 +864,123 @@ class LiveTreeRenderTest {
     assertTrue(notes.any { it.nodeId == "t-x" && "UTC_TIMESTAMP" in it.message }, "$notes")
     assertTrue(notes.any { it.nodeId == "b" && "numberformat" in it.message }, "$notes")
   }
+
+  private fun PixelMap.reds(xs: IntRange, ys: IntRange): Int = xs.sumOf { x ->
+    ys.count { y -> this[x, y].isRed() }
+  }
+
+  private fun slotText(text: String) =
+    mapOf("watchface.complication.1.text" to RcNamedValue.Text(text))
+
+  @Test
+  fun aCircularPartTextInAComplicationShowsTheSlotTextAlongItsArc() {
+    val text =
+      WatchFaceNode(
+        "rim",
+        "wff/part-text",
+        mapOf(
+          "x" to "0",
+          "y" to "0",
+          "width" to "450",
+          "height" to "450",
+          "text" to "%s",
+          "parameters" to "[COMPLICATION.TEXT]",
+          "fontSize" to "40",
+          "color" to "#ffff0000",
+          "align" to "CENTER",
+          "circleStartAngle" to "60",
+          "circleEndAngle" to "120",
+        ),
+      )
+    val body =
+      WatchFaceNode(
+        "short",
+        "wff/complication",
+        mapOf("type" to "SHORT_TEXT"),
+        mapOf("content" to listOf(text)),
+      )
+    val slot =
+      WatchFaceNode(
+        "slot",
+        "wff/complication-slot",
+        mapOf(
+          "slotId" to "1",
+          "supportedTypes" to "SHORT_TEXT",
+          "x" to "0",
+          "y" to "0",
+          "width" to "450",
+          "height" to "450",
+          "boundsType" to "RECTANGLE",
+        ),
+        mapOf("variants" to listOf(body)),
+      )
+    val image = play(scene(slot), slotText("MON 61"))
+    // Centred on three o'clock, just inside the rim: glyphs from radius ~195 to 225.
+    val rim = image.reds(410..449, 150..300)
+    assertTrue(rim > 80, "no slot text along the arc at three o'clock: $rim red pixels")
+    // Not in the box: nothing in the middle of the face, nothing at twelve.
+    assertEquals(0, image.reds(120..330, 190..260), "the text was drawn in its box")
+    assertEquals(0, image.reds(150..300, 0..40), "the text reached twelve o'clock")
+    // It is the slot's own text: a longer one spans more of the arc.
+    val longer = play(scene(slot), slotText("MONDAY 61 SUNNY")).reds(380..449, 60..390)
+    assertTrue(longer > play(scene(slot), slotText("M")).reds(380..449, 60..390), "not live")
+  }
+
+  @Test
+  fun aCounterClockwiseCircularTextReadsAlongTheBottomInsideTheRim() {
+    val text =
+      WatchFaceNode(
+        "rim",
+        "wff/part-text",
+        mapOf(
+          "text" to "BOTTOM",
+          "fontSize" to "40",
+          "color" to "#ffff0000",
+          "align" to "START",
+          "circleStartAngle" to "210",
+          "circleEndAngle" to "150",
+          "circleDirection" to "COUNTER_CLOCKWISE",
+        ),
+      )
+    val image = play(scene(text))
+    // From seven o'clock towards five, along the bottom of the face, inside it.
+    assertTrue(image.reds(100..224, 380..449) > 80, "no text from seven o'clock")
+    assertEquals(0, image.reds(0..449, 0..300), "the text left the bottom of the face")
+  }
+
+  private fun curved(vararg more: Pair<String, String>) =
+    WatchFaceNode(
+      "curve",
+      "rc/curved-text",
+      mapOf(
+        "text" to "FIXED",
+        "radius" to "150",
+        "angle" to "90",
+        "fontSize" to "40",
+        "color" to "#ffff0000",
+      ) + more,
+    )
+
+  @Test
+  fun curvedTextWithASourceShowsTheHostSetText() {
+    val image = play(scene(curved("source" to "complication.1.text")), slotText("WWWW"))
+    // Centred on three o'clock at radius 150: about x 375.
+    val shown = image.reds(340..410, 150..300)
+    assertTrue(shown > 80, "the host's text is not along the circle: $shown red pixels")
+    assertTrue(
+      play(scene(curved("source" to "complication.1.text")), slotText("WWWWWWWW"))
+        .reds(300..420, 60..390) > shown,
+      "the curved text does not follow the host's text",
+    )
+  }
+
+  @Test
+  fun curvedTextWithoutASourceDrawsItsFixedTextAsBefore() {
+    val fixed = play(scene(curved()))
+    assertTrue(fixed.reds(340..410, 150..300) > 40, "the fixed text is not drawn")
+    val blank = play(scene(curved("source" to "")))
+    for (x in 0 until size step 3) for (y in 0 until size step 3) {
+      assertEquals(fixed[x, y], blank[x, y], "an empty source changed the fixed text at $x,$y")
+    }
+  }
 }

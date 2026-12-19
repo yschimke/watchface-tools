@@ -1234,6 +1234,13 @@ private fun basicList(): List<WatchFaceFeatures.Feature> =
         argument = WatchFaceFeatures.ArgumentKind.BOOLEAN,
         trueWhen = "outside",
       ),
+      text(
+        "source",
+        "",
+        "Shows a live string instead of `text`: `complication.<slot>.text` or `.title`, or " +
+          "any `rc/value-text` value (`words`, `steps`, `hour24@+5:30`, a value the host " +
+          "sets). Empty draws `text`.",
+      ),
     ) {
       RemoteCurvedText(
         it.string("text"),
@@ -1244,6 +1251,7 @@ private fun basicList(): List<WatchFaceFeatures.Feature> =
         it.float("fontSize"),
         it.color("color"),
         it.string("placement") == "outside",
+        source = it.string("source"),
       )
     },
     feature(

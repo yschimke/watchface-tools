@@ -24,8 +24,8 @@ from.
 ### XML projection: `statusSemantics.xmlProjection`
 
 The builtins added for the Pixel-face gaps — gradients, `wff/photos` and `wff/photos-configuration`, bitmap fonts,
-`wff/animation`, arc-sweep transform targets with the `fillWith` presets, `bitmapFont` on texts, and the asset kinds of
-`family` and `resource` — have no code in compose-ui-builder. The catalog declares how each projects to WFF XML in
+`wff/animation`, arc-sweep transform targets with the `fillWith` presets, `bitmapFont` on texts, a part-text's circle
+(`circleStartAngle` and the rest, written as `<TextCircular>`), and the asset kinds of `family` and `resource` — have no code in compose-ui-builder. The catalog declares how each projects to WFF XML in
 `statusSemantics.xmlProjection` (element and attributes, placement inside the parent's output, replacement, element
 overrides, value presets, asset kinds and sibling order), and compose-ui-builder's catalog-agnostic `XmlProjection`
 interprets it for export, import and validation. The vocabulary is documented in compose-ui-builder's

@@ -2482,6 +2482,12 @@
                         "inside",
                         "outside"
                     ]
+                },
+                {
+                    "name": "source",
+                    "jsonType": "string",
+                    "default": "",
+                    "notes": "Shows a live string instead of `text`: `complication.<slot>.text` or `.title`, or any `rc/value-text` value (`words`, `steps`, `hour24@+5:30`, a value the host sets). Empty draws `text`."
                 }
             ],
             "call": {
@@ -2538,6 +2544,12 @@
                         "value": "boolean",
                         "default": "inside",
                         "trueWhen": "outside"
+                    },
+                    {
+                        "parameter": "source",
+                        "property": "source",
+                        "value": "string",
+                        "default": ""
                     }
                 ]
             }

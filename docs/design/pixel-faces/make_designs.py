@@ -791,7 +791,111 @@ def photos():
     d.write(d.scene(content, face=[d.configurations(album)]))
 
 
+RANGED_FRACTION = ("clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / "
+                   "([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN]), 0, 1)")
+
+
+def polar(angle, r):
+    """The point at WFF angle (degrees, 0 at twelve, clockwise) and radius r about the centre."""
+    a = math.radians(angle)
+    return C + r * math.sin(a), C - r * math.cos(a)
+
+
+def curry():
+    """Curry-style: an analog dial, an orange digital block and four rim complications, one of
+    them a band whose text runs along the rim."""
+    d = Design("curry-rim-text", "Curry-style rim complications")
+    orange, track, brown = "#ffff8c1a", "#ff3a2316", "#ff2e1c12"
+    content = [d.disc(C, C, 225, fill="#ff000000")]
+    # The minute track: sixty ticks, every fifth longer and brighter.
+    for i in range(60):
+        major = i % 5 == 0
+        mark = (d.rect(C - 2, 30, 4, 14, "#ffffffff", radius=2) if major
+                else d.rect(C - 1, 30, 2, 7, "#ff8a8a8a"))
+        content.append(d.group([mark], angle=i * 6))
+    # Numerals 1-12, upright.
+    for hour in range(1, 13):
+        x, y = polar(hour * 30, 160)
+        content.append(d.text(round(x) - 24, round(y) - 18, 48, 36, str(hour), 30, "#ffffffff"))
+    # The inner seconds scale: a dashed ring, labelled every five seconds below the block.
+    for i in range(60):
+        dash = d.rect(C - 1, C - 128, 2, 6 if i % 5 else 9, "#ff5c5c5c")
+        content.append(d.group([dash], angle=i * 6))
+    for second in range(10, 55, 5):
+        x, y = polar(second * 6, 108)
+        content.append(d.text(round(x) - 16, round(y) - 10, 32, 20, f"{second:02d}", 13,
+                              "#ff8f8f8f"))
+    # The digital block: date, time with seconds, temperature.
+    content += [
+        d.text(150, 118, 150, 26, "%s-%s", 22, orange, "[MONTH_Z]\n[DAY_Z]"),
+        d.time(110, 144, 230, 42, "hh:mm:ss", 36, orange),
+        d.text(150, 186, 150, 26, "%d°", 22, orange, "[WEATHER.TEMPERATURE]"),
+    ]
+
+    def rim_arc(slot_id, start, end, icon):
+        """A ranged-value arc on the rim, filled by the value, a dot at the fill's end, and the
+        value and an icon just before its start."""
+        sweep = end - start
+        dot = d.disc(C, C - 216, 8, fill=orange)
+        turn = d.node("wff/transform", target="angle", rotateWith="custom",
+                      value=f"{start} + {sweep} * {RANGED_FRACTION}")
+        vx, vy = polar(start - 8, 214)
+        ix, iy = polar(start - 18, 214)
+        body = [
+            d.arc(C, C, 216, start, end, track, 12),
+            d.arc(C, C, 216, start, end, orange, 12, fill_with="ranged-value"),
+            d.group([turn, dot]),
+            d.text(round(vx) - 20, round(vy) - 12, 40, 24, "%s", 18, "#ffffffff",
+                   "[COMPLICATION.TEXT]"),
+            d.text(round(ix) - 12, round(iy) - 12, 24, 24, icon, 16, orange),
+        ]
+        return d.slot(slot_id, 0, 0, 450, 450, "RANGED_VALUE",
+                      [d.layout("RANGED_VALUE", body)], bounds="RECTANGLE")
+
+    def rim_band(slot_id, start, end):
+        """A short-text slot drawn as a dark band on the rim, its text written along it."""
+        band = d.arc(C, C, 212, start, end, brown, 26)
+        text = d.node(
+            "wff/part-text",
+            None,
+            text="%s",
+            parameters="[COMPLICATION.TEXT]",
+            x=0,
+            y=0,
+            width=450,
+            height=450,
+            fontSize=19,
+            color="#ffffd9b8",
+            align="CENTER",
+            circleStartAngle=start,
+            circleEndAngle=end,
+            circleWidth=432,
+            circleHeight=432,
+        )
+        return d.slot(slot_id, 0, 0, 450, 450, "SHORT_TEXT", [d.layout("SHORT_TEXT", [band, text])],
+                      bounds="RECTANGLE")
+
+    content += [
+        rim_arc(1, 316, 356, "⚡"),
+        rim_arc(2, 232, 290, "♥"),
+        rim_arc(3, 136, 182, "✦"),
+        rim_band(4, 18, 102),
+        d.hand("hour", 14, 102, "#fff4f4f4", tail=14, radius=7),
+        d.hand("minute", 10, 150, "#fff4f4f4", tail=14, radius=5),
+        d.hand("second-sweep", 3, 172, orange, tail=28),
+        d.disc(C, C, 8, fill="#ff000000", stroke=orange, width=3),
+    ]
+    d.write(d.scene(content, clock="ANALOG"))
+    v = {"watchface.weather.temperature": 59}
+    v.update(slot_values(1, "83", value=83, low=0, high=100))
+    v.update(slot_values(2, "75", value=75, low=40, high=180))
+    v.update(slot_values(3, "0", value=0, low=0, high=100))
+    v.update(slot_values(4, "☾ MON 61°"))
+    values(d.doc_id, {"values": v})
+
+
 if __name__ == "__main__":
     for make in [track, active, field, concentric_rc, concentric_wff, colourform, prime,
-                 expedition, chronograph, modular, weave, large_scale, themes, ambient, photos]:
+                 expedition, chronograph, modular, weave, large_scale, themes, ambient, photos,
+                 curry]:
         make()
