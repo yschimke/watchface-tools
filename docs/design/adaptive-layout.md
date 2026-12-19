@@ -397,7 +397,7 @@ of §5.1's gating, which it replaces at the property level.
 | --- | --- | --- |
 | **Expand** | The slot's morph box: `x, y, w, h, cornerRadius` lerp from the slot rect to `cardBox` in window [0.35, 0.85]. Compact content alpha 1 → 0 in [0.25, 0.45]; expanded content alpha 0 → 1 in [0.75, 1.0]; both are clipped to the morph box (`clipRect` with `RemoteFloat` edges). Neighbours move and scale in [0, 0.55] | `animateRemoteFloat`, `clamp`, `lerp`, `cubicEasing`, canvas `translate/scale/clipRect`, `drawRoundRect` with expression geometry, paint alpha |
 | **Editing setting *i*** | The per-setting pose (for example complications at alpha 0.45, hands at 0.25) with weight `w_edit,i` | as above |
-| **Editing slot highlight** | Per slot *n*: `h_n = animateRemoteFloat(editing · (|editing.slot − n| ≤ 0.5), 0.25 s)`. The highlight ring draws at alpha `h_n` and stroke width `4·h_n`; the slot scales by `1 + 0.08·h_n` about its centre. Moving the focus from slot 2 to slot 3 makes `h_2` fall while `h_3` rises: a cross-fade, never a jump | one animated float per slot |
+| **Editing slot highlight** | Per slot *n*: `raw_n = editing · (|editing.slot − n| ≤ 0.5)` and `h_n = selectIfGe(snap, 0.5, raw_n, animateRemoteFloat(raw_n, 0.25 s))`, the same snap path as §5.1, so reduced motion and ambient land at once. The highlight ring draws at alpha `h_n` and stroke width `4·h_n`; the slot scales by `1 + 0.08·h_n` about its centre. Moving the focus from slot 2 to slot 3 makes `h_2` fall while `h_3` rises: a cross-fade, never a jump | one animated float per slot |
 | **Inset** | The pose weighted by `w_inset`, with stage windows | as above |
 
 ### 5.4 Curves, durations and easing
