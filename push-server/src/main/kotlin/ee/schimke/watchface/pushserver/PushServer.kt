@@ -56,6 +56,11 @@ class DefaultWatchFacePackagerEngine(
  * deployable container.
  */
 class PushServer(
+  /**
+   * Bind address. Defaults to `0.0.0.0` so the container image (`deploy/push-server/Dockerfile`)
+   * accepts traffic from sibling services without requiring `HOST` or `PORT`; marketplace signing
+   * (`signWithEnv=true`) fails closed unless [authToken] is also configured.
+   */
   host: String = "0.0.0.0",
   port: Int = 8080,
   private val signing: PushServerSigning = PushServerSigning.fromEnvironment(),
@@ -68,9 +73,10 @@ class PushServer(
   concurrency: Int = DEFAULT_CONCURRENCY,
   /**
    * Shared bearer token required on every `/v1/` route when non-blank (`PUSH_SERVER_TOKEN`).
-   * `/v1/pack?signWithEnv=true` returns APKs signed with the marketplace key, so on a network
-   * shared with other containers the token is what keeps a compromised neighbour from minting
-   * signed packages. `/healthz` and `/readyz` stay open for container health checks.
+   * Required whenever [signing] is [PushServerSigning.Configured]: `/v1/pack?signWithEnv=true`
+   * fails closed if [requiresAuth] is false, and `PushServerMain` refuses to start with a
+   * configured signing key and no token. `/healthz` and `/readyz` stay open for container health
+   * checks.
    */
   authToken: String? = null,
 ) : Closeable {
@@ -275,8 +281,18 @@ class PushServer(
     val (signingConfig, expectedCert) =
       if (signWithEnv) {
         when (signing) {
-          is PushServerSigning.Configured ->
+          is PushServerSigning.Configured -> {
+            if (!requiresAuth) {
+              sendJsonError(
+                exchange,
+                503,
+                "signing_auth_required",
+                "signWithEnv=true requires PUSH_SERVER_TOKEN authentication to be configured",
+              )
+              return
+            }
             signing.signingConfig to signing.expectedCertificateSha256
+          }
           is PushServerSigning.Unconfigured -> {
             sendJsonError(exchange, 503, "signing_key_unavailable", signing.reason)
             return

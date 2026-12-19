@@ -30,6 +30,8 @@ fun main(args: Array<String>) {
   }
 
   val signing = PushServerSigning.fromEnvironment(env)
+  val authToken = env["PUSH_SERVER_TOKEN"]
+  requireAuthWhenSigningConfigured(signing, authToken)
   val debugKeyDir = SigningConfig.defaultDebugKeyDirectory()
   val sdk = AndroidSdk.locate()
   val server =
@@ -39,7 +41,7 @@ fun main(args: Array<String>) {
       signing = signing,
       debugKeyDirectory = debugKeyDir,
       concurrency = concurrency,
-      authToken = env["PUSH_SERVER_TOKEN"],
+      authToken = authToken,
     )
   server.start()
   println(
@@ -62,4 +64,15 @@ fun main(args: Array<String>) {
       },
     )
   latch.await()
+}
+
+internal fun requireAuthWhenSigningConfigured(
+  signing: PushServerSigning,
+  authToken: String?,
+) {
+  if (signing is PushServerSigning.Configured && authToken.isNullOrBlank()) {
+    error(
+      "PUSH_SERVER_TOKEN must be set to a non-blank value when marketplace signing is configured",
+    )
+  }
 }
