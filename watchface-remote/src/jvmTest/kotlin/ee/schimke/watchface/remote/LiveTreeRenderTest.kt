@@ -137,6 +137,23 @@ class LiveTreeRenderTest {
   }
 
   @Test
+  fun aCustomFillWithKeepsByAdding() {
+    // `fillWith="custom"` is the transform's own value: BY still adds it to the static x.
+    val image =
+      play(
+        scene(
+          rect(
+            "bar",
+            mapOf("x" to "100"),
+            listOf(transform("x", "50", "BY", "fillWith" to "custom")),
+          ),
+        ),
+      )
+    assertTrue(image[175, 225].isRed(), "custom BY did not add 50 to x 100: ${image[175, 225]}")
+    assertTrue(image[110, 225].isBlack(), "custom BY replaced x instead of adding to it")
+  }
+
+  @Test
   fun aByTransformAddsToTheStaticValue() {
     val image = play(scene(rect("bar", mapOf("x" to "100"), listOf(transform("x", "50", "BY")))))
     assertTrue(image[175, 225].isRed(), "BY did not add 50 to x 100: ${image[175, 225]}")
@@ -367,6 +384,43 @@ class LiveTreeRenderTest {
         ),
       )
     assertTrue(set[25, 225].isBlue(), "a host-set colour did not win: ${set[25, 225]}")
+  }
+
+  @Test
+  fun aRecaptureWithAnotherDefaultUsesItsOwnDefault() {
+    val sector =
+      WatchFaceNode(
+        "sector",
+        "rc/sector",
+        mapOf(
+          "innerRadius" to "0",
+          "outerRadius" to "200",
+          "startAngle" to "0",
+          "sweepAngle" to "360",
+          "color" to "[CONFIGURATION.theme.1]",
+        ),
+      )
+    // The same configuration id and options, captured first with red then with green as default.
+    assertTrue(play(scene(sector, face = listOf(themes)))[225, 100].isBlue(), "red's colour 1")
+    val greenDefault =
+      WatchFaceNode(
+        "configs",
+        "wff/user-configurations",
+        slots =
+          mapOf(
+            "content" to
+              listOf(
+                themes.slots.getValue("content").first().let {
+                  it.copy(properties = it.properties + ("defaultValue" to "green"))
+                },
+              ),
+          ),
+      )
+    val second = play(scene(sector, face = listOf(greenDefault)))
+    assertTrue(
+      second[225, 100].isRed(),
+      "the second capture reused the first's default: ${second[225, 100]}",
+    )
   }
 
   @Test

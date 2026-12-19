@@ -73,7 +73,9 @@ internal class LiveNode(
         if (target != attribute) continue
         val before = value ?: unsetDefault(attribute)
         val change = transformValue(transform, p, before) ?: continue
-        val to = if (p["mode"] == "BY" && p["fillWith"].isNullOrBlank()) before + change else change
+        // A fillWith preset sets the angle; `custom` (or none) is the transform's own value.
+        val preset = p["fillWith"]?.trim()?.takeIf { it.isNotEmpty() && it != "custom" }
+        val to = if (p["mode"] == "BY" && preset == null) before + change else change
         value = animated(transform, to, before, attribute)
       }
       for (gyro in gyros) {

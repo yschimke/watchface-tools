@@ -227,8 +227,10 @@ internal class Props(
       val index = match.groupValues[2].toInt()
       val default = configurations.color(id, index) ?: return null
       val options = configurations[id]?.colors.orEmpty()
+      // The registry is process-wide: the key holds everything the closure captures, the
+      // configuration's options and its selected default, so a recapture never reuses another's.
       return ConfigurationColors.token(
-        "${WatchFaceData.configurationColor(id, index)}=$options",
+        "${WatchFaceData.configurationColor(id, index)}=$options@${configurations.default(id)}",
         default,
       ) {
         configurations.remoteColor(id, index) ?: RemoteColor(default.toInt())
