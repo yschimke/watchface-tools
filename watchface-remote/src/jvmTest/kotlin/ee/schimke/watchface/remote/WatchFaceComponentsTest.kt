@@ -38,7 +38,9 @@ class WatchFaceComponentsTest {
     val ids = WatchFaceComponents.all.map { it.id }
     assertEquals(ids.size, ids.toSet().size)
     WatchFaceComponents.all.forEach {
-      val remoteOnly = it.support == WatchFaceComponents.Support.REMOTE_ONLY
+      val remoteOnly =
+        it.support == WatchFaceComponents.Support.REMOTE_ONLY ||
+          it.support == WatchFaceComponents.Support.REMOTE_ONLY_DROPPED_IN_WFF
       assertEquals(remoteOnly, it.id.startsWith(WatchFaceComponents.REMOTE_PREFIX), it.id)
       assertEquals(remoteOnly, it.wffElement == null, it.id)
     }
@@ -48,5 +50,14 @@ class WatchFaceComponentsTest {
   fun aFaceWithARemoteOnlyComponentNoLongerExportsToWff() {
     assertTrue(WatchFaceComponents.exportsToWff(listOf("wff/scene", "wff/part-draw")))
     assertFalse(WatchFaceComponents.exportsToWff(listOf("wff/scene", "rc/progress-ring")))
+  }
+
+  @Test
+  fun aFaceWithLayoutStatesStillExportsToWffAtRest() {
+    assertTrue(
+      WatchFaceComponents.exportsToWff(
+        listOf("wff/scene", "wff/group", "rc/layout-states", "rc/state-variant"),
+      ),
+    )
   }
 }

@@ -3,9 +3,11 @@ package ee.schimke.watchface.remote
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.ui.Modifier
 import ee.schimke.composeai.rcplayer.compose.LocalRcTimeSource
 import ee.schimke.composeai.rcplayer.compose.RcComposePlayer
+import ee.schimke.composeai.rcplayer.runtime.RcNamedValue
 import ee.schimke.composeai.rcplayer.runtime.RcTimeSnapshot
 import ee.schimke.composeai.rcplayer.runtime.RcTimeSource
 
@@ -40,6 +42,14 @@ private val frozenClock =
 internal fun FrozenPlayer(bytes: ByteArray) {
   CompositionLocalProvider(LocalRcTimeSource provides frozenClock) {
     RcComposePlayer(bytes, Modifier.fillMaxSize())
+  }
+}
+
+/** [RcComposePlayer] at the [frozenClock], with the host's [namedValues] (`USER:<name>`). */
+@Composable
+internal fun FrozenPlayer(bytes: ByteArray, namedValues: SnapshotStateMap<String, RcNamedValue>) {
+  CompositionLocalProvider(LocalRcTimeSource provides frozenClock) {
+    RcComposePlayer(bytes, Modifier.fillMaxSize(), namedValues = namedValues)
   }
 }
 

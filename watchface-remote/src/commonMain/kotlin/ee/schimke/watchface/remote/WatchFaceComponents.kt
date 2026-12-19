@@ -24,6 +24,12 @@ public object WatchFaceComponents {
 
     /** Only Remote Compose can draw it; the WFF exporter refuses it. */
     REMOTE_ONLY,
+
+    /**
+     * Only Remote Compose plays it, and a face without it is still a whole face: the WFF lane drops
+     * it, with a note, and plays the face at rest. An adaptive layout state, say.
+     */
+    REMOTE_ONLY_DROPPED_IN_WFF,
   }
 
   /** One component: its id, the WFF element it mirrors, and the composable that draws it. */
@@ -442,8 +448,36 @@ public object WatchFaceComponents {
       )
     }
 
+  /**
+   * The adaptive layout nodes (`docs/design/adaptive-layout.md`): a face's layout states and where
+   * a group is in each. Remote Compose plays them; WFF plays the face at rest.
+   */
+  public val adaptive: List<Component> =
+    listOf(
+      Component(
+        "${REMOTE_PREFIX}layout-states",
+        "Layout states",
+        "Adaptive layout",
+        Support.REMOTE_ONLY_DROPPED_IN_WFF,
+        null,
+        "$PKG.WatchFaceStates",
+        "The layout states the face supports and how they move: the strip height a bottom-inset " +
+          "pose is authored for and how long the move takes.",
+      ),
+      Component(
+        "${REMOTE_PREFIX}state-variant",
+        "State variant",
+        "Adaptive layout",
+        Support.REMOTE_ONLY_DROPPED_IN_WFF,
+        null,
+        "$PKG.WatchFacePose",
+        "Where its parent group is in one layout state: its x, y and scale, and the part of the " +
+          "state's progress it moves over.",
+      ),
+    )
+
   /** The whole catalog: WFF's components, then Remote Compose's. */
-  public val all: List<Component> = wff + remoteOnly
+  public val all: List<Component> = wff + remoteOnly + adaptive
 
   private val byId = all.associateBy { it.id }
 

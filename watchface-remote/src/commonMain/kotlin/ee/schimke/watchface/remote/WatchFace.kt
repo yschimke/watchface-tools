@@ -68,7 +68,11 @@ internal constructor(
     )
 }
 
-/** One transform a [WatchFaceGroup] applies to everything inside it, in face pixels. */
+/**
+ * One transform a [WatchFaceGroup] applies to everything inside it, in face pixels. Every value is
+ * a [RemoteFloat], so a group can move, turn, scale and clip by an expression (an animated named
+ * value, say) as well as by a constant.
+ */
 internal sealed interface WatchFaceTransform {
   data class Translate(val x: RemoteFloat, val y: RemoteFloat) : WatchFaceTransform
 
@@ -82,8 +86,22 @@ internal sealed interface WatchFaceTransform {
     val pivotY: RemoteFloat,
   ) : WatchFaceTransform
 
-  /** Clips to the [area] in the coordinates the earlier transforms set up. */
-  data class Clip(val area: WatchFaceClipArea) : WatchFaceTransform
+  /** Clips to this rectangle in the coordinates the earlier transforms set up. */
+  data class Clip(
+    val left: RemoteFloat,
+    val top: RemoteFloat,
+    val right: RemoteFloat,
+    val bottom: RemoteFloat,
+  ) : WatchFaceTransform {
+    constructor(
+      area: WatchFaceClipArea,
+    ) : this(
+      area.x.rf,
+      area.y.rf,
+      (area.x + area.width).rf,
+      (area.y + area.height).rf,
+    )
+  }
 
   /** Draws what follows only while [shown] holds: a `<Condition>` branch, a configuration's. */
   data class Visible(val shown: RemoteBoolean) : WatchFaceTransform
@@ -135,6 +153,8 @@ public fun RemoteWatchFace(
  * `alpha="0"` that an ambient variant shows. A NaN [width] or [height] takes the enclosing box's.
  * [clip] keeps its children inside its box, as WFF does for a complication's drawing; [clipArea],
  * in the group's own coordinates, keeps them inside that area instead (a slot's `<BoundingBox>`).
+ * [poses] move and scale the group into each [WatchFaceState] it has one for, as the state's
+ * progress runs; earlier poses (higher-priority states) hold later ones back.
  */
 @Composable
 @RemoteComposable
@@ -153,14 +173,61 @@ public fun WatchFaceGroup(
   shownOnlyInAmbient: Boolean = false,
   clip: Boolean = false,
   clipArea: WatchFaceClipArea? = null,
+  poses: List<WatchFacePose> = emptyList(),
+  content: @Composable @RemoteComposable () -> Unit,
+) {
+  WatchFaceGroup(
+    x = posed(x, poses) { it.x },
+    y = posed(y, poses) { it.y },
+    width = width,
+    height = height,
+    angle = angle,
+    rotation = rotation,
+    pivotX = pivotX,
+    pivotY = pivotY,
+    scaleX = posed(scaleX, poses) { it.scale },
+    scaleY = posed(scaleY, poses) { it.scale },
+    hiddenInAmbient = hiddenInAmbient,
+    shownOnlyInAmbient = shownOnlyInAmbient,
+    clip = clip,
+    clipArea = clipArea,
+    content = content,
+  )
+}
+
+/**
+ * A [WatchFaceGroup] whose position ([x], [y]) and scale ([scaleX], [scaleY]) are expressions
+ * rather than constants: an animated named value moves or scales everything inside it, with no
+ * recomposition. A constant 0 offset or a constant scale of 1 adds no transform, so a group given
+ * constants draws exactly what the `Float` overload draws.
+ *
+ * [width] and [height] stay constants: they are the box the group's children lay out in.
+ */
+@Composable
+@RemoteComposable
+public fun WatchFaceGroup(
+  x: RemoteFloat,
+  y: RemoteFloat,
+  width: Float = Float.NaN,
+  height: Float = Float.NaN,
+  angle: Float = 0f,
+  rotation: RemoteFloat? = null,
+  pivotX: Float = 0.5f,
+  pivotY: Float = 0.5f,
+  scaleX: RemoteFloat = 1f.rf,
+  scaleY: RemoteFloat = 1f.rf,
+  hiddenInAmbient: Boolean = false,
+  shownOnlyInAmbient: Boolean = false,
+  clip: Boolean = false,
+  clipArea: WatchFaceClipArea? = null,
   content: @Composable @RemoteComposable () -> Unit,
 ) {
   val frame = requireFrame("WatchFaceGroup")
   val w = if (width.isNaN()) frame.boxWidth else width
   val h = if (height.isNaN()) frame.boxHeight else height
   WatchFaceLiveGroup(
-    x = x.rf,
-    y = y.rf,
+    x = x,
+    y = y,
     width = w.rf,
     height = h.rf,
     boxWidth = w,
@@ -174,8 +241,8 @@ public fun WatchFaceGroup(
       },
     pivotX = pivotX.rf,
     pivotY = pivotY.rf,
-    scaleX = scaleX.rf,
-    scaleY = scaleY.rf,
+    scaleX = scaleX,
+    scaleY = scaleY,
     hiddenInAmbient = hiddenInAmbient,
     shownOnlyInAmbient = shownOnlyInAmbient,
     clip = clip,
@@ -306,7 +373,7 @@ private fun RemoteDrawScope.applyTransforms(
         next,
       )
     is WatchFaceTransform.Clip ->
-      with(transform.area) { clipRect(x.rf, y.rf, (x + width).rf, (y + height).rf, next) }
+      clipRect(transform.left, transform.top, transform.right, transform.bottom, next)
     is WatchFaceTransform.Visible -> drawConditionally(transform.shown, next)
   }
 }

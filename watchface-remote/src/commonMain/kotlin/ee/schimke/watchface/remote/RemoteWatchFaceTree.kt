@@ -63,6 +63,7 @@ public fun RemoteWatchFaceTree(
     TreeContext(
       Configurations.from(root),
       onNote = { if (heard.add(it)) onNote(it) },
+      states = LayoutStates.from(root),
       bitmapFonts = bitmapFonts(root),
     )
   val props = context.props(root)
@@ -86,9 +87,82 @@ private fun bitmapFonts(scene: WatchFaceNode): Map<String, WatchFaceNode> = buil
   scene.slots.filterKeys { it != "content" }.values.flatten().forEach(::visit)
 }
 
+/**
+ * The layout states a design declares (`rc/layout-states`) and the [WatchFaceState] each
+ * `rc/state-variant` names: one per state for the whole tree, so every node moves on the same
+ * animated progress.
+ */
+internal class LayoutStates(
+  private val insetBottom: Float = WatchFaceStates.DEFAULT_INSET_BOTTOM,
+  private val insetDurationMillis: Int = WatchFaceStates.DEFAULT_INSET_DURATION_MS,
+) {
+  private val states = mutableMapOf<String, WatchFaceState?>()
+
+  operator fun get(id: String): WatchFaceState? =
+    states.getOrPut(id) { WatchFaceStates.byId(id, insetBottom, insetDurationMillis) }
+
+  companion object {
+    /** The first `rc/layout-states` in [scene]'s content, or the defaults without one. */
+    fun from(scene: WatchFaceNode): LayoutStates {
+      fun find(node: WatchFaceNode): WatchFaceNode? =
+        if (node.component == "rc/layout-states") node
+        else node.slots.values.flatten().firstNotNullOfOrNull(::find)
+      val declaration =
+        scene.slots["content"].orEmpty().firstNotNullOfOrNull(::find) ?: return LayoutStates()
+      val values = declaration.properties
+      return LayoutStates(
+        values["insetBottom"]?.trim()?.toFloatOrNull()?.takeIf { it > 0f }
+          ?: WatchFaceStates.DEFAULT_INSET_BOTTOM,
+        values["insetDurationMs"]?.trim()?.toFloatOrNull()?.toInt()?.takeIf { it >= 0 }
+          ?: WatchFaceStates.DEFAULT_INSET_DURATION_MS,
+      )
+    }
+  }
+}
+
+/** Where [node] is in each layout state its `rc/state-variant`s name, in document order. */
+private fun poses(node: WatchFaceNode, context: TreeContext): List<WatchFacePose> =
+  node.slots.values
+    .flatten()
+    .filter { it.component == "rc/state-variant" }
+    .mapNotNull {
+      pose(it, context.props(it), context)
+    }
+
+/** The pose an `rc/state-variant` describes, or null (with a note) when it names no known state. */
+private fun pose(variant: WatchFaceNode, props: Props, context: TreeContext): WatchFacePose? {
+  val id = props["state"]?.trim()
+  val state = id?.let(context.states::get)
+  if (state == null) {
+    context.note(
+      variant,
+      if (id == null) "a state variant names no state" else "no layout state `$id`",
+    )
+    return null
+  }
+  val start = props.float("windowStart") ?: 0f
+  val end = props.float("windowEnd") ?: 1f
+  val valid = start in 0f..1f && end in 0f..1f && start < end
+  if (!valid) {
+    context.note(
+      variant,
+      "the window $start..$end is not a range within 0..1; moved over the whole state",
+    )
+  }
+  return WatchFacePose(
+    state,
+    x = props.float("x"),
+    y = props.float("y"),
+    scale = props.float("scale"),
+    windowStart = if (valid) start else 0f,
+    windowEnd = if (valid) end else 1f,
+  )
+}
+
 internal class TreeContext(
   val configurations: Configurations,
   val onNote: (WatchFaceTreeNote) -> Unit,
+  val states: LayoutStates = LayoutStates(),
   /** The opacity (0..1) the enclosing groups are drawn at; WFF multiplies it into each child. */
   val inheritedAlpha: Float = 1f,
   /** The complication slot whose data `[COMPLICATION.*]` reads, inside a complication's drawing. */
@@ -97,7 +171,7 @@ internal class TreeContext(
 ) {
   /** This context inside a container drawn at [alpha] (already including [inheritedAlpha]). */
   fun within(alpha: Float = inheritedAlpha, complicationSlot: Int? = this.complicationSlot) =
-    TreeContext(configurations, onNote, alpha, complicationSlot, bitmapFonts)
+    TreeContext(configurations, onNote, states, alpha, complicationSlot, bitmapFonts)
 
   /** Compiles WFF expressions against this context's sources. */
   val compiler: WffExpressionCompiler by lazy {
@@ -319,6 +393,9 @@ private fun Part(
   context: TreeContext,
   content: @Composable (LiveBox, Shown) -> Unit,
 ) {
+  if (poses(live.node, context).isNotEmpty()) {
+    context.note(live.node, "state variants move groups; wrap this part in a group to move it")
+  }
   val shown = shown(live, context)
   if (!shown.drawn) return
   val (box, static) = partBox(live)
@@ -356,7 +433,9 @@ private fun Node(node: WatchFaceNode, context: TreeContext) {
     "wff/transform",
     "wff/variant",
     "wff/gyro",
-    "wff/animation" -> Unit // read by the parent through LiveNode
+    "wff/animation",
+    "rc/state-variant" -> Unit // read by the parent through LiveNode and poses()
+    "rc/layout-states" -> Unit // read once for the tree by LayoutStates
     "wff/photos" -> Unit // read by its part-image
     "wff/raw" -> context.note(node, "raw WFF is not played by Remote Compose")
     else -> {
@@ -378,9 +457,10 @@ private fun Group(node: WatchFaceNode, live: LiveNode, context: TreeContext) {
   val (box, static) = partBox(live)
   // Its children are drawn at the group's opacity.
   val inner = context.within(alpha = shown.alpha)
+  val poses = poses(node, context)
   WatchFaceLiveGroup(
-    x = box.x,
-    y = box.y,
+    x = posed(box.x, poses) { it.x },
+    y = posed(box.y, poses) { it.y },
     width = box.width,
     height = box.height,
     boxWidth = static.first,
@@ -388,8 +468,8 @@ private fun Group(node: WatchFaceNode, live: LiveNode, context: TreeContext) {
     angle = live.number("angle", 0f),
     pivotX = live.float("pivotX", 0.5f),
     pivotY = live.float("pivotY", 0.5f),
-    scaleX = live.float("scaleX", 1f),
-    scaleY = live.float("scaleY", 1f),
+    scaleX = posed(live.float("scaleX", 1f), poses) { it.scale },
+    scaleY = posed(live.float("scaleY", 1f), poses) { it.scale },
     alpha = shown.live,
     hiddenInAmbient = shown.hiddenInAmbient,
     shownOnlyInAmbient = shown.shownOnlyInAmbient,
@@ -1029,9 +1109,10 @@ private fun ComplicationSlot(node: WatchFaceNode, p: Props, context: TreeContext
   if (body == null && layouts.isNotEmpty()) {
     context.note(node, "no layout for the default type $type; the host-filled slot is drawn")
   }
+  val poses = poses(node, context)
   WatchFaceLiveGroup(
-    x = box.x,
-    y = box.y,
+    x = posed(box.x, poses) { it.x },
+    y = posed(box.y, poses) { it.y },
     width = box.width,
     height = box.height,
     boxWidth = w,
@@ -1039,6 +1120,8 @@ private fun ComplicationSlot(node: WatchFaceNode, p: Props, context: TreeContext
     angle = live.number("angle", 0f),
     pivotX = live.float("pivotX", 0.5f),
     pivotY = live.float("pivotY", 0.5f),
+    scaleX = posed(1f, poses) { it.scale },
+    scaleY = posed(1f, poses) { it.scale },
     alpha = shown.live,
     hiddenInAmbient = shown.hiddenInAmbient,
     shownOnlyInAmbient = shown.shownOnlyInAmbient,

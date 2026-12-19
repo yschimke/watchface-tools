@@ -24,15 +24,15 @@ apksig = "9.5.3"
 validatorPush = "1.1.0-alpha01"
 # rc-players (yschimke/rc-players): publishes a Remote Compose document as a launcher widget, for
 # :mobile-app.
-rcPlayers = "3.12.1"
+rcPlayers = "4.5.2"
 # rc-players' Compose Multiplatform Remote Compose creation stack (`rc-creation-compose`), which
 # :watchface-remote authors on, and the CMP player its tests play the captured documents with. Kept
 # apart from `rcPlayers` so the library and :mobile-app's launcher widget can move independently.
 rcCreation = "4.13.3"
 # compose-ai-tools: the preview renderer behind .github/workflows/compose-preview.yml. The CI
 # action installs the CLI at this plugin version (cli-version: auto), so bump it here only.
-composePreviewPlugin = "2.109.2"
-composePreviewAnnotations = "3.30.4"
+composePreviewPlugin = "2.113.2"
+composePreviewAnnotations = "3.30.5"
 compose-multiplatform = "1.13.0"
 uiBuilderSource = "source"
 
