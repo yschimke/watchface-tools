@@ -1,0 +1,8 @@
+{
+  "images": {
+    "watchface.photos.album": "photos-album.sample.png"
+  },
+  "renders": [
+    {}
+  ]
+}

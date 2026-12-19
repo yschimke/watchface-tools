@@ -9,6 +9,7 @@ import ee.schimke.composeai.rccreation.compose.layout.RemoteComposable
 import ee.schimke.composeai.rccreation.compose.layout.RemoteCornerRadius
 import ee.schimke.composeai.rccreation.compose.layout.RemoteDrawScope
 import ee.schimke.composeai.rccreation.compose.layout.RemoteOffset
+import ee.schimke.composeai.rccreation.compose.layout.RemotePaintBounds
 import ee.schimke.composeai.rccreation.compose.layout.RemoteSize
 import ee.schimke.composeai.rccreation.compose.path.RemotePath
 import ee.schimke.composeai.rccreation.compose.shaders.RemoteShaderBrush
@@ -18,11 +19,14 @@ import ee.schimke.composeai.rccreation.compose.state.RemotePaint
 import ee.schimke.composeai.rccreation.compose.state.RemotePaintingStyle
 import ee.schimke.composeai.rccreation.compose.state.RemoteStrokeCap
 import ee.schimke.composeai.rccreation.compose.state.abs
+import ee.schimke.composeai.rccreation.compose.state.cos as rcCos
 import ee.schimke.composeai.rccreation.compose.state.floor
 import ee.schimke.composeai.rccreation.compose.state.rf
 import ee.schimke.composeai.rccreation.compose.state.rs
+import ee.schimke.composeai.rccreation.compose.state.sin as rcSin
 import ee.schimke.composeai.rccreation.compose.text.RemoteTypeface
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -119,6 +123,70 @@ internal fun RemoteDrawScope.ring(cx: Float, cy: Float, inner: Float, outer: Flo
 /** Text centred on ([x], [y]). */
 internal fun RemoteDrawScope.centredText(text: String, x: Float, y: Float, paint: RemotePaint) {
   drawAnchoredText(text.rs, x.rf, y.rf, paint)
+}
+
+/**
+ * Upright [text] on the circle of [radius] about ([cx], [cy]) at [degrees]: its glyphs centred on
+ * the circle, then pulled in so that the edge facing the rim keeps the clearance it has at twelve
+ * o'clock all the way round. A level box w wide and h high reaches |sin|·w/2 + |cos|·h/2 towards
+ * the rim, so a wide label centred at [radius] would run into the ticks at three and nine o'clock
+ * while a short one at twelve did not. The box is measured by the player, in the typeface it is
+ * drawn in ([family]).
+ */
+internal fun RemoteDrawScope.uprightRimText(
+  text: String,
+  cx: Float,
+  cy: Float,
+  radius: Float,
+  degrees: Float,
+  paint: RemotePaint,
+  fontSize: Float,
+  family: String = "",
+) {
+  val s = sin(radians(degrees))
+  val c = cos(radians(degrees))
+  val box = measuredTextBounds(text.rs, fontSize.rf, family)
+  // radius − inset, with inset = |s|·w/2 + (|c| − 1)·h/2: nothing at twelve and six.
+  val r = box.width * (-abs(s) / 2f) + box.height * ((1f - abs(c)) / 2f) + radius
+  drawGlyphsCentred(text, r * s + cx, r * -c + cy, box, paint)
+}
+
+/**
+ * [uprightRimText] on a ring turned by [turn] degrees: the label rides round to [turn] and stays
+ * level there, pulled in by as much as its live angle needs.
+ */
+internal fun RemoteDrawScope.uprightRimText(
+  text: String,
+  cx: Float,
+  cy: Float,
+  radius: Float,
+  turn: RemoteFloat,
+  paint: RemotePaint,
+  fontSize: Float,
+  family: String = "",
+) {
+  val a = turn * (PI.toFloat() / 180f)
+  val s = rcSin(a)
+  val c = rcCos(a)
+  val box = measuredTextBounds(text.rs, fontSize.rf, family)
+  val r = box.width * abs(s) * -0.5f + box.height * (abs(c) * -0.5f + 0.5f) + radius
+  drawGlyphsCentred(text, r * s + cx, r * c * -1f + cy, box, paint)
+}
+
+/** [text] drawn so that the centre of its glyphs' [box] lands on ([x], [y]). */
+private fun RemoteDrawScope.drawGlyphsCentred(
+  text: String,
+  x: RemoteFloat,
+  y: RemoteFloat,
+  box: RemotePaintBounds,
+  paint: RemotePaint,
+) {
+  drawText(
+    text.rs,
+    x - (box.left + box.right) * 0.5f,
+    y - (box.top + box.bottom) * 0.5f,
+    paint,
+  )
 }
 
 /** Text centred on ([x], [y]), turned to read along the circle at [degrees]. */

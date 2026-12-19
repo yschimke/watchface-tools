@@ -292,7 +292,8 @@ private fun RemoteDrawScope.drawMark(
  * at [radius]: dial numerals, bezel digits, gauge figures, city names. A full circle places them
  * one division apart; a partial arc puts the first and last at its ends. A [rotation] value turns
  * the whole ring by [rotationSweep] degrees per unit (anticlockwise when negative); upright labels
- * stay level as they go round, so numerals pass a fixed reading point.
+ * stay level as they go round, so numerals pass a fixed reading point. An upright label is pulled
+ * in by its own width at three and nine o'clock, so it clears the rim as it does at twelve.
  */
 @Composable
 @RemoteComposable
@@ -323,23 +324,20 @@ public fun RemoteScaleLabels(
         // The ring turns; each label rides round on it, and an upright one is turned back by as
         // much about its own centre, so it reads level wherever it is.
         val turn = rotation * rotationSweep + angle
-        rotate(turn, off(centerX, centerY)) {
-          when (orientation) {
-            LabelOrientation.RADIAL -> centredText(text, centerX, centerY - radius, paint)
-            LabelOrientation.UPRIGHT ->
-              rotate(turn * -1f, off(centerX, centerY - radius)) {
-                centredText(text, centerX, centerY - radius, paint)
-              }
-          }
+        when (orientation) {
+          LabelOrientation.RADIAL ->
+            rotate(turn, off(centerX, centerY)) {
+              centredText(text, centerX, centerY - radius, paint)
+            }
+          LabelOrientation.UPRIGHT ->
+            uprightRimText(text, centerX, centerY, radius, turn, paint, fontSize, family)
         }
         return@forEachIndexed
       }
       when (orientation) {
         LabelOrientation.RADIAL -> radialText(text, centerX, centerY, radius, angle, paint)
-        LabelOrientation.UPRIGHT -> {
-          val (x, y) = polar(centerX, centerY, radius, angle)
-          centredText(text, x, y, paint)
-        }
+        LabelOrientation.UPRIGHT ->
+          uprightRimText(text, centerX, centerY, radius, angle, paint, fontSize, family)
       }
     }
   }
