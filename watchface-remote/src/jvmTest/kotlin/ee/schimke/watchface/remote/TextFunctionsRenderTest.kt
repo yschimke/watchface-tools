@@ -104,6 +104,10 @@ class TextFunctionsRenderTest {
         "numberFormat('#', [SECOND] - 29.5)" to "2",
         "numberFormat('#', [SECOND] - 28.5)" to "4",
         "numberFormat('00 x', [MINUTE])" to "08 x",
+        // A negative subpattern's affixes, chosen on the live sign.
+        "numberFormat('#;(#)', [MINUTE] - 10)" to "(2)",
+        "numberFormat('#;(#)', [MINUTE] - 6)" to "2",
+        "numberFormat('#%', [SECOND] / 64)" to "50%",
       ),
     )
 

@@ -143,7 +143,7 @@ class WffExpressionsTest {
     assertTrue("UTC_TIMESTAMP" in problem("[UTC_TIMESTAMP] + 1"), problem("[UTC_TIMESTAMP] + 1"))
     assertTrue("literal text pattern" in problem("numberFormat(1, 2)"))
     assertTrue("exponent" in problem("numberFormat('0.0E0', 2)"))
-    assertTrue("percent" in problem("numberFormat('#%', 2)"))
+    assertTrue("currency" in problem("numberFormat('\u00A4#', 2)"))
     assertTrue("timestamp" in problem("icuText('h', 0)"))
     assertTrue("letter `z`" in problem("icuText('h z')"))
     assertTrue("formattime" in problem("formatTime(1)"))

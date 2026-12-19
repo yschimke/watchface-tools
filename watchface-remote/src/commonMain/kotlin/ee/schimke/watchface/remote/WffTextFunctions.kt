@@ -9,6 +9,7 @@ import ee.schimke.composeai.rccreation.compose.state.abs
 import ee.schimke.composeai.rccreation.compose.state.floor
 import ee.schimke.composeai.rccreation.compose.state.rf
 import ee.schimke.composeai.rccreation.compose.state.rs
+import ee.schimke.composeai.rccreation.compose.state.selectIfLt
 
 /**
  * WFF's `numberFormat(pattern, value)`: [value] formatted with a `DecimalFormat` [pattern], as text
@@ -17,10 +18,12 @@ import ee.schimke.composeai.rccreation.compose.state.rs
  * The pattern's digits (`#`, `0`), its grouping (`,` every 3 or 4 digits), its decimal point and
  * literal prefix and suffix text (`'quoted'` too) are played: zero-padded integers (`"00"`), a
  * fixed number of decimals (`"0.00"`) or at most so many (`"#.##"`, trailing zeros dropped; one
- * integer digit is always kept, `0.5`), rounded half to even as `DecimalFormat` does. A pattern
- * with a negative subpattern (`;`), a percent or per-mille sign, a currency sign or an exponent is
- * not, and neither is zero padding together with grouping or a minimum of more than one decimal
- * below a larger maximum (`"0.00#"`): each throws a [WffExpressionException] that names it.
+ * integer digit is always kept, `0.5`), rounded half to even as `DecimalFormat` does. A negative
+ * subpattern (`#;(#)`) gives a negative value its own prefix and suffix, chosen live on the sign
+ * (without one, `-` and the positive affixes); `%` and `‰` multiply by 100 and 1000. A currency
+ * sign or an exponent is not played, and neither is zero padding together with grouping or a
+ * minimum of more than one decimal below a larger maximum (`"0.00#"`): each throws a
+ * [WffExpressionException] that names it.
  */
 internal fun wffNumberFormat(pattern: String, value: RemoteFloat): RemoteString {
   val spec = NumberPattern.parse(pattern)
@@ -29,7 +32,8 @@ internal fun wffNumberFormat(pattern: String, value: RemoteFloat): RemoteString 
   // stays within a float's 24 bits.
   // The fraction is taken before any increment: adding 0.5 to a whole value of 2^23 or more
   // would itself round, to the next even number.
-  val scaled = abs(value) * scale
+  val shown = if (spec.multiplier == 1f) value else value * spec.multiplier
+  val scaled = abs(shown) * scale
   val base = floor(scaled)
   val rest = scaled - base
   val roundUp =
@@ -58,11 +62,19 @@ internal fun wffNumberFormat(pattern: String, value: RemoteFloat): RemoteString 
     body =
       (fraction % pow10(spec.maxFrac - shown)).isEqualTo(0f.rf).select(withDecimals(shown), body)
   }
-  var result = value.isLessThan(0f.rf).select("-".rs, "".rs)
-  if (spec.prefix.isNotEmpty()) result += spec.prefix.rs
-  result += body
-  if (spec.suffix.isNotEmpty()) result += spec.suffix.rs
-  return result
+  fun around(prefix: String, suffix: String): RemoteString {
+    var text = body
+    if (prefix.isNotEmpty()) text = prefix.rs + text
+    if (suffix.isNotEmpty()) text += suffix.rs
+    return text
+  }
+  // A negative value, -0.4 rounded to `0` included, takes the negative subpattern's affixes.
+  return selectIfLt(
+    shown,
+    0f.rf,
+    around(spec.negativePrefix, spec.negativeSuffix),
+    around(spec.prefix, spec.suffix),
+  )
 }
 
 /**
@@ -96,6 +108,11 @@ private fun pow10(n: Int): Float {
 private class NumberPattern(
   val prefix: String,
   val suffix: String,
+  /** The negative subpattern's prefix and suffix: `-` and the positive ones without a `;`. */
+  val negativePrefix: String,
+  val negativeSuffix: String,
+  /** 100 for `%`, 1000 for `‰`, else 1. */
+  val multiplier: Float,
   val minInt: Int,
   val grouping: Int,
   val minFrac: Int,
@@ -122,44 +139,12 @@ private class NumberPattern(
     fun parse(pattern: String): NumberPattern {
       fun fail(why: String): Nothing =
         throw WffExpressionException("numberFormat() pattern `$pattern`: $why is not played")
-      val prefix = StringBuilder()
-      val number = StringBuilder()
-      val suffix = StringBuilder()
-      var part = 0 // 0 prefix, 1 number, 2 suffix
-      var index = 0
-      fun literal(c: Char) {
-        if (part == 1) part = 2
-        (if (part == 0) prefix else suffix).append(c)
-      }
-      while (index < pattern.length) {
-        val c = pattern[index]
-        when {
-          c == '\'' -> {
-            if (pattern.getOrNull(index + 1) == '\'') {
-              literal('\'')
-              index += 2
-              continue
-            }
-            val end = pattern.indexOf('\'', index + 1).let { if (it < 0) pattern.length else it }
-            for (q in pattern.substring(index + 1, end)) literal(q)
-            index = end + 1
-            continue
-          }
-          c in "#0,." -> {
-            if (part == 2) fail("a digit after the suffix")
-            part = 1
-            number.append(c)
-          }
-          c == ';' -> fail("a negative subpattern (`;`)")
-          c == '%' -> fail("a percent sign")
-          c == '\u2030' -> fail("a per-mille sign")
-          c == '\u00A4' -> fail("a currency sign")
-          c == 'E' && part == 1 -> fail("an exponent (`E`)")
-          c.isDigit() -> fail("the digit `$c`")
-          else -> literal(c)
-        }
-        index++
-      }
+      val subpatterns = splitUnquoted(pattern)
+      if (subpatterns.size > 2) fail("more than one `;`")
+      val positive = Part.parse(subpatterns[0], ::fail)
+      // Only the negative subpattern's prefix and suffix are used; its digits are the positive's.
+      val negative = subpatterns.getOrNull(1)?.let { Part.parse(it, ::fail) }
+      val number = positive.number
       if (number.isEmpty()) fail("a pattern without digits")
       val pieces = number.split('.')
       if (pieces.size > 2) fail("more than one decimal point")
@@ -175,14 +160,92 @@ private class NumberPattern(
       val maxFrac = fraction.length
       if (maxFrac > MAX_DECIMALS) fail("more than $MAX_DECIMALS decimals")
       if (minFrac > 1 && maxFrac > minFrac) fail("at least $minFrac and at most $maxFrac decimals")
+      val multipliers = listOfNotNull(positive.multiplier, negative?.multiplier).distinct()
+      if (multipliers.size > 1) fail("both a percent and a per-mille sign")
       return NumberPattern(
-        prefix.toString(),
-        suffix.toString(),
-        minInt,
-        grouping,
-        minFrac,
-        maxFrac,
+        prefix = positive.prefix,
+        suffix = positive.suffix,
+        negativePrefix = negative?.prefix ?: ("-" + positive.prefix),
+        negativeSuffix = negative?.suffix ?: positive.suffix,
+        multiplier = multipliers.singleOrNull() ?: 1f,
+        minInt = minInt,
+        grouping = grouping,
+        minFrac = minFrac,
+        maxFrac = maxFrac,
       )
+    }
+
+    /** [pattern] split at each `;` outside quotes. */
+    private fun splitUnquoted(pattern: String): List<String> {
+      val parts = mutableListOf<String>()
+      var quoted = false
+      var from = 0
+      for ((index, c) in pattern.withIndex()) {
+        if (c == '\'') quoted = !quoted
+        if (c == ';' && !quoted) {
+          parts += pattern.substring(from, index)
+          from = index + 1
+        }
+      }
+      parts += pattern.substring(from)
+      return parts
+    }
+  }
+
+  /** One subpattern: its prefix, digits, suffix, and the `%` / `‰` multiplier it carries. */
+  private class Part(
+    val prefix: String,
+    val number: String,
+    val suffix: String,
+    val multiplier: Float?,
+  ) {
+    companion object {
+      fun parse(text: String, fail: (String) -> Nothing): Part {
+        val prefix = StringBuilder()
+        val number = StringBuilder()
+        val suffix = StringBuilder()
+        var multiplier: Float? = null
+        var part = 0 // 0 prefix, 1 number, 2 suffix
+        var index = 0
+        fun literal(c: Char) {
+          if (part == 1) part = 2
+          (if (part == 0) prefix else suffix).append(c)
+        }
+        fun scale(by: Float, c: Char) {
+          if (multiplier != null) fail("more than one percent or per-mille sign")
+          multiplier = by
+          literal(c)
+        }
+        while (index < text.length) {
+          val c = text[index]
+          when {
+            c == '\'' -> {
+              if (text.getOrNull(index + 1) == '\'') {
+                literal('\'')
+                index += 2
+                continue
+              }
+              val end = text.indexOf('\'', index + 1).let { if (it < 0) text.length else it }
+              for (q in text.substring(index + 1, end)) literal(q)
+              index = end + 1
+              continue
+            }
+            c in "#0,." -> {
+              if (part == 2) fail("a digit after the suffix")
+              part = 1
+              number.append(c)
+            }
+            c == '%' -> scale(100f, c)
+            c == '\u2030' -> scale(1000f, c)
+            c == '\u00A4' -> fail("a currency sign")
+            c == 'E' && part == 1 -> fail("an exponent (`E`)")
+            c.isDigit() -> fail("the digit `$c`")
+            else -> literal(c)
+          }
+          index++
+        }
+        return Part(prefix.toString(), number.toString(), suffix.toString(), multiplier)
+      }
     }
   }
 }

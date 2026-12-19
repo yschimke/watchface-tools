@@ -175,9 +175,8 @@ original Pixel-style recreation rendered before (at `main`) and after in
   configurations, bitmaps and bitmap fonts. What it still cannot play is reported through `onNote`:
   - `[UTC_TIMESTAMP]`, which a float cannot hold to the millisecond (and Remote Compose has no
     live epoch value as a long), and so `icuText` / `icuBestText` of a timestamp; text functions
-    and bitwise operators play, except a `numberFormat` pattern with a `;` negative subpattern,
-    `%`, `‰`, `¤`, an exponent, zero padding with grouping or a minimum of two or more decimals
-    below a larger maximum, and ICU letters beyond the common date and time ones (time zones,
+    and bitwise operators play, except a `numberFormat` pattern with `¤`, an exponent, zero
+    padding with grouping or a minimum of two or more decimals below a larger maximum, and ICU letters beyond the common date and time ones (time zones,
     week fields, quarters), each noted by name; computed text compares (`==`) are noted too;
   - an `<Animation>`'s `repeat`, `fps` and `angleDirection`: the change eases once, at the
     player's frame rate, straight from its old value to its new one;

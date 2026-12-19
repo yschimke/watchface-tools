@@ -39,8 +39,20 @@ class DecimalFormatGuardTest {
       -1234.5f,
     )
 
-  @Test
-  fun numberFormatMatchesDecimalFormat() {
+  /** Negative subpatterns, whose affixes but not digits are used, and the default `-`. */
+  private val signed =
+    listOf("#.##;(#.##)", "0.0;'neg '0.00", "0;-0x", "#,##0;(#,##0)", "#;#-", "'a'0;'b'0'c'")
+
+  /** `%` and `‰` multiply; a quoted one is literal. */
+  private val scaled = listOf("#%", "#.#%", "0.00%;(0.00%)", "#\u2030", "'%'#")
+
+  private val small = listOf(0f, 0.256f, 0.5f, 0.125f, 1.5f, 12.34f, -0.256f, -0.004f, -1.5f)
+
+  @Test fun numberFormatMatchesDecimalFormat() = assertMatches(patterns + signed, values)
+
+  @Test fun percentAndPerMilleMatchDecimalFormat() = assertMatches(scaled, small)
+
+  private fun assertMatches(patterns: List<String>, values: List<Float>) {
     val symbols = DecimalFormatSymbols.getInstance(Locale.US)
     val mismatches = mutableListOf<String>()
     for (pattern in patterns) for (value in values) {
