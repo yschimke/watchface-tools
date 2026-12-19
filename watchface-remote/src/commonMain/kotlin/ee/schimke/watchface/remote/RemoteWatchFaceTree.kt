@@ -1232,6 +1232,8 @@ private fun ExpandableSlot(node: WatchFaceNode, p: Props, context: TreeContext) 
   val slotId = expandableSlotId(node) ?: 0
   val state = context.states[WatchFaceStates.expandedId(slotId)] ?: return
   val sp = context.props(slot)
+  // The slot's live rect: its <Transform>s and ambient variants move it as they move the slot.
+  val (box, _) = partBox(LiveNode(slot, sp, context))
   val x = sp.float("x") ?: 0f
   val y = sp.float("y") ?: 0f
   val width = sp.float("width") ?: 0f
@@ -1243,12 +1245,12 @@ private fun ExpandableSlot(node: WatchFaceNode, p: Props, context: TreeContext) 
       p.float("cardWidth") ?: width,
       p.float("cardHeight") ?: height,
     )
-  WatchFaceExpandableSlot(
+  WatchFaceLiveExpandableSlot(
     state,
-    x,
-    y,
-    width,
-    height,
+    box.x,
+    box.y,
+    box.width,
+    box.height,
     card,
     cornerRadius = p.float("cornerRadius") ?: WatchFaceExpandableDefaults.CORNER_RADIUS,
     compactCornerRadius = p.float("compactCornerRadius") ?: (minOf(width, height) / 2f),
