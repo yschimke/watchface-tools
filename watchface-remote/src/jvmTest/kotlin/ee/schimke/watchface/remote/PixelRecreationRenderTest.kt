@@ -144,7 +144,7 @@ class PixelRecreationRenderTest {
         suffix = render["suffix"]?.jsonPrimitive?.content.orEmpty(),
         values =
           render["values"]?.jsonObject.orEmpty().mapValues { (_, v) ->
-            namedValue(v.jsonPrimitive)
+            namedValue(v.jsonPrimitive, design)
           },
         clicks =
           (render["clicks"] as? JsonArray).orEmpty().map { click ->
@@ -170,7 +170,11 @@ class PixelRecreationRenderTest {
     }
   }
 
-  private fun namedValue(value: JsonPrimitive): RcNamedValue {
+  /**
+   * A sidecar value: a boolean or number, `#aarrggbb` for a colour, `image:<file>` for a bitmap a
+   * host sets by name (a PNG beside the designs: a complication's icon, a photo), else text.
+   */
+  private fun namedValue(value: JsonPrimitive, design: File): RcNamedValue {
     value.booleanOrNull?.let {
       return RcNamedValue.FloatValue(if (it) 1f else 0f)
     }
@@ -179,6 +183,9 @@ class PixelRecreationRenderTest {
         return RcNamedValue.FloatValue(it.toFloat())
       }
     val text = value.content
+    if (text.startsWith("image:")) {
+      return RcNamedValue.Image(design.resolveSibling(text.removePrefix("image:")).readBytes())
+    }
     return if (text.matches(Regex("#[0-9a-fA-F]{8}"))) {
       RcNamedValue.Color(text.substring(1).toLong(16).toInt())
     } else {
