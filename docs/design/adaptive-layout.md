@@ -366,11 +366,17 @@ For a node with rest value `v₀`, and per state a pose value `v_s`, window `[a_
 
 ```text
 stage_s = clamp((p_s − a_s) / (b_s − a_s), 0, 1)
-v       = v₀ + Σ_s w_s′ · E_s(stage_s) · (v_s − v₀)
+e_s     = E_s(stage_s)                       // eased once
+w_s     = e_s · Π_{j<s} (1 − e_j)            // suppressed by this node's own eased stages
+v       = v₀ + Σ_s w_s · (v_s − v₀)
 ```
 
-Here `w_s′` is the gate with the node's *own* stage substituted for `p_s`. That is,
-`w_s′ = E_s(stage_s) · Π_{j<s}(1 − p_j)`, so a gated-out state contributes nothing.
+The easing is applied once, inside `e_s`. Priority suppression uses the same node's eased stages
+of the higher-priority states, not their raw channels. A node with no pose in a higher-priority
+state `j` still uses `e_j` with the default window [0, 1] and easing, so it yields while `j` is
+active. Then `Σ_s w_s = 1 − Π_s (1 − e_s) ≤ 1` for every node: each property is a convex blend of
+its rest value and its validated poses, whatever the channels are doing. This is the per-node form
+of §5.1's gating, which it replaces at the property level.
 
 - `E_s` is `cubicEasing(x1,y1,x2,y2, stage)` (restricted API) or the public-ops fallback
   `stage·stage·(3 − 2·stage)`, which is close to `standard` for short moves.
