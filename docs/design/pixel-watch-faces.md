@@ -204,8 +204,9 @@ https://the5krunner.com/2025/12/03/every-google-pixel-watch-4-watchface-options/
     null, so a non-system face cannot be shipped except through `wff/raw` BitmapFonts.
   - Whether the face uses a bundled font is inferred [I].
 - **Now:** `family` can name a font asset (`res/font/<name>`) and BitmapFonts are typed
-  (`wff/bitmap-font`); the Remote Compose lane passes the family to the player's typeface loader. Packing the font
-  into the bundle is the open part (compose-preview-server#2283).
+  (`wff/bitmap-font`); the Remote Compose lane passes the family to the player's typeface loader. The server packs
+  a font asset as `res/font/<name>` (compose-preview-server#2283, merged); accepting font uploads in the design asset
+  store is the remaining part, in compose-ui-builder.
 
 #### 7. Radial
 
@@ -722,8 +723,9 @@ https://www.androidpolice.com/pixel-watch-5-exclusive-faces-are-coming-to-your-w
   again.
 - **Custom fonts.** Pilot Bold, Big Time, Analog/Digital Bold, Concentric and the PW4 faces all use Google-specific
   type [I]. `family` can now name a font asset and BitmapFonts are typed; the rc lane passes the family to the player.
-  What is missing is packing the font into the bundle (compose-preview-server#2283), so the three typeface faces stay
-  Partially.
+  The server now packs a font asset into the bundle (compose-preview-server#2283, merged); accepting font
+  uploads in the design asset store is still in progress in compose-ui-builder, so the three typeface faces stay
+  Partially until it ships.
 - **Per-face colour themes.** Almost every face has colourways: 8 on most PW4/PW5 faces [S-u]. Typed in WFF, and now
   live in rc: `[CONFIGURATION.<id>.<n>]` colours follow the selected option in `wff/` attributes and `rc/` colours.
 - **Ambient variants.** Barely documented for Pixel faces; only Concentric's always-on complications are mentioned.
@@ -782,7 +784,7 @@ have an answer, in three places:
 | 1 | Data-bound arc sweep in the WFF lane (10) | **Closed** in the catalog and the player; WFF export open | `wff/transform.target` takes `startAngle`, `endAngle` (written inside the `<Arc>`) and `thickness` (inside the `<Stroke>`); `fillWith` = `ranged-value`, `goal-progress`, `battery`, `steps-goal` writes the clamped sweep. The player plays them live. Track, Active and Field above. |
 | 2 | Live user settings in the rc lane (10, ~25 use settings) | **Closed** | `wff/*-configuration` are named values `watchface.config.<id>`; colours `watchface.config.<id>.<n>` follow them unless the host sets them. Scene list and boolean switches, `wff/` colours and every `rc/` colour property read them. The theme face above. |
 | 3 | Expressions in the rc lane (3–4) | **Closed**, with noted exceptions | `WffExpressions.kt` compiles arithmetic, comparisons, logic, `?:`, the numeric functions and the clock, battery, health, weather, accelerometer, complication and configuration sources. `<Condition>` draws its first true `<Compare>`. Both Concentric recreations above. |
-| 4 | Bundled fonts (4–6 [mostly I]) | **Partly closed** | Catalog: `family` names a font asset (`res/font/<name>`); `wff/bitmap-fonts`, `wff/bitmap-font`, `wff/bitmap-character`, `wff/bitmap-word` and `bitmapFont` on texts. Player: passes `family` to the typeface loader; glyphs are host bitmaps. **Open:** packing the font into the bundle (yschimke/compose-preview-server#2283). |
+| 4 | Bundled fonts (4–6 [mostly I]) | **Partly closed** | Catalog: `family` names a font asset (`res/font/<name>`); `wff/bitmap-fonts`, `wff/bitmap-font`, `wff/bitmap-character`, `wff/bitmap-word` and `bitmapFont` on texts. Player: passes `family` to the typeface loader; glyphs are host bitmaps. Server: packs font assets as `res/font/<name>` (yschimke/compose-preview-server#2283, merged). **Open:** accepting font uploads in the design asset store (compose-ui-builder). |
 | 5 | Label ring turned by a value (2–3) | **Closed** | `rotation` and `rotationSweep` on `rc/scale`, `rc/scale-labels` (upright labels stay level) and `rc/repeat`. In WFF, custom transforms, now played. Concentric above. |
 | 6 | Typed gradient paint (3–4) | **Closed** | `wff/linear-gradient`, `wff/radial-gradient`, `wff/sweep-gradient` in `wff/fill` / `wff/stroke`, colours may be `[CONFIGURATION.<id>.<n>]`; the player paints them. Colourform above. |
 | 7 | Ambient variants beyond alpha in rc (all restyling faces [I]) | **Closed** for `wff/variant` | Any attribute's AMBIENT variant blends on `watchface.ambient`. **Open:** `rc/` components have no ambient colour of their own (the `ambientColor` suggested here was not added), and an enclosing group's partial alpha is not applied to them (noted). The ambient face above. |
@@ -802,8 +804,9 @@ have an answer, in three places:
   lane, but the WFF exporter does not write them yet. That work is in progress in compose-ui-builder, as a generic
   catalog-declared XML projection (the catalog says how a builtin projects to XML; compose-ui-builder carries no
   watch-face knowledge). Until it lands, the † faces export only through `wff/raw`.
-- **Font packing.** A font asset named by `family` has to be packed into the bundle by the server:
-  yschimke/compose-preview-server#2283.
+- **Font uploads.** The server packs a font asset named by `family` into the bundle
+  (yschimke/compose-preview-server#2283, merged); the design asset store accepting TTF/OTF uploads is in progress in
+  compose-ui-builder.
 - **Remote Compose limits**, from `watchface-remote/README.md` and `docs/design/watch-face-features.md`, each
   reported through `onNote` where it applies:
   - text functions (`numberFormat`, `icuText`, `subText`, `textLength`) and bitwise operators, and
