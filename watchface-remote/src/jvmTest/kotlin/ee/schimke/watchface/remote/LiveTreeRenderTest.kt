@@ -52,7 +52,10 @@ class LiveTreeRenderTest {
         )
     }
 
-  private fun play(root: WatchFaceNode, named: Map<String, RcNamedValue> = emptyMap()): PixelMap {
+  private fun play(
+    root: WatchFaceNode,
+    named: Map<String, RcNamedValue> = emptyMap(),
+  ): PixelMap {
     val bytes = runBlocking { captureRemoteWatchFace(root, size) }
     lateinit var image: ImageBitmap
     runSkikoComposeUiTest(Size(size.toFloat(), size.toFloat()), Density(1f)) {
@@ -863,5 +866,214 @@ class LiveTreeRenderTest {
       )
     assertTrue(notes.any { it.nodeId == "t-x" && "UTC_TIMESTAMP" in it.message }, "$notes")
     assertTrue(notes.any { it.nodeId == "b" && "numberformat" in it.message }, "$notes")
+  }
+
+  private fun PixelMap.reds(xs: IntRange, ys: IntRange): Int = xs.sumOf { x ->
+    ys.count { y -> this[x, y].isRed() }
+  }
+
+  private fun slotText(text: String) =
+    mapOf("watchface.complication.1.text" to RcNamedValue.Text(text))
+
+  @Test
+  fun aCircularPartTextInAComplicationShowsTheSlotTextAlongItsArc() {
+    val text =
+      WatchFaceNode(
+        "rim",
+        "wff/part-text",
+        mapOf(
+          "x" to "0",
+          "y" to "0",
+          "width" to "450",
+          "height" to "450",
+          "text" to "%s",
+          "parameters" to "[COMPLICATION.TEXT]",
+          "fontSize" to "40",
+          "color" to "#ffff0000",
+          "align" to "CENTER",
+          "circleStartAngle" to "60",
+          "circleEndAngle" to "120",
+        ),
+      )
+    val body =
+      WatchFaceNode(
+        "short",
+        "wff/complication",
+        mapOf("type" to "SHORT_TEXT"),
+        mapOf("content" to listOf(text)),
+      )
+    val slot =
+      WatchFaceNode(
+        "slot",
+        "wff/complication-slot",
+        mapOf(
+          "slotId" to "1",
+          "supportedTypes" to "SHORT_TEXT",
+          "x" to "0",
+          "y" to "0",
+          "width" to "450",
+          "height" to "450",
+          "boundsType" to "RECTANGLE",
+        ),
+        mapOf("variants" to listOf(body)),
+      )
+    val image = play(scene(slot), slotText("MON 61"))
+    // Centred on three o'clock, just inside the rim: glyphs from radius ~195 to 225.
+    val rim = image.reds(410..449, 150..300)
+    assertTrue(rim > 80, "no slot text along the arc at three o'clock: $rim red pixels")
+    // Not in the box: nothing in the middle of the face, nothing at twelve.
+    assertEquals(0, image.reds(120..330, 190..260), "the text was drawn in its box")
+    assertEquals(0, image.reds(150..300, 0..40), "the text reached twelve o'clock")
+    // It is the slot's own text: a longer one spans more of the arc.
+    val longer = play(scene(slot), slotText("MONDAY 61 SUNNY")).reds(380..449, 60..390)
+    assertTrue(longer > play(scene(slot), slotText("M")).reds(380..449, 60..390), "not live")
+  }
+
+  @Test
+  fun aCounterClockwiseCircularTextReadsAlongTheBottomInsideTheRim() {
+    val text =
+      WatchFaceNode(
+        "rim",
+        "wff/part-text",
+        mapOf(
+          "text" to "BOTTOM",
+          "fontSize" to "40",
+          "color" to "#ffff0000",
+          "align" to "START",
+          "circleStartAngle" to "210",
+          "circleEndAngle" to "150",
+          "circleDirection" to "COUNTER_CLOCKWISE",
+        ),
+      )
+    val image = play(scene(text))
+    // From seven o'clock towards five, along the bottom of the face, inside it.
+    assertTrue(image.reds(100..224, 380..449) > 80, "no text from seven o'clock")
+    assertEquals(0, image.reds(0..449, 0..300), "the text left the bottom of the face")
+  }
+
+  @Test
+  fun centredCircularTextAcrossTwelveSitsAtTwelve() {
+    // Clockwise from 300 to 60 crosses twelve: its middle is 0, not the 180 an average gives.
+    val text =
+      WatchFaceNode(
+        "rim",
+        "wff/part-text",
+        mapOf(
+          "text" to "TOP",
+          "fontSize" to "40",
+          "color" to "#ffff0000",
+          "align" to "CENTER",
+          "circleStartAngle" to "300",
+          "circleEndAngle" to "60",
+        ),
+      )
+    val image = play(scene(text))
+    assertTrue(image.reds(150..300, 0..80) > 80, "the text is not at twelve o'clock")
+    assertEquals(0, image.reds(0..449, 300..449), "the text went to six o'clock")
+  }
+
+  private fun curved(vararg more: Pair<String, String>) =
+    WatchFaceNode(
+      "curve",
+      "rc/curved-text",
+      mapOf(
+        "text" to "FIXED",
+        "radius" to "150",
+        "angle" to "90",
+        "fontSize" to "40",
+        "color" to "#ffff0000",
+      ) + more,
+    )
+
+  @Test
+  fun curvedTextWithASourceShowsTheHostSetText() {
+    val image = play(scene(curved("source" to "complication.1.text")), slotText("WWWW"))
+    // Centred on three o'clock at radius 150: about x 375.
+    val shown = image.reds(340..410, 150..300)
+    assertTrue(shown > 80, "the host's text is not along the circle: $shown red pixels")
+    assertTrue(
+      play(scene(curved("source" to "complication.1.text")), slotText("WWWWWWWW"))
+        .reds(300..420, 60..390) > shown,
+      "the curved text does not follow the host's text",
+    )
+  }
+
+  @Test
+  fun curvedTextWithoutASourceDrawsItsFixedTextAsBefore() {
+    val fixed = play(scene(curved()))
+    assertTrue(fixed.reds(340..410, 150..300) > 40, "the fixed text is not drawn")
+    val blank = play(scene(curved("source" to "")))
+    for (x in 0 until size step 3) for (y in 0 until size step 3) {
+      assertEquals(fixed[x, y], blank[x, y], "an empty source changed the fixed text at $x,$y")
+    }
+  }
+
+  @Test
+  fun amPmSourcesAreTextsAndNoNoteIsMade() {
+    fun text(params: String) =
+      WatchFaceNode(
+        "clock",
+        "wff/part-text",
+        mapOf("text" to "%s", "parameters" to params, "fontSize" to "40", "color" to "#ffff0000"),
+      )
+    for (source in listOf("[AMPM_STRING]", "[AMPM_STRING_ENG]", "[AMPM_STRING_SHORT]")) {
+      val root = scene(text(source))
+      assertEquals(emptyList(), notesOf(root), source)
+      assertTrue(play(root).reds(150..300, 190..260) > 20, "$source drew nothing")
+    }
+    // At 10:08 it is morning: "AM" and "A" differ in width.
+    assertTrue(
+      play(scene(text("[AMPM_STRING]"))).reds(0..449, 0..449) >
+        play(scene(text("[AMPM_STRING_SHORT]"))).reds(0..449, 0..449),
+    )
+  }
+
+  @Test
+  fun anRcTextComponentWithoutAFamilyDrawsAsBefore() {
+    fun value(vararg more: Pair<String, String>) =
+      WatchFaceNode(
+        "v",
+        "rc/value-text",
+        mapOf("value" to "steps", "fontSize" to "40", "color" to "#ffff0000") + more,
+      )
+    val before = play(scene(value()))
+    val empty = play(scene(value("family" to "")))
+    for (x in 0 until size step 3) for (y in 0 until size step 3) {
+      assertEquals(before[x, y], empty[x, y], "an empty family changed the text at $x,$y")
+    }
+    assertEquals(emptyList(), notesOf(scene(value("family" to "google_sans_flex_500"))))
+  }
+
+  @Test
+  fun liveCurvedTextIsCentredInTheTypefaceItIsDrawnIn() {
+    // Live curved text in a named family is centred on its anchor at three o'clock. The text is
+    // measured in that family (measuredTextWidth); this test player measures every family in its
+    // default face, so the check guards the centring rather than the family's own advances.
+    val text =
+      WatchFaceNode(
+        "c",
+        "rc/curved-text",
+        mapOf(
+          "source" to "words",
+          "angle" to "90",
+          "radius" to "170",
+          "fontSize" to "30",
+          "color" to "#ffff0000",
+          "family" to "google_sans_flex_500",
+        ),
+      )
+    // No typeface is loaded for the family here, so the player draws and measures it in its
+    // default.
+    val image = play(scene(text))
+    // The angles (WFF degrees, 0 at twelve) of every red pixel round the centre.
+    val angles = mutableListOf<Double>()
+    for (x in 0 until size) for (y in 0 until size) {
+      if (image[x, y].isRed()) {
+        angles += Math.toDegrees(kotlin.math.atan2((x - 225).toDouble(), (225 - y).toDouble()))
+      }
+    }
+    assertTrue(angles.size > 50, "the curved text drew nothing")
+    val middle = (angles.min() + angles.max()) / 2
+    assertTrue(kotlin.math.abs(middle - 90) < 2.5, "the text is centred on $middle, not 90")
   }
 }

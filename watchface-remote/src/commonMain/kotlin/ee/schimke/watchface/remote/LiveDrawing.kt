@@ -7,11 +7,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.PaintingStyle
+import androidx.compose.ui.unit.TextUnitType
 import ee.schimke.composeai.rccreation.common.ImageScaling
+import ee.schimke.composeai.rccreation.compose.capture.RemoteDensity
 import ee.schimke.composeai.rccreation.compose.layout.RemoteCornerRadius
 import ee.schimke.composeai.rccreation.compose.layout.RemoteDrawScope
 import ee.schimke.composeai.rccreation.compose.layout.RemoteOffset
 import ee.schimke.composeai.rccreation.compose.layout.RemoteSize
+import ee.schimke.composeai.rccreation.compose.layout.RemoteTextMeasurer
+import ee.schimke.composeai.rccreation.compose.path.RemotePath
 import ee.schimke.composeai.rccreation.compose.shaders.RemoteBrush
 import ee.schimke.composeai.rccreation.compose.shaders.RemoteShaderBrush
 import ee.schimke.composeai.rccreation.compose.shaders.linearGradient
@@ -27,11 +31,14 @@ import ee.schimke.composeai.rccreation.compose.state.RemotePaint
 import ee.schimke.composeai.rccreation.compose.state.RemotePaintingStyle
 import ee.schimke.composeai.rccreation.compose.state.RemoteString
 import ee.schimke.composeai.rccreation.compose.state.RemoteStrokeCap
+import ee.schimke.composeai.rccreation.compose.state.RemoteTextUnit
 import ee.schimke.composeai.rccreation.compose.state.abs
 import ee.schimke.composeai.rccreation.compose.state.createNamedRemoteImageBitmap
 import ee.schimke.composeai.rccreation.compose.state.lerp
 import ee.schimke.composeai.rccreation.compose.state.max
 import ee.schimke.composeai.rccreation.compose.state.rf
+import ee.schimke.composeai.rccreation.compose.text.RemoteFontFamily
+import ee.schimke.composeai.rccreation.compose.text.RemoteTextStyle
 import ee.schimke.composeai.rccreation.compose.text.RemoteTypeface
 
 // The drawing RemoteWatchFaceTree does with expressions: the same shapes, text and images as
@@ -157,6 +164,71 @@ internal fun RemoteDrawScope.drawLiveBoxText(
     drawAnchoredText(text, anchorX, box.y + box.height.half(), p, panX.rf, 0f.rf)
   }
 }
+
+/**
+ * The width [text] takes at [fontSize] px, measured by the player: what places a live string along
+ * a circle by its start, its middle or its end, in the typeface [family] names.
+ */
+internal fun measuredTextWidth(
+  text: RemoteString,
+  fontSize: RemoteFloat,
+  family: String? = null,
+): RemoteFloat {
+  // A density of one: the style's sp are the paint's px.
+  val density = RemoteDensity(1f.rf, 1f.rf)
+  // Measured in the typeface it is drawn in ([namedTypeface]), or the advances would not match.
+  val named = family?.trim()?.takeIf { it.isNotEmpty() && it != "SYNC_TO_DEVICE" }
+  val style =
+    RemoteTextStyle(
+      fontSize = RemoteTextUnit(fontSize, TextUnitType.Sp),
+      fontFamily = named?.let { RemoteFontFamily.Named(it) },
+    )
+  return RemoteTextMeasurer(density, style).measurePaintBounds(text, style, density).width
+}
+
+/**
+ * [text] along a circle about ([centerX], [centerY]) with its baseline at [baseline], placed by
+ * [align] at WFF angle [anchor] (degrees, 0 at twelve o'clock, clockwise): START begins there,
+ * CENTER is centred on it, END ends there. [clockwise] text reads clockwise, upright across the
+ * top; otherwise it reads counter-clockwise, upright across the bottom. [width] is the text's
+ * width.
+ *
+ * The circle is a path round from six o'clock, so twelve o'clock is half way along it and the text
+ * can start before it; the canvas then turns twelve o'clock to [anchor], which may be live.
+ */
+internal fun RemoteDrawScope.drawTextAlongCircle(
+  text: RemoteString,
+  centerX: Float,
+  centerY: Float,
+  baseline: Float,
+  anchor: RemoteFloat,
+  width: RemoteFloat,
+  align: WatchFaceTextAlign,
+  clockwise: Boolean,
+  paint: RemotePaint,
+) {
+  val r = baseline.coerceAtLeast(1f)
+  val path =
+    RemotePath().apply {
+      moveTo(centerX, centerY + r)
+      arcTo(r, r, 0f, false, clockwise, centerX, centerY - r)
+      arcTo(r, r, 0f, false, clockwise, centerX, centerY + r)
+    }
+  val top = (kotlin.math.PI * r).toFloat()
+  val start =
+    when (align) {
+      WatchFaceTextAlign.START -> top.rf
+      WatchFaceTextAlign.CENTER -> top.rf - width.half()
+      WatchFaceTextAlign.END -> top.rf - width
+    }
+  rotate(anchor, RemoteOffset(centerX.rf, centerY.rf)) {
+    drawTextOnPath(text, path, start, 0f.rf, paint)
+  }
+}
+
+/** A glyph's height above its baseline, and below it, as fractions of the font size. */
+internal const val CAP_HEIGHT = 0.75f
+internal const val DESCENT = 0.22f
 
 /**
  * [text] drawn with a bitmap [font] in the box, aligned by [align] and centred vertically on the

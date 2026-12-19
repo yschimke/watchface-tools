@@ -122,14 +122,14 @@ named each time.
 | 38 | Weave | PW5 2026 (on PW4 from Oct 2026) | counter-rotating woven mesh; responds to wrist motion | 2 orbs [S-u] | **Buildable in wff†** (verbose) | — (was: glow gradients, gyro in rc); `rc/repeat` is the short form |
 | 39 | Chronograph | PW5 (on PW4) | analog; tachy/tele/pulsometer bezel; subdials [S-u] | 3 dials [S-u] | **rc-watchface only** | a working stopwatch: `stopwatch.*` and `rc/stopwatch-control`; WFF has no tap state to drive one |
 | 40 | Multicolor Modular / Reveal | PW5 (on PW4) | as Modular/Reveal, multicolour complications | as base | as base (Modular: **Buildable in wff**) | per-slot colour configurations, now live in rc too |
-| 41 | Stephen Curry Edition | PW5 | analog with 12 numerals, inner seconds scale, digital date/time/temperature block [U] | 4 edge arcs: 3 ranged with icon and value, 1 curved text [U] | Partially | curved complication text: no typed `<TextCircular>` builtin, and `rc/curved-text` draws only fixed text |
+| 41 | Stephen Curry Edition | PW5 | analog with 12 numerals, inner seconds scale, digital date/time/temperature block [U] | 4 edge arcs: 3 ranged with icon and value, 1 curved text [U] | **Buildable in wff†** | — (was: curved complication text); `wff/part-text` `circleStartAngle` writes `<TextCircular>`, and `rc/curved-text source` reads a slot's text |
 | 42 | AI "Create Watch Face" output | PW5, PW4 Oct 2026 | static generated pattern + time, no analog [S] | unknown | **Buildable in wff** (output only) | the generator is out of scope; rc draws the bitmap once the host supplies it |
 
 Totals over the 40 assessable faces, now: 19 buildable in WFF, 14 buildable in WFF with this branch's vocabulary (†:
 playable in Remote Compose today, exported once compose-ui-builder writes it), 3 need Remote Compose (Prime,
 Expedition's GMT hand, Chronograph's stopwatch), 3 partially buildable (all three for a bespoke typeface [I]), and 1
 not buildable as shipped. Rows 40 and 41 are not counted separately. Row 41 (Curry) is assessed from a screenshot
-since then: Partially, for curved complication text alone.
+since then: it was Partially, for curved complication text alone, and is now buildable in WFF† too.
 
 At 869d990 the totals were 19 buildable in WFF, 0 needing Remote Compose alone, 20 partially buildable and 1 not
 buildable. Partially buildable was the largest group, almost always because the WFF lane had no typed data-bound arc
@@ -722,7 +722,7 @@ https://www.androidpolice.com/pixel-watch-5-exclusive-faces-are-coming-to-your-w
     long-text complication (day and weather) written along the arc.
 - **Colours:** orange accent, dark-brown tracks, white numerals and hands, on black. Any colour options are
   unconfirmed [I].
-- **Verdict: Partially buildable.**
+- **Verdict at f76343d: Partially buildable.**
   - **WFF:**
     - minute track, numerals and seconds scale: `wff/part-draw` and `wff/part-text` in rotated groups;
     - hands: `wff/analog-clock` + `wff/clock-hand`;
@@ -735,9 +735,35 @@ https://www.androidpolice.com/pixel-watch-5-exclusive-faces-are-coming-to-your-w
     - `rc/tick-ring`, `rc/numeral-ring`, `rc/scale` + `rc/scale-labels`, `rc/styled-hands`;
     - the arcs: `rc/arc value=complication.<slot>`, with a `rc/pointer` dot on the same value, plus `rc/value-text`
       and `rc/slot-image`.
-  - **Missing: curved complication text.** WFF has `<TextCircular>` inside a `<PartText>` (since v1), but the catalog
-    has no typed builtin for it, so it is only reachable through `wff/raw`. In the Remote Compose lane,
-    `rc/curved-text` draws fixed text only, not a slot's `[COMPLICATION.TEXT]`.
+  - **Missing at f76343d: curved complication text.** WFF has `<TextCircular>` inside a `<PartText>` (since v1), but
+    the catalog had no typed builtin for it, so it was only reachable through `wff/raw`. In the Remote Compose lane,
+    `rc/curved-text` drew fixed text only, not a slot's `[COMPLICATION.TEXT]`.
+- **Now: Buildable in wff†.**
+  - **Catalog:** `wff/part-text` takes a circle: setting `circleStartAngle` (with `circleEndAngle`) writes its
+    `<Text>` as a `<TextCircular>` holding the same `<Font>` or `<BitmapFont>`, with its `align`.
+    `circleCenterX` / `circleCenterY` default to the middle of the part, `circleWidth` / `circleHeight` to its size,
+    and `circleDirection` to `CLOCKWISE`. The catalog states this as an override in `statusSemantics.xmlProjection`,
+    which compose-ui-builder interprets generically (its override `let`, `drop` and `owned` keys); an import reads a
+    `<TextCircular>` back as the typed part-text.
+  - **Player:** such a part-text draws its live template (`[COMPLICATION.TEXT]` inside a complication, the clock,
+    weather, configurations) along the circle by its angles, align and direction, with its size and colour.
+  - **Remote Compose:** `rc/curved-text` takes a `source`: `complication.<slot>.text` or `.title`, or anything
+    `rc/value-text` shows.
+- **Evidence:** an original recreation of this layout was built from these pieces and played by
+  `RemoteWatchFaceTree`, but it is not kept in the repository. It used:
+  - Google Sans Flex, an OFL font, as a design font asset named by `family`;
+  - rounded minute dashes and hour bars, and a dashed seconds ring labelled inside;
+  - a coral three-line date, time (`[AMPM_STRING]`) and temperature block;
+  - three `fillWith ranged-value` rim arcs with end dots, and values and icons written along the rim;
+  - a band whose slot text ran along the rim.
+
+  Played on `main` before this work, the circle properties were unknown, so the rim texts were drawn flat and
+  `[AMPM_STRING]` read `--`. Played with it, every piece drew as intended, with no notes.
+- **Still approximate:**
+  - icons are the slots' images, which only a host supplies;
+  - the player estimates a glyph's height above and below the baseline from the font size;
+  - a circular text's circle must be constant (its angles may move);
+  - a bitmap font along a circle is drawn with the default font.
 
 #### 42. AI "Create Watch Face" generator
 
@@ -844,8 +870,11 @@ have an answer, in three places:
 - **Font uploads.** The server packs a font asset named by `family` (yschimke/compose-preview-server#2283), and the
   design asset store accepts TTF/OTF uploads (yschimke/compose-ui-builder#1561), both merged. They work end to end
   once the server picks up that compose-ui-builder release.
-- **Curved complication text** (Curry, row 41): a typed `<TextCircular>` builtin for `wff/part-text`, and an
-  `rc/curved-text` that reads a slot's text, as `rc/value-text` reads a value.
+- **Curved complication text** (Curry, row 41) is closed: `wff/part-text` writes `<TextCircular>` from its circle
+  properties, and `rc/curved-text` reads a slot's text through `source`. It reaches the hosted editor's export once
+  the compose-ui-builder release with the override `let`, `drop` and `owned` keys is picked up; until then an older
+  interpreter writes the circle's attributes only partly. The player's circle is a constant path (live angles,
+  constant centre and size).
 - **Remote Compose limits**, from `watchface-remote/README.md` and `docs/design/watch-face-features.md`, each
   reported through `onNote` where it applies:
   - text functions (`numberFormat`, `icuText`, `subText`, `textLength`) and bitwise operators, and

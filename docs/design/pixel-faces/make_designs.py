@@ -10,11 +10,13 @@ Run from anywhere: python3 docs/design/pixel-faces/make_designs.py
 The JSON it writes is the source of truth for the renders; edit this script, not the JSON.
 """
 
+import hashlib
 import json
 import math
 from pathlib import Path
 
 OUT = Path(__file__).resolve().parent / "designs"
+FONTS = Path(__file__).resolve().parent / "fonts"
 C = 225  # the face's centre
 
 ENVIRONMENT = {
@@ -43,6 +45,7 @@ class Design:
         self.remote = remote
         self.nodes = {}
         self.counts = {}
+        self.assets = {}
 
     def node(self, component, _id=None, slots=None, **props):
         if _id is None:
@@ -92,6 +95,8 @@ class Design:
             "roots": [root],
             "nodes": self.nodes,
         }
+        if self.assets:
+            doc["assets"] = self.assets
         OUT.mkdir(parents=True, exist_ok=True)
         (OUT / f"{self.doc_id}.json").write_text(json.dumps(doc, indent=2) + "\n")
 
@@ -611,7 +616,8 @@ def chronograph():
     ]
     d.write(d.scene(content, clock="ANALOG"))
     # A tap on the start pusher: the stopwatch runs (its ring lights) from the frozen clock.
-    values(d.doc_id, {"suffix": ""}, {"suffix": "-running", "clicks": [[343, 107]]})
+    values(d.doc_id, {"suffix": ""}, {"suffix": "-running", "clicks": [[343, 107]],
+                                          "elapse": 754000})
 
 
 def modular():
@@ -789,6 +795,24 @@ def photos():
         d.text(125, 370, 200, 30, "%d%%", 20, "#ffe0e0e0", "[BATTERY_PERCENT]"),
     ]
     d.write(d.scene(content, face=[d.configurations(album)]))
+
+
+RANGED_FRACTION = ("clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / "
+                   "([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN]), 0, 1)")
+
+
+def polar(angle, r):
+    """The point at WFF angle (degrees, 0 at twelve, clockwise) and radius r about the centre."""
+    a = math.radians(angle)
+    return C + r * math.sin(a), C - r * math.cos(a)
+
+
+def font_asset(name):
+    """A design asset binding for fonts/<name>.ttf: what a `family` of that name packs."""
+    data = (FONTS / f"{name}.ttf").read_bytes()
+    digest = "sha256:" + hashlib.sha256(data).hexdigest()
+    return {"mediaType": "font/ttf", "contentDigest": digest,
+            "source": {"type": "uploaded", "storageKey": digest}}
 
 
 if __name__ == "__main__":

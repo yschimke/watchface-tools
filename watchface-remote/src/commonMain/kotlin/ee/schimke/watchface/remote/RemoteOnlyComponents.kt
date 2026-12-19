@@ -149,6 +149,10 @@ public fun RemoteTickRing(
  * Under a profile that can write `DrawTextOnCircle` ([WatchFaceProfiles.STANDARD]) the player lays
  * the glyphs out from the font. Under one that cannot ([WatchFaceProfiles.PORTABLE]) each glyph is
  * placed by an estimated advance of [fontSize] x [advance], which only that path reads.
+ *
+ * With a [source], the text is live instead: a slot's `complication.<slot>.text` or `.title`, or
+ * anything [RemoteValueText] shows (`words`, `steps`, `hour24@+5:30`, a value the host sets), laid
+ * along the circle with its measured glyph advances.
  */
 @Composable
 @RemoteComposable
@@ -162,7 +166,32 @@ public fun RemoteCurvedText(
   color: Long = 0xFFFFFFFF,
   outside: Boolean = false,
   advance: Float = 0.62f,
+  source: String = "",
+  family: String = "",
 ) {
+  if (source.isNotBlank()) {
+    val live = valueText(source.trim(), 0)
+    val width = measuredTextWidth(live, fontSize.rf, family)
+    WatchFaceCanvas {
+      val p = textPaint(color, fontSize, family)
+      // Glyphs centred on the radius, as the fixed text's are: the baseline half a glyph inward
+      // when they stand outward, half a glyph outward when they hang inward.
+      val baseline =
+        if (outside) radius + fontSize * GLYPH_MIDDLE else radius - fontSize * GLYPH_MIDDLE
+      drawTextAlongCircle(
+        live,
+        centerX,
+        centerY,
+        baseline,
+        angle.rf,
+        width,
+        WatchFaceTextAlign.CENTER,
+        clockwise = !outside,
+        paint = p,
+      )
+    }
+    return
+  }
   if (text.isEmpty()) return
   val onCircle = profileDrawsTextOnCircle()
   WatchFaceCanvas {
@@ -172,7 +201,7 @@ public fun RemoteCurvedText(
       centerY,
       radius,
       angle,
-      textPaint(color, fontSize),
+      textPaint(color, fontSize, family),
       fontSize,
       onCircle,
       outside,
@@ -206,6 +235,9 @@ public fun RemoteWorldClock(
       (minutes % 60f).toRemoteStringWithPadding(2, 0, PAD_TWO)
   WatchFaceText(text, x, y, width, height, fontSize, color)
 }
+
+/** A glyph's middle above its baseline, as a fraction of the font size. */
+private const val GLYPH_MIDDLE = 0.35f
 
 private const val PAD_TWO: Int =
   ee.schimke.composeai.rccreation.common.TextFromFloat.PAD_PRE_ZERO or

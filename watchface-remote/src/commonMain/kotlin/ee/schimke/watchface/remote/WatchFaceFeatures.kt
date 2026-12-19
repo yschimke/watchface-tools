@@ -299,6 +299,11 @@ private inline fun <reified E : Enum<E>> choice(name: String, default: E, notes:
 private fun center(x: Float = 225f, y: Float = 225f) =
   listOf(num("centerX", x, "Centre x, face px."), num("centerY", y, "Centre y, face px."))
 
+/** The notes of a text component's `family`. */
+private const val FAMILY_NOTES =
+  "Font family: empty for the player's default, or a typeface name, such as a font asset the " +
+    "host loads (`res/font/<name>`)."
+
 private const val COLOR_NOTES = "`#aarrggbb` or `[CONFIGURATION.<id>.<n>]`."
 
 private fun feature(
@@ -489,6 +494,7 @@ private fun featureList(): List<WatchFaceFeatures.Feature> =
       bool("radial", false, "Turn each numeral to the rim."),
       bool("fourAsIIII", true, "Write Roman four as IIII."),
       hours("skip", "Hours left out, `3` or `3,6`."),
+      text("family", "", FAMILY_NOTES),
     ) {
       RemoteNumeralRing(
         it.choice("numerals"),
@@ -501,6 +507,7 @@ private fun featureList(): List<WatchFaceFeatures.Feature> =
         it.bool("radial"),
         it.bool("fourAsIIII"),
         it.hours("skip"),
+        family = it.string("family"),
       )
     },
     feature(
@@ -1234,6 +1241,14 @@ private fun basicList(): List<WatchFaceFeatures.Feature> =
         argument = WatchFaceFeatures.ArgumentKind.BOOLEAN,
         trueWhen = "outside",
       ),
+      text(
+        "source",
+        "",
+        "Shows a live string instead of `text`: `complication.<slot>.text` or `.title`, or " +
+          "any `rc/value-text` value (`words`, `steps`, `hour24@+5:30`, a value the host " +
+          "sets). Empty draws `text`.",
+      ),
+      text("family", "", FAMILY_NOTES),
     ) {
       RemoteCurvedText(
         it.string("text"),
@@ -1244,6 +1259,8 @@ private fun basicList(): List<WatchFaceFeatures.Feature> =
         it.float("fontSize"),
         it.color("color"),
         it.string("placement") == "outside",
+        source = it.string("source"),
+        family = it.string("family"),
       )
     },
     feature(
@@ -1416,6 +1433,7 @@ private fun primitiveList(): List<WatchFaceFeatures.Feature> =
         "Level (kept level as the ring turns), or turned with the angle.",
       ),
       *turning().toTypedArray(),
+      text("family", "", FAMILY_NOTES),
     ) {
       RemoteScaleLabels(
         it.string("labels"),
@@ -1429,6 +1447,7 @@ private fun primitiveList(): List<WatchFaceFeatures.Feature> =
         it.choice<LabelOrientation>("orientation"),
         WatchFaceData.sourceOrNull(it.string("rotation")),
         it.float("rotationSweep"),
+        family = it.string("family"),
       )
     },
     feature(
@@ -1510,6 +1529,7 @@ private fun primitiveList(): List<WatchFaceFeatures.Feature> =
       text("prefix", "", "Text before the value."),
       text("suffix", "", "Text after the value."),
       int("decimals", 0, "Decimal places.").clamped(0, 4),
+      text("family", "", FAMILY_NOTES),
     ) {
       RemoteValueText(
         it.string("value"),
@@ -1523,6 +1543,7 @@ private fun primitiveList(): List<WatchFaceFeatures.Feature> =
         it.string("prefix"),
         it.string("suffix"),
         it.int("decimals").coerceIn(0, 4),
+        family = it.string("family"),
       )
     },
     feature(
@@ -1650,6 +1671,7 @@ private fun primitiveList(): List<WatchFaceFeatures.Feature> =
       bool("stacked", true, "Three lines (ten / past / four); else one line."),
       choice("case", WordCase.LOWER, "Lower, sentence or upper case."),
       text("zone", "", "A UTC offset such as `+5:30` or `-8` for another zone; blank for local."),
+      text("family", "", FAMILY_NOTES),
     ) {
       RemoteTimeWords(
         it.float("x"),
@@ -1663,6 +1685,7 @@ private fun primitiveList(): List<WatchFaceFeatures.Feature> =
         it.bool("stacked"),
         it.choice<WordCase>("case"),
         it.string("zone"),
+        family = it.string("family"),
       )
     },
     feature(

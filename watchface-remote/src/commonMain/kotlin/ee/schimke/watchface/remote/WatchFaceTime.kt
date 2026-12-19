@@ -214,6 +214,13 @@ public object WatchFaceTime {
   /** The width an unpadded number is formatted at: more digits than a float holds exactly. */
   public const val UNPADDED_WIDTH: Int = 7
 
+  /**
+   * `[AMPM_STRING]`: `AM` before noon and `PM` from it, in English; [short] gives `A` or `P`
+   * (`[AMPM_STRING_SHORT]`).
+   */
+  public fun amPm(short: Boolean = false): RemoteString =
+    hour24().isLessThan(12f.rf).select((if (short) "A" else "AM").rs, (if (short) "P" else "PM").rs)
+
   /** `[DAY_OF_WEEK_S]`: the day's short English name, `Sun` to `Sat`. */
   public fun dayOfWeekShort(): RemoteString {
     val day = dayOfWeek()
