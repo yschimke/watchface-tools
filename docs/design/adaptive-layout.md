@@ -768,7 +768,9 @@ Checks:
   `cubicEasing`-or-smoothstep.
 - `rc/expandable-slot` with the morph box (`drawRoundRect` and `clipRect` with expression geometry)
   and the content cross-fade.
-- The `complication.<slot>.expanded` channel, `adaptive.json`, priority gating.
+- ~~The `complication.<slot>.expanded` channel and priority gating~~: done
+  (`WatchFaceStates.expanded`, `WatchFaceStates.prioritized`; a design's states gate the inset
+  above expanded slots). `adaptive.json` remains.
 - The validator's sampled mid-transition checks, minimum text size and ordering hints; the timeline
   lane; the scrub preview variant.
 

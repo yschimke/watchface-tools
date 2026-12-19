@@ -85,6 +85,9 @@ def adaptive():
       prop("insetDurationMs", "integer",
            "How long the move into or out of the inset takes, in ms; it lands at once under reduced "
            "motion or in ambient. Default `250`."),
+      prop("expandedDurationMs", "integer",
+           "How long the move into or out of an expanded complication slot takes, in ms (a host's "
+           "`watchface.complication.<slot>.expanded`). Default `450`."),
     ],
     "The layout states the face supports and how they move. One per face; it draws nothing.",
   )
@@ -92,7 +95,10 @@ def adaptive():
     "State variant",
     "WatchFacePose",
     [
-      prop("state", "string", "The layout state this pose is for.", ["inset.bottom"]),
+      prop("state", "string",
+           "The layout state this pose is for. While several are on, the higher one wins: the inset, "
+           "then expanded slots by slot id.",
+           ["inset.bottom"] + [f"complication.{slot}.expanded" for slot in range(8)]),
       prop("x", "number", "The parent's x in this state, px, as its own `x`. Default: its own x."),
       prop("y", "number", "The parent's y in this state, px, as its own `y`. Default: its own y."),
       prop("scale", "number", "The parent's scale in this state, about its pivot. Default: its own scale."),

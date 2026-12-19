@@ -23,7 +23,19 @@ internal constructor(
   public val id: String,
   /** 0 at rest, 1 in the state's pose; animated whenever the host's value changes. */
   public val progress: RemoteFloat,
-)
+  /**
+   * The states that outrank this one, highest first ([WatchFaceStates.prioritized]): while one is
+   * active, a node yields it before it moves into this one.
+   */
+  internal val above: List<WatchFaceState> = emptyList(),
+) {
+  /** The eased stage of [progress] over [start]..[end]: 0 before it, 1 after, smoothstep across. */
+  internal fun stage(start: Float = 0f, end: Float = 1f): RemoteFloat {
+    val t = clamp((progress - start) / (end - start), 0f, 1f)
+    // smoothstep, t * t * (3 - 2t): close to the standard curve, from public operations alone.
+    return t * t * (t * -2f + 3f)
+  }
+}
 
 /** The layout states a host can drive, and the named values it sets for them. */
 public object WatchFaceStates {
@@ -39,6 +51,18 @@ public object WatchFaceStates {
 
   /** The id of the [insetBottom] state. */
   public const val INSET_BOTTOM_ID: String = "inset.bottom"
+
+  /** The id of the [expanded] state for complication slot [slot]. */
+  public fun expandedId(slot: Int): String = "complication.$slot.expanded"
+
+  /**
+   * The named value a host sets to 1 while complication slot [slot] shows an important update (a
+   * timer ending, a ride's ETA), and back to 0 when it resolves.
+   */
+  public fun expandedName(slot: Int): String = "watchface.${expandedId(slot)}"
+
+  /** The default move into or out of an expanded slot: long enough to stage a card's arrival. */
+  public const val DEFAULT_EXPANDED_DURATION_MS: Int = 450
 
   /** The default strip height a bottom-inset pose is authored for: the bottom third of 450. */
   public const val DEFAULT_INSET_BOTTOM: Float = 150f
@@ -63,16 +87,61 @@ public object WatchFaceStates {
   }
 
   /**
+   * Complication slot [slot]'s expanded state: on while the host's [expandedName] value is 1. The
+   * move takes [durationMillis], and lands at once under reduced motion or in ambient.
+   */
+  public fun expanded(
+    slot: Int,
+    durationMillis: Int = DEFAULT_EXPANDED_DURATION_MS,
+  ): WatchFaceState {
+    val raw = clamp(RemoteFloat.createNamedRemoteFloat(expandedName(slot), 0f), 0f, 1f)
+    return WatchFaceState(expandedId(slot), channel(raw, durationMillis))
+  }
+
+  /**
+   * [states], highest priority first, gated so at most one pose dominates: while a state is active,
+   * every node yields it before moving into a lower one, even a node with no pose in it. An inset
+   * arriving while a slot is expanded draws the slot's content back as the inset's comes in, so the
+   * face only ever blends its validated poses with its rest pose. Poses use the returned states.
+   */
+  public fun prioritized(vararg states: WatchFaceState): List<WatchFaceState> {
+    val gated = mutableListOf<WatchFaceState>()
+    for (state in states) gated += WatchFaceState(state.id, state.progress, gated.toList())
+    return gated
+  }
+
+  /** Complication slot of an [expandedId], or null for another id. */
+  internal fun expandedSlot(id: String): Int? =
+    id
+      .removePrefix("complication.")
+      .removeSuffix(".expanded")
+      .takeIf {
+        it.length + "complication.".length + ".expanded".length == id.length
+      }
+      ?.toIntOrNull()
+
+  /**
    * States by the id a design's `rc/state-variant` names, or null for one this build has none for.
    */
   internal fun byId(
     id: String,
     insetBottom: Float = DEFAULT_INSET_BOTTOM,
     insetDurationMillis: Int = DEFAULT_INSET_DURATION_MS,
+    expandedDurationMillis: Int = DEFAULT_EXPANDED_DURATION_MS,
   ): WatchFaceState? =
     when (id) {
       INSET_BOTTOM_ID -> insetBottom(insetBottom, insetDurationMillis)
-      else -> null
+      else -> expandedSlot(id)?.let { expanded(it, expandedDurationMillis) }
+    }
+
+  /**
+   * Where [id] ranks among a face's states, highest priority first: insets (the system's strip must
+   * stay clear), then expanded slots by slot id.
+   */
+  internal fun rank(id: String): Pair<Int, Int> =
+    when (id) {
+      INSET_BOTTOM_ID -> 0 to 0
+      else -> expandedSlot(id)?.let { 1 to it } ?: (2 to 0)
     }
 
   /**
@@ -115,18 +184,29 @@ public class WatchFacePose(
   }
 
   /** This pose's eased stage: 0 before its window, 1 after it, smoothstep across it. */
-  internal fun stage(): RemoteFloat {
-    val t = clamp((state.progress - windowStart) / (windowEnd - windowStart), 0f, 1f)
-    // smoothstep, t * t * (3 - 2t): close to the standard curve, from public operations alone.
-    return t * t * (t * -2f + 3f)
+  internal fun stage(): RemoteFloat = state.stage(windowStart, windowEnd)
+}
+
+/**
+ * Each state [poses] name, with the states that outrank them, highest priority first; each with its
+ * pose, or null where the node has none in it (it still yields that state). States from no
+ * [WatchFaceStates.prioritized] set keep the poses' order.
+ */
+private fun ranked(poses: List<WatchFacePose>): List<Pair<WatchFaceState, WatchFacePose?>> {
+  val order = LinkedHashMap<WatchFaceState, WatchFacePose?>()
+  for (pose in poses) {
+    for (above in pose.state.above) if (above !in order) order[above] = null
+    if (order[pose.state] == null) order[pose.state] = pose
   }
+  return order.toList()
 }
 
 /**
  * The value a property takes across [poses], from its [rest] value: each pose's eased stage weights
- * its value, and an earlier pose (a higher-priority state) holds a later one back while it is
- * active, so the weights never sum past 1 and the property stays a blend of its rest value and its
- * poses. [value] picks the property from a pose, null where the pose leaves it at rest.
+ * its value, and a higher-priority state (an earlier pose, or one [WatchFaceStates.prioritized]
+ * ranks above, posed here or not) holds a later one back while it is active, so the weights never
+ * sum past 1 and the property stays a blend of its rest value and its poses. [value] picks the
+ * property from a pose, null where the pose leaves it at rest.
  */
 internal fun posed(
   rest: RemoteFloat,
@@ -139,10 +219,10 @@ internal fun posed(
   if (poses.none { value(it) != null }) return rest
   var result = rest
   var heldBack: RemoteFloat? = null
-  for (pose in poses) {
-    val stage = pose.stage()
+  for ((state, pose) in ranked(poses)) {
+    val stage = pose?.stage() ?: state.stage()
     val weight = heldBack?.let { stage * it } ?: stage
-    value(pose)?.let { target -> result = result + weight * (rest * -1f + target) }
+    pose?.let(value)?.let { target -> result = result + weight * (rest * -1f + target) }
     val free = stage * -1f + 1f
     heldBack = heldBack?.let { it * free } ?: free
   }
@@ -158,10 +238,12 @@ internal fun posed(
   if (poses.none { value(it) != null }) return rest.rf
   var result = rest.rf
   var heldBack: RemoteFloat? = null
-  for (pose in poses) {
-    val stage = pose.stage()
+  for ((state, pose) in ranked(poses)) {
+    val stage = pose?.stage() ?: state.stage()
     val weight = heldBack?.let { stage * it } ?: stage
-    value(pose)?.let { target -> if (target != rest) result = result + weight * (target - rest) }
+    pose?.let(value)?.let { target ->
+      if (target != rest) result = result + weight * (target - rest)
+    }
     val free = stage * -1f + 1f
     heldBack = heldBack?.let { it * free } ?: free
   }
