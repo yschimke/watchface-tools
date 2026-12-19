@@ -474,6 +474,17 @@ public object WatchFaceComponents {
         "Where its parent group is in one layout state: its x, y and scale, and the part of the " +
           "state's progress it moves over.",
       ),
+      Component(
+        "${REMOTE_PREFIX}expandable-slot",
+        "Expandable slot",
+        "Adaptive layout",
+        Support.REMOTE_ONLY_DROPPED_IN_WFF,
+        null,
+        "$PKG.WatchFaceExpandableSlot",
+        "A complication slot that grows into a card while the host expands it: the slot's box " +
+          "morphs to the card, its compact layout fades out and the card's content fades in. WFF " +
+          "keeps the compact slot.",
+      ),
     )
 
   /** The whole catalog: WFF's components, then Remote Compose's. */

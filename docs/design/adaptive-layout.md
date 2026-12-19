@@ -766,8 +766,8 @@ Checks:
 
 - Paint alpha as `RemoteFloat` (including `rc/` children); staging windows with
   `cubicEasing`-or-smoothstep.
-- `rc/expandable-slot` with the morph box (`drawRoundRect` and `clipRect` with expression geometry)
-  and the content cross-fade.
+- ~~`rc/expandable-slot` with the morph box (`drawRoundRect` and `clipRect` with expression
+  geometry) and the content cross-fade~~: `WatchFaceExpandableSlot`.
 - ~~The `complication.<slot>.expanded` channel and priority gating~~: done
   (`WatchFaceStates.expanded`, `WatchFaceStates.prioritized`; a design's states gate the inset
   above expanded slots). ~~`adaptive.json`~~: `WatchFaceAdaptive.of(design).toJson()`; the

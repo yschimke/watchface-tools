@@ -110,12 +110,35 @@ def adaptive():
     ],
     "Where its parent group or complication slot is in one layout state. WFF draws it at rest.",
   )
-  for spec in (states, variant):
+  expandable = element(
+    "Expandable slot",
+    "WatchFaceExpandableSlot",
+    [
+      prop("cardX", "number", "The card's left edge once expanded, px. Default: the slot's x."),
+      prop("cardY", "number", "The card's top edge once expanded, px. Default: the slot's y."),
+      prop("cardWidth", "number", "The card's width once expanded, px. Default: the slot's width."),
+      prop("cardHeight", "number", "The card's height once expanded, px. Default: the slot's height."),
+      prop("cornerRadius", "number", "The card's corner radius once expanded, px. Default `24`."),
+      prop("compactCornerRadius", "number",
+           "The box's corner radius at rest, px. Default: half the slot's shorter side."),
+      prop("cardColor", "string", "The card's panel colour. Default `#ff1e2a33`."),
+    ],
+    "A complication slot that grows into a card while the host expands it "
+    "(`watchface.complication.<slot>.expanded`): its box morphs from the slot to the card, the "
+    "compact layout fades out and the card's content, which reads the slot's data, fades in. WFF "
+    "keeps the compact slot.",
+  )
+  expandable["slots"] = {
+    "compact": {"acceptedTraits": ["WffDrawable"]},
+    "expanded": {"acceptedTraits": ["WffDrawable"]},
+  }
+  for spec in (states, variant, expandable):
     spec["group"] = ADAPTIVE_GROUP
     spec["traits"] = ["RemoteComposeOnly", "DroppedInWff"]
   states["traits"].insert(0, "WffDrawable")
   variant["traits"].insert(0, "WffVariant")
-  return {"rc/layout-states": states, "rc/state-variant": variant}
+  expandable["traits"].insert(0, "WffDrawable")
+  return {"rc/layout-states": states, "rc/state-variant": variant, "rc/expandable-slot": expandable}
 
 
 def build():
