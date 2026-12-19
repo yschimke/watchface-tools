@@ -53,7 +53,7 @@ everything inside the group.
 the WFF attribute name the design already carries — and plays it with the composables above. Nothing
 writes or parses WFF XML on the way; `captureRemoteWatchFace(root)` returns the `.rc` bytes, in the
 browser as well as on a server. What Remote Compose cannot show (a `Launch`, a text function such as
-`numberFormat`, an animation's repeats) is reported through `onNote` rather than dropped silently.
+`numberFormat`, raw WFF) is reported through `onNote` rather than dropped silently.
 
 The tree plays a design live, not as a snapshot:
 
@@ -66,7 +66,10 @@ The tree plays a design live, not as a snapshot:
   `[CONFIGURATION.<id>]`.
 - A `<Transform>` drives any target (`angle`, `x`, `y`, `alpha`, `width`, `height`, `pivotX`,
   `pivotY`, `scaleX`, `scaleY`, an arc's `startAngle` / `endAngle`, a stroke's `thickness`), `TO`
-  or `BY`, with its `rotateWith` and `fillWith` presets and its `<Animation>`'s easing. A numeric
+  or `BY`, with its `rotateWith` and `fillWith` presets and its `<Animation>`: its easing, its
+  `repeat` (each play starting again from the old value, `-1` for ever), its `fps` (the play
+  advancing in whole frames) and an angle's `angleDirection`, played on the document's clock from
+  load. A later change of a live value eases straight to it at the player's frame rate. A numeric
   attribute may itself be an expression, a `<Gyro>` offsets by the wrist's tilt, a `<Condition>`
   draws its first true `<Compare>` (else its `<Default>`), and a template's parameters are
   expressions too.
@@ -77,7 +80,8 @@ The tree plays a design live, not as a snapshot:
 - User configurations are named values (below): a host switches a theme, a layout or a boolean
   without capturing the face again. `[CONFIGURATION.<id>.<n>]` colours follow them in `wff/…`
   attributes and `rc/…` components' colours alike.
-- Linear, radial and sweep gradients paint fills and strokes; a font asset's `family` is passed to
+- Linear, radial and sweep gradients paint fills and strokes, a sweep's start and end angles live
+  when they are expressions; a font asset's `family` is passed to
   the player (as is the `family` of `rc/numeral-ring`, `rc/scale-labels`, `rc/value-text`,
   `rc/curved-text` and `rc/time-words`, empty for the player's default), and a host resolves it
   with its typeface loader; bitmaps, hand bitmaps, photos and bitmap font glyphs are named bitmaps the host

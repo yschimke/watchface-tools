@@ -176,10 +176,11 @@ original Pixel-style recreation rendered before (at `main`) and after in
   - text functions (`numberFormat`, `icuText`, `subText`, `textLength`) and bitwise operators,
     which Remote Compose expressions have no form for, and `[UTC_TIMESTAMP]`, which a float cannot
     hold to the millisecond;
-  - an `<Animation>`'s `repeat`, `fps` and `angleDirection`: the change eases once, at the
-    player's frame rate, straight from its old value to its new one;
-  - a sweep gradient whose angles are expressions (drawn at their static angles), and gradients
-    held as raw XML;
+  - an `<Animation>`'s `fps` and `angleDirection` on a live value after its first play: the
+    play from load repeats, steps and turns as the animation says (`repeat` included), but a
+    later change of the value eases once, at the player's frame rate, straight to its new value,
+    because the document has no clock for when a value last changed;
+  - gradients held as raw XML;
   - an AMBIENT `<Variant>` of an `rc/…` component's property other than a colour (its colours
     blend on `watchface.ambient`, and an enclosing group's opacity fades it);
   - `<Photos>` `change` events, except a `TAP` over two or more photos the design ships
