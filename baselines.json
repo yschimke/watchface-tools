@@ -324,7 +324,7 @@
     "functionName": "ActiveRings",
     "module": "watchface-previews",
     "renderBasename": "ActiveRings-17361133.png",
-    "sha256": "f5b82b15f790dd52657fe7cc75b179adb6d24169bf3805c554ece71017ad5867",
+    "sha256": "df5dc9efa0f7682e46cce11e09a9fbe63fac692bab337356113ce5466e4c9935",
     "sourceFile": "src/jvmMain/kotlin/ee/schimke/watchface/previews/PixelFacePreviews.kt"
   },
   "watchface-previews/ee.schimke.watchface.previews.PixelFacePreviewsKt.AmbientVariants": {
@@ -396,7 +396,7 @@
     "functionName": "ModularCookies",
     "module": "watchface-previews",
     "renderBasename": "ModularCookies-7c197381.png",
-    "sha256": "95d2339ae1c5e95a39a04217a8d22644dcd13216dd6bffc74a50dc0a6543bcde",
+    "sha256": "32a2902122ca40c4746fdfcf8d71dbaa93592591c79b1e2bb2a93d028e7c4d23",
     "sourceFile": "src/jvmMain/kotlin/ee/schimke/watchface/previews/PixelFacePreviews.kt"
   },
   "watchface-previews/ee.schimke.watchface.previews.PixelFacePreviewsKt.PhotosAlbum": {
@@ -412,7 +412,7 @@
     "functionName": "PrimeWords",
     "module": "watchface-previews",
     "renderBasename": "PrimeWords-c3535475.png",
-    "sha256": "88d4c32712e079d8d32f69fe36c0ddf7554443867d2ff8b98925c17a61f35884",
+    "sha256": "02587d2837da0c73a4a2849085960b9436a83900ede11e8c738e146718c0ab69",
     "sourceFile": "src/jvmMain/kotlin/ee/schimke/watchface/previews/PixelFacePreviews.kt"
   },
   "watchface-previews/ee.schimke.watchface.previews.PixelFacePreviewsKt.ThemeConfiguration": {
