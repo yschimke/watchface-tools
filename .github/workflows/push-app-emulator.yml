@@ -63,7 +63,7 @@ jobs:
       - name: Android SDK (build-tools and platforms for the app and :wff-packager)
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;36.0.0" "platforms;android-36" "platforms;android-37.0"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;36.0.0" "platforms;android-36" "platforms;android-37.1"
       - name: Build the debug app and the packager
         run: ./gradlew :push-app:assembleDebug :wff-packager:installDist
       - name: Package a real push face from a repository sample, listed as a catalog face
@@ -147,7 +147,7 @@ jobs:
         if: steps.probe.outputs.live == 'true'
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;36.0.0" "platforms;android-36" "platforms;android-37.0"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;36.0.0" "platforms;android-36" "platforms;android-37.1"
       - name: Build the debug app
         if: steps.probe.outputs.live == 'true'
         run: ./gradlew :push-app:assembleDebug
