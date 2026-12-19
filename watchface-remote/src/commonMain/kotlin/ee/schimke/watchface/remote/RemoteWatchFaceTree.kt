@@ -95,26 +95,51 @@ private fun bitmapFonts(scene: WatchFaceNode): Map<String, WatchFaceNode> = buil
 internal class LayoutStates(
   private val insetBottom: Float = WatchFaceStates.DEFAULT_INSET_BOTTOM,
   private val insetDurationMillis: Int = WatchFaceStates.DEFAULT_INSET_DURATION_MS,
+  private val expandedDurationMillis: Int = WatchFaceStates.DEFAULT_EXPANDED_DURATION_MS,
+  /** The ids the design's variants name: gated by priority (§5.1), highest first. */
+  ids: Collection<String> = emptyList(),
 ) {
   private val states = mutableMapOf<String, WatchFaceState?>()
 
-  operator fun get(id: String): WatchFaceState? =
-    states.getOrPut(id) { WatchFaceStates.byId(id, insetBottom, insetDurationMillis) }
+  init {
+    val known =
+      ids
+        .distinct()
+        .mapNotNull(::create)
+        .sortedWith(
+          compareBy({ WatchFaceStates.rank(it.id).first }, { WatchFaceStates.rank(it.id).second }),
+        )
+    WatchFaceStates.prioritized(*known.toTypedArray()).forEach { states[it.id] = it }
+  }
+
+  private fun create(id: String): WatchFaceState? =
+    WatchFaceStates.byId(id, insetBottom, insetDurationMillis, expandedDurationMillis)
+
+  operator fun get(id: String): WatchFaceState? = states.getOrPut(id) { create(id) }
 
   companion object {
-    /** The first `rc/layout-states` in [scene]'s content, or the defaults without one. */
+    /**
+     * The first `rc/layout-states` in [scene]'s content (or the defaults without one), for the
+     * states the tree's `rc/state-variant`s name.
+     */
     fun from(scene: WatchFaceNode): LayoutStates {
-      fun find(node: WatchFaceNode): WatchFaceNode? =
-        if (node.component == "rc/layout-states") node
-        else node.slots.values.flatten().firstNotNullOfOrNull(::find)
-      val declaration =
-        scene.slots["content"].orEmpty().firstNotNullOfOrNull(::find) ?: return LayoutStates()
-      val values = declaration.properties
+      fun all(node: WatchFaceNode): Sequence<WatchFaceNode> =
+        sequenceOf(node) + node.slots.values.flatten().asSequence().flatMap(::all)
+      val nodes = scene.slots["content"].orEmpty().asSequence().flatMap(::all)
+      val ids =
+        nodes
+          .filter { it.component == "rc/state-variant" }
+          .mapNotNull { it.properties["state"]?.trim() }
+          .toList()
+      val values = nodes.firstOrNull { it.component == "rc/layout-states" }?.properties.orEmpty()
       return LayoutStates(
         values["insetBottom"]?.trim()?.toFloatOrNull()?.takeIf { it > 0f }
           ?: WatchFaceStates.DEFAULT_INSET_BOTTOM,
         values["insetDurationMs"]?.trim()?.toFloatOrNull()?.toInt()?.takeIf { it >= 0 }
           ?: WatchFaceStates.DEFAULT_INSET_DURATION_MS,
+        values["expandedDurationMs"]?.trim()?.toFloatOrNull()?.toInt()?.takeIf { it >= 0 }
+          ?: WatchFaceStates.DEFAULT_EXPANDED_DURATION_MS,
+        ids,
       )
     }
   }
