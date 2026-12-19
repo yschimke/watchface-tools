@@ -96,7 +96,7 @@ class PrimitivesRenderTest {
   @Test
   fun everyPrimitiveDrawsFromItsDesignNode() {
     val blank = featureFace(null).distinctColours()
-    assertEquals(8, WatchFaceFeatures.primitives.size)
+    assertEquals(12, WatchFaceFeatures.primitives.size)
     for (feature in WatchFaceFeatures.primitives) {
       assertEquals(WatchFaceFeatures.PRIMITIVES, feature.group, feature.id)
       val image = featureFace(feature.id)

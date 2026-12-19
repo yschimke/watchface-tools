@@ -28,7 +28,7 @@
                     "name": "value",
                     "jsonType": "string",
                     "default": "steps",
-                    "notes": "What drives it, 0..1: `hour`, `minuteOfHour`, `minute`, `day`, `week`, `month`, `battery`, `steps`, `activeMinutes`, `calories`, `complication.<slot>` (a ranged value), `complication.<slot>.goal`, a constant, or a value the host sets."
+                    "notes": "What drives it, 0..1: `hour`, `minuteOfHour`, `minute`, `day`, `week`, `month`, `battery`, `steps`, `activeMinutes`, `calories`, `complication.<slot>` (a ranged value), `complication.<slot>.goal`, a clock name in another zone (`hour@+5:30`), `stopwatch.seconds` / `.minutes` / `.hours`, a constant, or a value the host sets."
                 },
                 {
                     "name": "centerX",
@@ -420,13 +420,26 @@
                     "jsonType": "string",
                     "default": "",
                     "notes": "Mark numbers left out, `0,15`."
+                },
+                {
+                    "name": "rotation",
+                    "jsonType": "string",
+                    "default": "",
+                    "notes": "A value that turns the whole ring (blank for none): `minute`, `seconds`, `hour@+1`, `complication.<slot>`, any source."
+                },
+                {
+                    "name": "rotationSweep",
+                    "jsonType": "number",
+                    "default": "360",
+                    "notes": "Degrees the ring turns per whole value; negative turns anticlockwise."
                 }
             ],
             "call": {
                 "function": "RemoteScale",
                 "imports": [
                     "ee.schimke.watchface.remote.RemoteScale",
-                    "ee.schimke.watchface.remote.ScaleMark"
+                    "ee.schimke.watchface.remote.ScaleMark",
+                    "ee.schimke.watchface.remote.WatchFaceData"
                 ],
                 "arguments": [
                     {
@@ -523,6 +536,19 @@
                         "property": "skip",
                         "value": "intSet",
                         "default": ""
+                    },
+                    {
+                        "parameter": "rotation",
+                        "property": "rotation",
+                        "value": "string",
+                        "default": "",
+                        "template": "WatchFaceData.sourceOrNull(%s)"
+                    },
+                    {
+                        "parameter": "rotationSweep",
+                        "property": "rotationSweep",
+                        "value": "float",
+                        "default": "360"
                     }
                 ]
             }
@@ -592,18 +618,31 @@
                     "name": "orientation",
                     "jsonType": "string",
                     "default": "upright",
-                    "notes": "Level, or turned with the angle.",
+                    "notes": "Level (kept level as the ring turns), or turned with the angle.",
                     "allowedValues": [
                         "upright",
                         "radial"
                     ]
+                },
+                {
+                    "name": "rotation",
+                    "jsonType": "string",
+                    "default": "",
+                    "notes": "A value that turns the whole ring (blank for none): `minute`, `seconds`, `hour@+1`, `complication.<slot>`, any source."
+                },
+                {
+                    "name": "rotationSweep",
+                    "jsonType": "number",
+                    "default": "360",
+                    "notes": "Degrees the ring turns per whole value; negative turns anticlockwise."
                 }
             ],
             "call": {
                 "function": "RemoteScaleLabels",
                 "imports": [
                     "ee.schimke.watchface.remote.RemoteScaleLabels",
-                    "ee.schimke.watchface.remote.LabelOrientation"
+                    "ee.schimke.watchface.remote.LabelOrientation",
+                    "ee.schimke.watchface.remote.WatchFaceData"
                 ],
                 "arguments": [
                     {
@@ -660,6 +699,19 @@
                         "value": "enum",
                         "default": "upright",
                         "template": "LabelOrientation.%s"
+                    },
+                    {
+                        "parameter": "rotation",
+                        "property": "rotation",
+                        "value": "string",
+                        "default": "",
+                        "template": "WatchFaceData.sourceOrNull(%s)"
+                    },
+                    {
+                        "parameter": "rotationSweep",
+                        "property": "rotationSweep",
+                        "value": "float",
+                        "default": "360"
                     }
                 ]
             }
@@ -681,7 +733,7 @@
                     "name": "value",
                     "jsonType": "string",
                     "default": "hour",
-                    "notes": "What drives it, 0..1: `hour`, `minuteOfHour`, `minute`, `day`, `week`, `month`, `battery`, `steps`, `activeMinutes`, `calories`, `complication.<slot>` (a ranged value), `complication.<slot>.goal`, a constant, or a value the host sets."
+                    "notes": "What drives it, 0..1: `hour`, `minuteOfHour`, `minute`, `day`, `week`, `month`, `battery`, `steps`, `activeMinutes`, `calories`, `complication.<slot>` (a ranged value), `complication.<slot>.goal`, a clock name in another zone (`hour@+5:30`), `stopwatch.seconds` / `.minutes` / `.hours`, a constant, or a value the host sets."
                 },
                 {
                     "name": "style",
@@ -940,7 +992,7 @@
                     "name": "value",
                     "jsonType": "string",
                     "default": "steps",
-                    "notes": "`hour24`, `hour12`, `minute`, `second`, `dayOfMonth`, `dayOfWeek`, `battery`, `steps`, `activeMinutes`, `calories`, `complication.<slot>` (its value), `complication.<slot>.text` or `.title`, a constant, or a value the host sets."
+                    "notes": "`hour24`, `hour12`, `minute`, `second`, `dayOfMonth`, `dayOfWeek`, `battery`, `steps`, `activeMinutes`, `calories`, `complication.<slot>` (its value), `complication.<slot>.text` or `.title`, `words` / `words.exact` (the time in words), `stopwatch.elapsed` and the other stopwatch values, a clock name in another zone (`hour24@+5:30`, `words@-8`), a constant, or a value the host sets."
                 },
                 {
                     "name": "x",
@@ -1184,6 +1236,735 @@
                         "property": "height",
                         "value": "float",
                         "default": "40"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "rc/polygon",
+            "displayName": "Polygon",
+            "group": "Primitives",
+            "composable": "ee.schimke.watchface.remote.RemotePolygon",
+            "description": "A rounded regular polygon or star: hexagons, squircles, stars, scalloped cookie shapes.",
+            "seenOn": [
+                "smartwatch",
+                "minimal"
+            ],
+            "properties": [
+                {
+                    "name": "centerX",
+                    "jsonType": "number",
+                    "default": "225",
+                    "notes": "Centre x, face px."
+                },
+                {
+                    "name": "centerY",
+                    "jsonType": "number",
+                    "default": "225",
+                    "notes": "Centre y, face px."
+                },
+                {
+                    "name": "radius",
+                    "jsonType": "number",
+                    "default": "120",
+                    "notes": "Corner radius from the centre, px."
+                },
+                {
+                    "name": "sides",
+                    "jsonType": "integer",
+                    "default": "6",
+                    "notes": "Corners (points, for a star)."
+                },
+                {
+                    "name": "innerRadius",
+                    "jsonType": "number",
+                    "default": "1",
+                    "notes": "A star's valleys as a fraction of the radius; 1 for a polygon."
+                },
+                {
+                    "name": "rounding",
+                    "jsonType": "number",
+                    "default": "0",
+                    "notes": "Corner rounding, 0 sharp to 1 (curves meeting mid-edge)."
+                },
+                {
+                    "name": "rotation",
+                    "jsonType": "number",
+                    "default": "0",
+                    "notes": "Degrees turned; 0 puts a corner at twelve o'clock."
+                },
+                {
+                    "name": "color",
+                    "jsonType": "string",
+                    "default": "#FF3F51B5",
+                    "notes": "The fill; `none` for an outline only."
+                },
+                {
+                    "name": "strokeColor",
+                    "jsonType": "string",
+                    "default": "none",
+                    "notes": "The outline; `none` for none."
+                },
+                {
+                    "name": "strokeWidth",
+                    "jsonType": "number",
+                    "default": "4",
+                    "notes": "Outline width, px."
+                }
+            ],
+            "call": {
+                "function": "RemotePolygon",
+                "imports": [
+                    "ee.schimke.watchface.remote.RemotePolygon"
+                ],
+                "arguments": [
+                    {
+                        "parameter": "centerX",
+                        "property": "centerX",
+                        "value": "float",
+                        "default": "225"
+                    },
+                    {
+                        "parameter": "centerY",
+                        "property": "centerY",
+                        "value": "float",
+                        "default": "225"
+                    },
+                    {
+                        "parameter": "radius",
+                        "property": "radius",
+                        "value": "float",
+                        "default": "120"
+                    },
+                    {
+                        "parameter": "sides",
+                        "property": "sides",
+                        "value": "int",
+                        "default": "6",
+                        "min": 3,
+                        "max": 128
+                    },
+                    {
+                        "parameter": "innerRadius",
+                        "property": "innerRadius",
+                        "value": "float",
+                        "default": "1"
+                    },
+                    {
+                        "parameter": "rounding",
+                        "property": "rounding",
+                        "value": "float",
+                        "default": "0"
+                    },
+                    {
+                        "parameter": "rotation",
+                        "property": "rotation",
+                        "value": "float",
+                        "default": "0"
+                    },
+                    {
+                        "parameter": "color",
+                        "property": "color",
+                        "value": "optionalColor",
+                        "default": "#FF3F51B5"
+                    },
+                    {
+                        "parameter": "strokeColor",
+                        "property": "strokeColor",
+                        "value": "optionalColor",
+                        "default": "none"
+                    },
+                    {
+                        "parameter": "strokeWidth",
+                        "property": "strokeWidth",
+                        "value": "float",
+                        "default": "4"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "rc/repeat",
+            "displayName": "Repeat",
+            "group": "Primitives",
+            "composable": "ee.schimke.watchface.remote.RemoteRepeat",
+            "description": "One small shape repeated round a ring or over a grid, optionally turned by a value: radial bursts, dotted tracks, meshes and weaves.",
+            "seenOn": [
+                "smartwatch",
+                "minimal",
+                "novelty digital"
+            ],
+            "properties": [
+                {
+                    "name": "shape",
+                    "jsonType": "string",
+                    "default": "capsule",
+                    "notes": "The shape each copy is.",
+                    "allowedValues": [
+                        "dot",
+                        "capsule",
+                        "round-rect",
+                        "line"
+                    ]
+                },
+                {
+                    "name": "layout",
+                    "jsonType": "string",
+                    "default": "ring",
+                    "notes": "Round a ring, or over a grid.",
+                    "allowedValues": [
+                        "ring",
+                        "grid"
+                    ]
+                },
+                {
+                    "name": "count",
+                    "jsonType": "integer",
+                    "default": "24",
+                    "notes": "Copies round the ring."
+                },
+                {
+                    "name": "centerX",
+                    "jsonType": "number",
+                    "default": "225",
+                    "notes": "Centre x, face px."
+                },
+                {
+                    "name": "centerY",
+                    "jsonType": "number",
+                    "default": "225",
+                    "notes": "Centre y, face px."
+                },
+                {
+                    "name": "radius",
+                    "jsonType": "number",
+                    "default": "180",
+                    "notes": "The ring's radius, px."
+                },
+                {
+                    "name": "startAngle",
+                    "jsonType": "number",
+                    "default": "0",
+                    "notes": "The first copy's angle on the ring."
+                },
+                {
+                    "name": "angleStep",
+                    "jsonType": "number",
+                    "default": "0",
+                    "notes": "Degrees between copies on the ring; 0 spreads them evenly."
+                },
+                {
+                    "name": "columns",
+                    "jsonType": "integer",
+                    "default": "8",
+                    "notes": "Grid columns."
+                },
+                {
+                    "name": "rows",
+                    "jsonType": "integer",
+                    "default": "8",
+                    "notes": "Grid rows."
+                },
+                {
+                    "name": "x",
+                    "jsonType": "number",
+                    "default": "85",
+                    "notes": "The first grid copy's centre x, px."
+                },
+                {
+                    "name": "y",
+                    "jsonType": "number",
+                    "default": "85",
+                    "notes": "The first grid copy's centre y, px."
+                },
+                {
+                    "name": "spacingX",
+                    "jsonType": "number",
+                    "default": "40",
+                    "notes": "Grid column spacing, px."
+                },
+                {
+                    "name": "spacingY",
+                    "jsonType": "number",
+                    "default": "40",
+                    "notes": "Grid row spacing, px."
+                },
+                {
+                    "name": "shapeWidth",
+                    "jsonType": "number",
+                    "default": "8",
+                    "notes": "Each copy's width (a dot's diameter), px."
+                },
+                {
+                    "name": "shapeLength",
+                    "jsonType": "number",
+                    "default": "28",
+                    "notes": "Each copy's length, px."
+                },
+                {
+                    "name": "tilt",
+                    "jsonType": "number",
+                    "default": "0",
+                    "notes": "Degrees each copy is turned (on a ring, from pointing at the centre)."
+                },
+                {
+                    "name": "tiltStep",
+                    "jsonType": "number",
+                    "default": "0",
+                    "notes": "Degrees more for each copy after the first."
+                },
+                {
+                    "name": "alternate",
+                    "jsonType": "boolean",
+                    "default": "false",
+                    "notes": "Turn every other copy (a checkerboard on a grid) 90° more."
+                },
+                {
+                    "name": "color",
+                    "jsonType": "string",
+                    "default": "#FF90A4AE",
+                    "notes": "`#aarrggbb` or `[CONFIGURATION.<id>.<n>]`."
+                },
+                {
+                    "name": "rotation",
+                    "jsonType": "string",
+                    "default": "",
+                    "notes": "A value that turns the whole ring (blank for none): `minute`, `seconds`, `hour@+1`, `complication.<slot>`, any source."
+                },
+                {
+                    "name": "rotationSweep",
+                    "jsonType": "number",
+                    "default": "360",
+                    "notes": "Degrees the ring turns per whole value; negative turns anticlockwise."
+                }
+            ],
+            "call": {
+                "function": "RemoteRepeat",
+                "imports": [
+                    "ee.schimke.watchface.remote.RemoteRepeat",
+                    "ee.schimke.watchface.remote.RepeatShape",
+                    "ee.schimke.watchface.remote.RepeatLayout",
+                    "ee.schimke.watchface.remote.WatchFaceData"
+                ],
+                "arguments": [
+                    {
+                        "parameter": "shape",
+                        "property": "shape",
+                        "value": "enum",
+                        "default": "capsule",
+                        "template": "RepeatShape.%s"
+                    },
+                    {
+                        "parameter": "layout",
+                        "property": "layout",
+                        "value": "enum",
+                        "default": "ring",
+                        "template": "RepeatLayout.%s"
+                    },
+                    {
+                        "parameter": "count",
+                        "property": "count",
+                        "value": "int",
+                        "default": "24",
+                        "min": 1,
+                        "max": 720
+                    },
+                    {
+                        "parameter": "centerX",
+                        "property": "centerX",
+                        "value": "float",
+                        "default": "225"
+                    },
+                    {
+                        "parameter": "centerY",
+                        "property": "centerY",
+                        "value": "float",
+                        "default": "225"
+                    },
+                    {
+                        "parameter": "radius",
+                        "property": "radius",
+                        "value": "float",
+                        "default": "180"
+                    },
+                    {
+                        "parameter": "startAngle",
+                        "property": "startAngle",
+                        "value": "float",
+                        "default": "0"
+                    },
+                    {
+                        "parameter": "angleStep",
+                        "property": "angleStep",
+                        "value": "float",
+                        "default": "0"
+                    },
+                    {
+                        "parameter": "columns",
+                        "property": "columns",
+                        "value": "int",
+                        "default": "8",
+                        "min": 1,
+                        "max": 720
+                    },
+                    {
+                        "parameter": "rows",
+                        "property": "rows",
+                        "value": "int",
+                        "default": "8",
+                        "min": 1,
+                        "max": 720
+                    },
+                    {
+                        "parameter": "x",
+                        "property": "x",
+                        "value": "float",
+                        "default": "85"
+                    },
+                    {
+                        "parameter": "y",
+                        "property": "y",
+                        "value": "float",
+                        "default": "85"
+                    },
+                    {
+                        "parameter": "spacingX",
+                        "property": "spacingX",
+                        "value": "float",
+                        "default": "40"
+                    },
+                    {
+                        "parameter": "spacingY",
+                        "property": "spacingY",
+                        "value": "float",
+                        "default": "40"
+                    },
+                    {
+                        "parameter": "shapeWidth",
+                        "property": "shapeWidth",
+                        "value": "float",
+                        "default": "8"
+                    },
+                    {
+                        "parameter": "shapeLength",
+                        "property": "shapeLength",
+                        "value": "float",
+                        "default": "28"
+                    },
+                    {
+                        "parameter": "tilt",
+                        "property": "tilt",
+                        "value": "float",
+                        "default": "0"
+                    },
+                    {
+                        "parameter": "tiltStep",
+                        "property": "tiltStep",
+                        "value": "float",
+                        "default": "0"
+                    },
+                    {
+                        "parameter": "alternate",
+                        "property": "alternate",
+                        "value": "boolean",
+                        "default": "false"
+                    },
+                    {
+                        "parameter": "color",
+                        "property": "color",
+                        "value": "color",
+                        "default": "#FF90A4AE"
+                    },
+                    {
+                        "parameter": "rotation",
+                        "property": "rotation",
+                        "value": "string",
+                        "default": "",
+                        "template": "WatchFaceData.sourceOrNull(%s)"
+                    },
+                    {
+                        "parameter": "rotationSweep",
+                        "property": "rotationSweep",
+                        "value": "float",
+                        "default": "360"
+                    }
+                ]
+            }
+        },
+        {
+            "id": "rc/time-words",
+            "displayName": "Time in words",
+            "group": "Primitives",
+            "composable": "ee.schimke.watchface.remote.RemoteTimeWords",
+            "description": "The time as English words — ten past four, quarter to five — on one line or three.",
+            "seenOn": [
+                "novelty digital",
+                "minimal"
+            ],
+            "properties": [
+                {
+                    "name": "x",
+                    "jsonType": "number",
+                    "default": "45",
+                    "notes": "Box left, px."
+                },
+                {
+                    "name": "y",
+                    "jsonType": "number",
+                    "default": "165",
+                    "notes": "Box top, px."
+                },
+                {
+                    "name": "width",
+                    "jsonType": "number",
+                    "default": "360",
+                    "notes": "Box width, px."
+                },
+                {
+                    "name": "height",
+                    "jsonType": "number",
+                    "default": "120",
+                    "notes": "Box height, px."
+                },
+                {
+                    "name": "fontSize",
+                    "jsonType": "number",
+                    "default": "34",
+                    "notes": "Text size, px."
+                },
+                {
+                    "name": "color",
+                    "jsonType": "string",
+                    "default": "#FFFFFFFF",
+                    "notes": "`#aarrggbb` or `[CONFIGURATION.<id>.<n>]`."
+                },
+                {
+                    "name": "align",
+                    "jsonType": "string",
+                    "default": "center",
+                    "notes": "Where the text sits in its box.",
+                    "allowedValues": [
+                        "start",
+                        "center",
+                        "end"
+                    ]
+                },
+                {
+                    "name": "exact",
+                    "jsonType": "boolean",
+                    "default": "false",
+                    "notes": "To the minute (twenty-two minutes past); else five-minute steps."
+                },
+                {
+                    "name": "stacked",
+                    "jsonType": "boolean",
+                    "default": "true",
+                    "notes": "Three lines (ten / past / four); else one line."
+                },
+                {
+                    "name": "case",
+                    "jsonType": "string",
+                    "default": "lower",
+                    "notes": "Lower, sentence or upper case.",
+                    "allowedValues": [
+                        "lower",
+                        "sentence",
+                        "upper"
+                    ]
+                },
+                {
+                    "name": "zone",
+                    "jsonType": "string",
+                    "default": "",
+                    "notes": "A UTC offset such as `+5:30` or `-8` for another zone; blank for local."
+                }
+            ],
+            "call": {
+                "function": "RemoteTimeWords",
+                "imports": [
+                    "ee.schimke.watchface.remote.RemoteTimeWords",
+                    "ee.schimke.watchface.remote.WatchFaceTextAlign",
+                    "ee.schimke.watchface.remote.WordCase"
+                ],
+                "arguments": [
+                    {
+                        "parameter": "x",
+                        "property": "x",
+                        "value": "float",
+                        "default": "45"
+                    },
+                    {
+                        "parameter": "y",
+                        "property": "y",
+                        "value": "float",
+                        "default": "165"
+                    },
+                    {
+                        "parameter": "width",
+                        "property": "width",
+                        "value": "float",
+                        "default": "360"
+                    },
+                    {
+                        "parameter": "height",
+                        "property": "height",
+                        "value": "float",
+                        "default": "120"
+                    },
+                    {
+                        "parameter": "fontSize",
+                        "property": "fontSize",
+                        "value": "float",
+                        "default": "34"
+                    },
+                    {
+                        "parameter": "color",
+                        "property": "color",
+                        "value": "color",
+                        "default": "#FFFFFFFF"
+                    },
+                    {
+                        "parameter": "align",
+                        "property": "align",
+                        "value": "enum",
+                        "default": "center",
+                        "template": "WatchFaceTextAlign.%s"
+                    },
+                    {
+                        "parameter": "exact",
+                        "property": "exact",
+                        "value": "boolean",
+                        "default": "false"
+                    },
+                    {
+                        "parameter": "stacked",
+                        "property": "stacked",
+                        "value": "boolean",
+                        "default": "true"
+                    },
+                    {
+                        "parameter": "case",
+                        "property": "case",
+                        "value": "enum",
+                        "default": "lower",
+                        "template": "WordCase.%s"
+                    },
+                    {
+                        "parameter": "zone",
+                        "property": "zone",
+                        "value": "string",
+                        "default": ""
+                    }
+                ]
+            }
+        },
+        {
+            "id": "rc/stopwatch-control",
+            "displayName": "Stopwatch pusher",
+            "group": "Primitives",
+            "composable": "ee.schimke.watchface.remote.RemoteStopwatchControl",
+            "description": "A tap region that starts and stops (or resets) the face's stopwatch, read as `stopwatch.*` values.",
+            "seenOn": [
+                "chronograph",
+                "smartwatch"
+            ],
+            "properties": [
+                {
+                    "name": "action",
+                    "jsonType": "string",
+                    "default": "toggle",
+                    "notes": "Start/stop, or reset.",
+                    "allowedValues": [
+                        "toggle",
+                        "reset"
+                    ]
+                },
+                {
+                    "name": "x",
+                    "jsonType": "number",
+                    "default": "195",
+                    "notes": "Box left, px."
+                },
+                {
+                    "name": "y",
+                    "jsonType": "number",
+                    "default": "330",
+                    "notes": "Box top, px."
+                },
+                {
+                    "name": "width",
+                    "jsonType": "number",
+                    "default": "60",
+                    "notes": "Box width, px."
+                },
+                {
+                    "name": "height",
+                    "jsonType": "number",
+                    "default": "60",
+                    "notes": "Box height, px."
+                },
+                {
+                    "name": "color",
+                    "jsonType": "string",
+                    "default": "#33FFFFFF",
+                    "notes": "The pusher disc; `none` for an invisible region."
+                },
+                {
+                    "name": "runningColor",
+                    "jsonType": "string",
+                    "default": "#FFFF5252",
+                    "notes": "A ring shown while running; `none` for none."
+                }
+            ],
+            "call": {
+                "function": "RemoteStopwatchControl",
+                "imports": [
+                    "ee.schimke.watchface.remote.RemoteStopwatchControl",
+                    "ee.schimke.watchface.remote.StopwatchAction"
+                ],
+                "arguments": [
+                    {
+                        "parameter": "action",
+                        "property": "action",
+                        "value": "enum",
+                        "default": "toggle",
+                        "template": "StopwatchAction.%s"
+                    },
+                    {
+                        "parameter": "x",
+                        "property": "x",
+                        "value": "float",
+                        "default": "195"
+                    },
+                    {
+                        "parameter": "y",
+                        "property": "y",
+                        "value": "float",
+                        "default": "330"
+                    },
+                    {
+                        "parameter": "width",
+                        "property": "width",
+                        "value": "float",
+                        "default": "60"
+                    },
+                    {
+                        "parameter": "height",
+                        "property": "height",
+                        "value": "float",
+                        "default": "60"
+                    },
+                    {
+                        "parameter": "color",
+                        "property": "color",
+                        "value": "optionalColor",
+                        "default": "#33FFFFFF"
+                    },
+                    {
+                        "parameter": "runningColor",
+                        "property": "runningColor",
+                        "value": "optionalColor",
+                        "default": "#FFFF5252"
                     }
                 ]
             }

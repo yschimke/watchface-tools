@@ -32,9 +32,11 @@ import ee.schimke.watchface.remote.generated.ComponentMoonPhase
 import ee.schimke.watchface.remote.generated.ComponentNumeralRing
 import ee.schimke.watchface.remote.generated.ComponentPointer
 import ee.schimke.watchface.remote.generated.ComponentPointerDate
+import ee.schimke.watchface.remote.generated.ComponentPolygon
 import ee.schimke.watchface.remote.generated.ComponentPowerReserve
 import ee.schimke.watchface.remote.generated.ComponentProgressRing
 import ee.schimke.watchface.remote.generated.ComponentRailroadTrack
+import ee.schimke.watchface.remote.generated.ComponentRepeat
 import ee.schimke.watchface.remote.generated.ComponentRetrogradeDay
 import ee.schimke.watchface.remote.generated.ComponentScale
 import ee.schimke.watchface.remote.generated.ComponentScaleLabels
@@ -43,12 +45,14 @@ import ee.schimke.watchface.remote.generated.ComponentSector
 import ee.schimke.watchface.remote.generated.ComponentSectorDial
 import ee.schimke.watchface.remote.generated.ComponentSegmentTime
 import ee.schimke.watchface.remote.generated.ComponentSlotImage
+import ee.schimke.watchface.remote.generated.ComponentStopwatchControl
 import ee.schimke.watchface.remote.generated.ComponentStyledHands
 import ee.schimke.watchface.remote.generated.ComponentStyledSecondsHand
 import ee.schimke.watchface.remote.generated.ComponentSubdial
 import ee.schimke.watchface.remote.generated.ComponentSunburstDial
 import ee.schimke.watchface.remote.generated.ComponentTachymeter
 import ee.schimke.watchface.remote.generated.ComponentTickRing
+import ee.schimke.watchface.remote.generated.ComponentTimeWords
 import ee.schimke.watchface.remote.generated.ComponentTourbillon
 import ee.schimke.watchface.remote.generated.ComponentValueText
 import ee.schimke.watchface.remote.generated.ComponentWeightedArc
@@ -178,6 +182,10 @@ class GeneratedSourceTest {
         "rc/sector" to { ComponentSector() },
         "rc/value-text" to { ComponentValueText() },
         "rc/slot-image" to { ComponentSlotImage() },
+        "rc/polygon" to { ComponentPolygon() },
+        "rc/repeat" to { ComponentRepeat() },
+        "rc/time-words" to { ComponentTimeWords() },
+        "rc/stopwatch-control" to { ComponentStopwatchControl() },
         "rc/progress-ring" to { ComponentProgressRing() },
         "rc/day-progress-ring" to { ComponentDayProgressRing() },
         "rc/seconds-trail" to { ComponentSecondsTrail() },

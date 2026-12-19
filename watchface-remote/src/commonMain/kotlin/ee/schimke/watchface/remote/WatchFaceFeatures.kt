@@ -154,9 +154,10 @@ public object WatchFaceFeatures {
 
   /**
    * The primitives: an arc gauge, a weighted arc, a scale, scale labels, a pointer, a sector, a
-   * value text and a slot image, each bound to any value [WatchFaceData.source] reads — the time,
-   * the wearer's data or a complication slot. The other components are fixed arrangements of what
-   * these draw.
+   * value text and a slot image, each bound to any value [WatchFaceData.source] reads — the time
+   * (in any zone), the wearer's data, the stopwatch or a complication slot — plus a polygon, a
+   * shape repeater, the time in words and a stopwatch pusher. The other components are fixed
+   * arrangements of what these draw.
    */
   public val primitives: List<Feature> by lazy { primitiveList() }
 
@@ -245,6 +246,32 @@ private fun source(name: String, default: String, notes: String) =
     notes,
     template = "WatchFaceData.source(%s)",
     imports = listOf("${WatchFaceFeatures.LIBRARY}.WatchFaceData"),
+  )
+
+/** As [source], but optional: blank means no value (`null`), not the day. */
+private fun optionalSource(name: String, notes: String) =
+  P(
+    name,
+    T.STRING,
+    "",
+    notes,
+    template = "WatchFaceData.sourceOrNull(%s)",
+    imports = listOf("${WatchFaceFeatures.LIBRARY}.WatchFaceData"),
+  )
+
+/** A ring's optional turning value and its sweep. */
+private fun turning() =
+  listOf(
+    optionalSource(
+      "rotation",
+      "A value that turns the whole ring (blank for none): `minute`, `seconds`, `hour@+1`, " +
+        "`complication.<slot>`, any source.",
+    ),
+    num(
+      "rotationSweep",
+      360f,
+      "Degrees the ring turns per whole value; negative turns anticlockwise.",
+    ),
   )
 
 /** Passed as the composable's [parameter], not as a parameter of the property's own name. */
@@ -1251,7 +1278,8 @@ private fun basicList(): List<WatchFaceFeatures.Feature> =
 private const val VALUE_NOTES =
   "What drives it, 0..1: `hour`, `minuteOfHour`, `minute`, `day`, `week`, `month`, `battery`, " +
     "`steps`, `activeMinutes`, `calories`, `complication.<slot>` (a ranged value), " +
-    "`complication.<slot>.goal`, a constant, or a value the host sets."
+    "`complication.<slot>.goal`, a clock name in another zone (`hour@+5:30`), " +
+    "`stopwatch.seconds` / `.minutes` / `.hours`, a constant, or a value the host sets."
 
 private const val SLOT_NOTES = "The complication slot id whose data it reads."
 
@@ -1346,6 +1374,7 @@ private fun primitiveList(): List<WatchFaceFeatures.Feature> =
       num("majorWidth", 6f, "Major mark width, px."),
       color("majorColor", 0xFFFFFFFF, COLOR_NOTES),
       hours("skip", "Mark numbers left out, `0,15`."),
+      *turning().toTypedArray(),
     ) {
       RemoteScale(
         it.int("divisions").coerceIn(1, 720),
@@ -1363,6 +1392,8 @@ private fun primitiveList(): List<WatchFaceFeatures.Feature> =
         it.float("majorWidth"),
         it.color("majorColor"),
         it.hours("skip"),
+        WatchFaceData.sourceOrNull(it.string("rotation")),
+        it.float("rotationSweep"),
       )
     },
     feature(
@@ -1379,7 +1410,12 @@ private fun primitiveList(): List<WatchFaceFeatures.Feature> =
       *arcSpan().toTypedArray(),
       num("fontSize", 28f, "Text size, px."),
       color("color", 0xFFFFFFFF, COLOR_NOTES),
-      choice("orientation", LabelOrientation.UPRIGHT, "Level, or turned with the angle."),
+      choice(
+        "orientation",
+        LabelOrientation.UPRIGHT,
+        "Level (kept level as the ring turns), or turned with the angle.",
+      ),
+      *turning().toTypedArray(),
     ) {
       RemoteScaleLabels(
         it.string("labels"),
@@ -1391,6 +1427,8 @@ private fun primitiveList(): List<WatchFaceFeatures.Feature> =
         it.float("fontSize"),
         it.color("color"),
         it.choice<LabelOrientation>("orientation"),
+        WatchFaceData.sourceOrNull(it.string("rotation")),
+        it.float("rotationSweep"),
       )
     },
     feature(
@@ -1458,7 +1496,9 @@ private fun primitiveList(): List<WatchFaceFeatures.Feature> =
         "steps",
         "`hour24`, `hour12`, `minute`, `second`, `dayOfMonth`, `dayOfWeek`, `battery`, `steps`, " +
           "`activeMinutes`, `calories`, `complication.<slot>` (its value), " +
-          "`complication.<slot>.text` or `.title`, a constant, or a value the host sets.",
+          "`complication.<slot>.text` or `.title`, `words` / `words.exact` (the time in " +
+          "words), `stopwatch.elapsed` and the other stopwatch values, a clock name in " +
+          "another zone (`hour24@+5:30`, `words@-8`), a constant, or a value the host sets.",
       ),
       num("x", 145f, "Box left, px."),
       num("y", 290f, "Box top, px."),
@@ -1506,6 +1546,159 @@ private fun primitiveList(): List<WatchFaceFeatures.Feature> =
         it.float("y"),
         it.float("width"),
         it.float("height"),
+      )
+    },
+    feature(
+      "polygon",
+      "Polygon",
+      WatchFaceFeatures.PRIMITIVES,
+      "RemotePolygon",
+      "A rounded regular polygon or star: hexagons, squircles, stars, scalloped cookie shapes.",
+      listOf(SMART, MINIMAL),
+      *center().toTypedArray(),
+      num("radius", 120f, "Corner radius from the centre, px."),
+      int("sides", 6, "Corners (points, for a star).").clamped(3, 128),
+      num("innerRadius", 1f, "A star's valleys as a fraction of the radius; 1 for a polygon."),
+      num("rounding", 0f, "Corner rounding, 0 sharp to 1 (curves meeting mid-edge)."),
+      num("rotation", 0f, "Degrees turned; 0 puts a corner at twelve o'clock."),
+      color("color", 0xFF3F51B5, "The fill; `none` for an outline only.", optional = true),
+      color("strokeColor", null, "The outline; `none` for none."),
+      num("strokeWidth", 4f, "Outline width, px."),
+    ) {
+      RemotePolygon(
+        it.float("centerX"),
+        it.float("centerY"),
+        it.float("radius"),
+        it.int("sides").coerceIn(3, 128),
+        it.float("innerRadius"),
+        it.float("rounding"),
+        it.float("rotation"),
+        it.optionalColor("color"),
+        it.optionalColor("strokeColor"),
+        it.float("strokeWidth"),
+      )
+    },
+    feature(
+      "repeat",
+      "Repeat",
+      WatchFaceFeatures.PRIMITIVES,
+      "RemoteRepeat",
+      "One small shape repeated round a ring or over a grid, optionally turned by a value: " +
+        "radial bursts, dotted tracks, meshes and weaves.",
+      listOf(SMART, MINIMAL, NOVELTY),
+      choice("shape", RepeatShape.CAPSULE, "The shape each copy is."),
+      choice("layout", RepeatLayout.RING, "Round a ring, or over a grid."),
+      int("count", 24, "Copies round the ring.").clamped(1, 720),
+      *center().toTypedArray(),
+      num("radius", 180f, "The ring's radius, px."),
+      num("startAngle", 0f, "The first copy's angle on the ring."),
+      num("angleStep", 0f, "Degrees between copies on the ring; 0 spreads them evenly."),
+      int("columns", 8, "Grid columns.").clamped(1, 720),
+      int("rows", 8, "Grid rows.").clamped(1, 720),
+      num("x", 85f, "The first grid copy's centre x, px."),
+      num("y", 85f, "The first grid copy's centre y, px."),
+      num("spacingX", 40f, "Grid column spacing, px."),
+      num("spacingY", 40f, "Grid row spacing, px."),
+      num("shapeWidth", 8f, "Each copy's width (a dot's diameter), px."),
+      num("shapeLength", 28f, "Each copy's length, px."),
+      num("tilt", 0f, "Degrees each copy is turned (on a ring, from pointing at the centre)."),
+      num("tiltStep", 0f, "Degrees more for each copy after the first."),
+      bool("alternate", false, "Turn every other copy (a checkerboard on a grid) 90° more."),
+      color("color", 0xFF90A4AE, COLOR_NOTES),
+      *turning().toTypedArray(),
+    ) {
+      RemoteRepeat(
+        it.choice<RepeatShape>("shape"),
+        it.choice<RepeatLayout>("layout"),
+        it.int("count").coerceIn(1, 720),
+        it.float("centerX"),
+        it.float("centerY"),
+        it.float("radius"),
+        it.float("startAngle"),
+        it.float("angleStep"),
+        it.int("columns").coerceIn(1, 720),
+        it.int("rows").coerceIn(1, 720),
+        it.float("x"),
+        it.float("y"),
+        it.float("spacingX"),
+        it.float("spacingY"),
+        it.float("shapeWidth"),
+        it.float("shapeLength"),
+        it.float("tilt"),
+        it.float("tiltStep"),
+        it.bool("alternate"),
+        it.color("color"),
+        WatchFaceData.sourceOrNull(it.string("rotation")),
+        it.float("rotationSweep"),
+      )
+    },
+    feature(
+      "time-words",
+      "Time in words",
+      WatchFaceFeatures.PRIMITIVES,
+      "RemoteTimeWords",
+      "The time as English words — ten past four, quarter to five — on one line or three.",
+      listOf(NOVELTY, MINIMAL),
+      num("x", 45f, "Box left, px."),
+      num("y", 165f, "Box top, px."),
+      num("width", 360f, "Box width, px."),
+      num("height", 120f, "Box height, px."),
+      num("fontSize", 34f, "Text size, px."),
+      color("color", 0xFFFFFFFF, COLOR_NOTES),
+      choice("align", WatchFaceTextAlign.CENTER, "Where the text sits in its box."),
+      bool("exact", false, "To the minute (twenty-two minutes past); else five-minute steps."),
+      bool("stacked", true, "Three lines (ten / past / four); else one line."),
+      choice("case", WordCase.LOWER, "Lower, sentence or upper case."),
+      text("zone", "", "A UTC offset such as `+5:30` or `-8` for another zone; blank for local."),
+    ) {
+      RemoteTimeWords(
+        it.float("x"),
+        it.float("y"),
+        it.float("width"),
+        it.float("height"),
+        it.float("fontSize"),
+        it.color("color"),
+        it.choice<WatchFaceTextAlign>("align"),
+        it.bool("exact"),
+        it.bool("stacked"),
+        it.choice<WordCase>("case"),
+        it.string("zone"),
+      )
+    },
+    feature(
+      "stopwatch-control",
+      "Stopwatch pusher",
+      WatchFaceFeatures.PRIMITIVES,
+      "RemoteStopwatchControl",
+      "A tap region that starts and stops (or resets) the face's stopwatch, read as " +
+        "`stopwatch.*` values.",
+      listOf(CHRONO, SMART),
+      choice("action", StopwatchAction.TOGGLE, "Start/stop, or reset."),
+      num("x", 195f, "Box left, px."),
+      num("y", 330f, "Box top, px."),
+      num("width", 60f, "Box width, px."),
+      num("height", 60f, "Box height, px."),
+      color(
+        "color",
+        0x33FFFFFF,
+        "The pusher disc; `none` for an invisible region.",
+        optional = true,
+      ),
+      color(
+        "runningColor",
+        0xFFFF5252,
+        "A ring shown while running; `none` for none.",
+        optional = true,
+      ),
+    ) {
+      RemoteStopwatchControl(
+        it.choice<StopwatchAction>("action"),
+        it.float("x"),
+        it.float("y"),
+        it.float("width"),
+        it.float("height"),
+        it.optionalColor("color"),
+        it.optionalColor("runningColor"),
       )
     },
   )
