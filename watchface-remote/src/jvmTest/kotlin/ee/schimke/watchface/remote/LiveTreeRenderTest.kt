@@ -204,6 +204,23 @@ class LiveTreeRenderTest {
   }
 
   @Test
+  fun aFillPresetWinsOverAnExplicitTarget() {
+    // A preset sets endAngle whatever `target` says: the arc fills rather than turning, and a
+    // startAngle target cannot recurse into the preset's own start.
+    for (target in listOf("angle", "startAngle")) {
+      val battery =
+        WatchFaceNode(
+          "fill",
+          "wff/transform",
+          mapOf("fillWith" to "battery", "target" to target),
+        )
+      val low = play(scene(arc(battery)), mapOf(WatchFaceData.BATTERY to float(20f)))
+      assertTrue(low[225, 35].isRed(), "target $target: the arc starts at twelve")
+      assertTrue(!low[415, 225].isRed(), "target $target: a 20% fill stops before three o'clock")
+    }
+  }
+
+  @Test
   fun startAndEndAngleTransformsDriveAnArc() {
     // endAngle follows the second hand: 192 degrees at 32 seconds, so past six o'clock only.
     val image = play(scene(arc(transform("endAngle", "[SECOND] * 6"))))
@@ -738,6 +755,31 @@ class LiveTreeRenderTest {
       image[160, 185].isRed(),
       "the tinted hand bar is not at ten past ten: ${image[160, 185]}",
     )
+  }
+
+  @Test
+  fun aTintedHalfTransparentImageFadesOnce() {
+    val hand =
+      WatchFaceNode(
+        "h",
+        "wff/clock-hand",
+        mapOf(
+          "type" to "hour",
+          "x" to "215",
+          "y" to "75",
+          "width" to "20",
+          "height" to "150",
+          "pivotX" to "0.5",
+          "pivotY" to "1",
+          "resource" to "hour_hand",
+          "tintColor" to "#ffff0000",
+          "alpha" to "128",
+        ),
+      )
+    val clock = WatchFaceNode("clock", "wff/analog-clock", slots = mapOf("hands" to listOf(hand)))
+    // An opaque red tint at alpha 128 over black reads about half red, not a quarter.
+    val red = play(scene(clock))[160, 185].red
+    assertTrue(red in 0.4f..0.6f, "the hand should be about 50% red, not faded twice: $red")
   }
 
   @Test

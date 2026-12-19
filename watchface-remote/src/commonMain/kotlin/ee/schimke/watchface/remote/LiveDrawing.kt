@@ -205,8 +205,8 @@ internal fun RemoteDrawScope.drawLiveImage(
 ) {
   val p = RemotePaint {
     color = RemoteColor(fade(0xFFFFFFFF, alpha.coerceIn(0f, 1f)).toInt())
-    if (tint != null)
-      colorFilter = RemoteBlendModeColorFilter(fade(tint, alpha), RemoteBlendMode.SrcIn)
+    // The paint's alpha fades the image; the tint keeps its own, or the fade applies twice.
+    if (tint != null) colorFilter = RemoteBlendModeColorFilter(tint, RemoteBlendMode.SrcIn)
   }
   remoteCanvas.drawScaledBitmap(
     image,
