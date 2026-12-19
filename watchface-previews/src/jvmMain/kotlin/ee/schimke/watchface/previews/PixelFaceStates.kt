@@ -45,10 +45,15 @@ import org.jetbrains.skia.Image
 /** The face's size in the preview; the document is captured at twice this in pixels. */
 internal const val FACE_DP = 225
 
-/** Faces side by side with a 12 dp gap: rest and inset, then expanded where the face has it. */
+/**
+ * Faces side by side with a 12 dp gap: rest and inset, then, where the face has an expandable slot,
+ * half expanded and expanded.
+ */
 internal const val TWO_STATES = FACE_DP * 2 + 12
 
 internal const val THREE_STATES = FACE_DP * 3 + 12 * 2
+
+internal const val FOUR_STATES = FACE_DP * 4 + 12 * 3
 
 /** The captured document's size in pixels, the space `watchface.inset.bottom` is measured in. */
 private const val FACE_PX = 450

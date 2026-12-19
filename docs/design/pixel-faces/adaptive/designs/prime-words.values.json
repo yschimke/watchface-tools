@@ -16,6 +16,13 @@
     {
       "values": {
         "watchface.complication.1.text": "72 bpm",
+        "watchface.complication.1.expanded": 0.5
+      },
+      "suffix": "-expanding"
+    },
+    {
+      "values": {
+        "watchface.complication.1.text": "72 bpm",
         "watchface.complication.1.expanded": 1
       },
       "suffix": "-expanded"

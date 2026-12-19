@@ -2557,19 +2557,23 @@
         },
         "x": {
           "type": "int",
-          "value": 20
+          "value": 100
         },
         "y": {
-          "type": "int",
-          "value": 18
+          "type": "float",
+          "value": 37.0
         },
         "width": {
           "type": "int",
-          "value": 290
+          "value": 210
         },
         "height": {
           "type": "int",
           "value": 34
+        },
+        "align": {
+          "type": "string",
+          "value": "START"
         },
         "fontSize": {
           "type": "int",
@@ -2577,11 +2581,7 @@
         },
         "color": {
           "type": "string",
-          "value": "#ffaeb6c2"
-        },
-        "align": {
-          "type": "string",
-          "value": "CENTER"
+          "value": "#ff7ab8ff"
         }
       },
       "modifiers": [],
@@ -2606,7 +2606,7 @@
         },
         "y": {
           "type": "int",
-          "value": 58
+          "value": 88
         },
         "width": {
           "type": "int",
@@ -2614,7 +2614,7 @@
         },
         "height": {
           "type": "int",
-          "value": 116
+          "value": 96
         },
         "fontSize": {
           "type": "int",
@@ -2660,6 +2660,18 @@
         "cardColor": {
           "type": "string",
           "value": "#ff1e2a33"
+        },
+        "cueX": {
+          "type": "int",
+          "value": 24
+        },
+        "cueY": {
+          "type": "int",
+          "value": 24
+        },
+        "cueSize": {
+          "type": "int",
+          "value": 60
         }
       },
       "modifiers": [],
@@ -2670,6 +2682,209 @@
         "expanded": [
           "complication-slot-6-expandable-title",
           "complication-slot-6-expandable-value"
+        ],
+        "cue": [
+          "adapt-steps-ring"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "steps-ring-part-draw-12": {
+      "id": "steps-ring-part-draw-12",
+      "componentId": "wff/part-draw",
+      "properties": {
+        "shape": {
+          "type": "string",
+          "value": "ellipse"
+        },
+        "x": {
+          "type": "int",
+          "value": 0
+        },
+        "y": {
+          "type": "int",
+          "value": 0
+        },
+        "width": {
+          "type": "int",
+          "value": 76
+        },
+        "height": {
+          "type": "int",
+          "value": 76
+        },
+        "fillColor": {
+          "type": "color",
+          "value": "#ff1a1d24"
+        }
+      },
+      "modifiers": [],
+      "eventBindings": {}
+    },
+    "steps-ring-part-draw-13": {
+      "id": "steps-ring-part-draw-13",
+      "componentId": "wff/part-draw",
+      "properties": {
+        "shape": {
+          "type": "string",
+          "value": "arc"
+        },
+        "x": {
+          "type": "int",
+          "value": 6
+        },
+        "y": {
+          "type": "int",
+          "value": 6
+        },
+        "width": {
+          "type": "int",
+          "value": 64
+        },
+        "height": {
+          "type": "int",
+          "value": 64
+        },
+        "centerX": {
+          "type": "int",
+          "value": 32
+        },
+        "centerY": {
+          "type": "int",
+          "value": 32
+        },
+        "shapeWidth": {
+          "type": "int",
+          "value": 64
+        },
+        "shapeHeight": {
+          "type": "int",
+          "value": 64
+        },
+        "startAngle": {
+          "type": "int",
+          "value": 20
+        },
+        "endAngle": {
+          "type": "int",
+          "value": 340
+        },
+        "strokeColor": {
+          "type": "color",
+          "value": "#ff2c313b"
+        },
+        "strokeWidth": {
+          "type": "int",
+          "value": 7
+        }
+      },
+      "modifiers": [],
+      "eventBindings": {}
+    },
+    "steps-ring-transform-6": {
+      "id": "steps-ring-transform-6",
+      "componentId": "wff/transform",
+      "properties": {
+        "fillWith": {
+          "type": "string",
+          "value": "ranged-value"
+        }
+      },
+      "modifiers": [],
+      "eventBindings": {}
+    },
+    "steps-ring-part-draw-14": {
+      "id": "steps-ring-part-draw-14",
+      "componentId": "wff/part-draw",
+      "properties": {
+        "shape": {
+          "type": "string",
+          "value": "arc"
+        },
+        "x": {
+          "type": "int",
+          "value": 6
+        },
+        "y": {
+          "type": "int",
+          "value": 6
+        },
+        "width": {
+          "type": "int",
+          "value": 64
+        },
+        "height": {
+          "type": "int",
+          "value": 64
+        },
+        "centerX": {
+          "type": "int",
+          "value": 32
+        },
+        "centerY": {
+          "type": "int",
+          "value": 32
+        },
+        "shapeWidth": {
+          "type": "int",
+          "value": 64
+        },
+        "shapeHeight": {
+          "type": "int",
+          "value": 64
+        },
+        "startAngle": {
+          "type": "int",
+          "value": 20
+        },
+        "endAngle": {
+          "type": "int",
+          "value": 340
+        },
+        "strokeColor": {
+          "type": "color",
+          "value": "#ff7ab8ff"
+        },
+        "strokeWidth": {
+          "type": "int",
+          "value": 7
+        }
+      },
+      "modifiers": [],
+      "eventBindings": {},
+      "slots": {
+        "variants": [
+          "steps-ring-transform-6"
+        ]
+      }
+    },
+    "adapt-steps-ring": {
+      "id": "adapt-steps-ring",
+      "componentId": "wff/group",
+      "properties": {
+        "x": {
+          "type": "int",
+          "value": 252
+        },
+        "y": {
+          "type": "int",
+          "value": 67
+        },
+        "width": {
+          "type": "int",
+          "value": 76
+        },
+        "height": {
+          "type": "int",
+          "value": 76
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "content": [
+          "steps-ring-part-draw-12",
+          "steps-ring-part-draw-13",
+          "steps-ring-part-draw-14"
         ]
       },
       "eventBindings": {}

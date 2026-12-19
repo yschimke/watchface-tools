@@ -30,6 +30,8 @@ out = here / "adaptive" / "designs"
 SIZE = 450.0
 INSET = "inset.bottom"
 STRIP = 150  # the authored strip: the bottom third, as the default media strip
+CUE = 60  # how wide a slot's cue settles in its card, px
+CUE_AT = 24  # where it settles, px from the card's top left corner
 
 
 def prop(value):
@@ -53,6 +55,7 @@ class Face:
     self.values = json.loads(sidecar.read_text()) if sidecar.exists() else {"renders": [{}]}
     self.expanded_slot = None
     self.expanded_ms = None
+    self.expandable_id = None
 
   def props(self, node_id):
     return {k: v.get("value") for k, v in self.nodes[node_id]["properties"].items()}
@@ -157,27 +160,73 @@ class Face:
                  windowStart=start, windowEnd=0.6)
 
   def expandable(self, slot_id, card, title, text_color="#ffffffff", card_color="#ff1e2a33",
-                 title_color="#ffaeb6c2", ms=450):
-    """[slot_id] grows into [card] (x, y, w, h) on an important update, with [title] above its text."""
+                 title_color="#ffaeb6c2", ms=450, cue=False):
+    """[slot_id] grows into [card] (x, y, w, h) on an important update, with [title] above its text.
+    With [cue], the card leaves its top left corner to the slot's shape (see `cue()`), and the title
+    sits beside it."""
     p = self.props(slot_id)
     slot_number = p["slotId"]
     eid = f"{slot_id}-expandable"
     x, y, w, h = card
+    if cue:
+      # The badge is CUE px wide at (CUE_AT, CUE_AT); the title reads beside it, the value below.
+      beside = CUE_AT + CUE + 16
+      title_box = {"x": beside, "y": CUE_AT + (CUE - 34) / 2, "width": w - beside - 20,
+                   "height": 34, "align": "START"}
+      value_box = {"x": 20, "y": CUE_AT + CUE + 4, "width": w - 40,
+                   "height": h - (CUE_AT + CUE + 4) - 12}
+    else:
+      title_box = {"x": 20, "y": 18, "width": w - 40, "height": 34, "align": "CENTER"}
+      value_box = {"x": 20, "y": 58, "width": w - 40, "height": h - 80}
     self.node(f"{eid}-title", "wff/part-text",
-              {"text": title, "x": 20, "y": 18, "width": w - 40, "height": 34,
-               "fontSize": 26, "color": title_color, "align": "CENTER"})
+              {"text": title, **title_box, "fontSize": 26, "color": title_color})
     self.node(f"{eid}-value", "wff/part-text",
-              {"text": "%s", "parameters": "[COMPLICATION.TEXT]", "x": 20, "y": 58,
-               "width": w - 40, "height": h - 80, "fontSize": 64, "color": text_color,
-               "align": "CENTER"})
-    self.node(eid, "rc/expandable-slot",
-              {"cardX": x, "cardY": y, "cardWidth": w, "cardHeight": h, "cornerRadius": 36,
-               "cardColor": card_color},
+              {"text": "%s", "parameters": "[COMPLICATION.TEXT]", **value_box, "fontSize": 64,
+               "color": text_color, "align": "CENTER"})
+    props = {"cardX": x, "cardY": y, "cardWidth": w, "cardHeight": h, "cornerRadius": 36,
+             "cardColor": card_color}
+    if cue:
+      props.update({"cueX": CUE_AT, "cueY": CUE_AT, "cueSize": CUE})
+    self.node(eid, "rc/expandable-slot", props,
               {"compact": [slot_id], "expanded": [f"{eid}-title", f"{eid}-value"]})
     self.content[self.content.index(slot_id)] = eid
+    self.expandable_id = eid
     self.expanded_slot = slot_number
     self.expanded_ms = ms
     return f"complication.{slot_number}.expanded"
+
+  def cue(self, ids):
+    """Moves [ids] (the slot's shape, in its colour) out of the scene into the expandable slot's
+    cue: they no longer fade on an update but shrink into the card's corner as it grows."""
+    node = self.nodes[self.expandable_id]
+    node.setdefault("slots", {})["cue"] = list(ids)
+    for i in ids:
+      if i in self.content:
+        self.content.remove(i)
+    return list(ids)
+
+  def copy_layout(self, slot_id, gid, ids):
+    """A group at [slot_id]'s rect holding copies of its layout's [ids] (its ring, say), so the
+    shape can be a cue while the slot keeps its whole layout for WFF."""
+    p = self.props(slot_id)
+    copies = [self.copy_subtree(i, f"{gid}-") for i in ids]
+    gid = f"adapt-{gid}"
+    self.node(gid, "wff/group",
+              {"x": p["x"], "y": p["y"], "width": p["width"], "height": p["height"]},
+              {"content": copies})
+    return gid
+
+  def copy_subtree(self, node_id, prefix):
+    node = copy.deepcopy(self.nodes[node_id])
+    new_id = prefix + node_id
+    assert new_id not in self.nodes, new_id
+    node["id"] = new_id
+    slots = {k: [self.copy_subtree(c, prefix) for c in v] for k, v in node.get("slots", {}).items()}
+    node.pop("slots", None)
+    if slots:
+      node["slots"] = slots
+    self.nodes[new_id] = node
+    return new_id
 
   def write(self):
     states = {"insetBottom": STRIP, "insetDurationMs": 250}
@@ -196,6 +245,10 @@ class Face:
        "values": {**base.get("values", {}), "watchface.inset.bottom": STRIP}},
     ]
     if self.expanded_slot is not None:
+      # Half way through the move, so the previews show the card on its way.
+      renders.append({**copy.deepcopy(base), "suffix": "-expanding",
+                      "values": {**base.get("values", {}),
+                                 f"watchface.complication.{self.expanded_slot}.expanded": 0.5}})
       renders.append({**copy.deepcopy(base), "suffix": "-expanded",
                       "values": {**base.get("values", {}),
                                  f"watchface.complication.{self.expanded_slot}.expanded": 1}})
@@ -210,7 +263,11 @@ def active_rings():
   # date follows, and the lowest row of dials and the lower bezel arcs give way before the strip
   # lands. On an update, the steps dial grows into a card while the time steps back.
   f = Face("active-rings")
-  steps = f.expandable("complication-slot-6", (60, 92, 330, 196), "Steps today")
+  steps = f.expandable("complication-slot-6", (60, 92, 330, 196), "Steps today",
+                       title_color="#ff7ab8ff", cue=True)
+  # The steps dial's ring, progress and all, stays as the card's badge.
+  f.cue([f.copy_layout("complication-slot-6", "steps-ring",
+                       ["part-draw-12", "part-draw-13", "part-draw-14"])])
   expanded = steps
   f.fade("low-dials", ["complication-slot-7", "complication-slot-8", "complication-slot-9",
                        "complication-slot-2", "complication-slot-3"])
@@ -225,9 +282,10 @@ def modular_cookies():
   # Modular's cookies are its signature: they keep their shapes and rise as a row, a little
   # smaller, while the time tightens above them. The middle cookie grows into a matching card.
   f = Face("modular-cookies")
+  # The card is a deep shade of the cookie's pink, so the cookie, kept as its cue, still reads.
   expanded = f.expandable("complication-slot-2", (55, 108, 340, 188), "Battery",
-                          card_color="#ffffc4d4", text_color="#ff4a1426",
-                          title_color="#ff7a3a50")
+                          card_color="#ff4a1f2e", text_color="#ffffffff",
+                          title_color="#ffffc4d6", cue=True)
   cookies = ["polygon-1", "complication-slot-1", "polygon-2", "polygon-3",
              "complication-slot-3"]
   moved = f.cluster("cookies", cookies, scale=0.85, dy=-70, pivot=(225, 300), windowStart=0.2)
@@ -235,7 +293,9 @@ def modular_cookies():
   time = f.cluster("time", ["digital-clock-1"], scale=0.74, dy=-35, windowEnd=0.7)
   date = f.cluster("date", ["part-text-1"], dy=-8, windowEnd=0.7)
   f.cluster("time-yields", time + date, expanded, alpha=0, windowEnd=0.4)
-  f.fade("cookies-yield", moved, expanded, end=0.4)
+  # The battery's own cookie does not fade with the others: it shrinks into the card's corner.
+  battery = f.cue(["adapt-cookies-2"])
+  f.fade("cookies-yield", [g for g in moved if g not in battery], expanded, end=0.4)
   return f
 
 

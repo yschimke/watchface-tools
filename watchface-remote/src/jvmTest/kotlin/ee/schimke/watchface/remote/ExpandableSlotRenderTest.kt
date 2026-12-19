@@ -97,6 +97,59 @@ class ExpandableSlotRenderTest {
     assertTrue(image.at(30, 200).isNear(0xFF000000), "nothing outside the card")
   }
 
+  /**
+   * [face] with a yellow 50 x 50 cue drawn on the slot, settling 25 wide at (20, 20) in the card.
+   */
+  private fun cued() = capture {
+    WatchFaceExpandableSlot(
+      state = WatchFaceStates.expanded(slot = 2),
+      x = 100f,
+      y = 300f,
+      width = 50f,
+      height = 50f,
+      card = WatchFaceClipArea(50f, 100f, 350f, 200f),
+      cardColor = BLUE,
+      cueAt = WatchFaceExpandableCue(x = 20f, y = 20f, size = 25f),
+      cue = { Square(100f, 300f, YELLOW) },
+      compact = {
+        WatchFacePartDraw(
+          WatchFaceShape.RECTANGLE,
+          115f,
+          315f,
+          20f,
+          20f,
+          fill = WatchFacePaint.fill(RED),
+        )
+      },
+      expanded = { Square(200f, 100f, GREEN) },
+    )
+  }
+
+  @Test
+  fun aCueIsTheSlotsShapeAtRest() {
+    val image = play(cued())
+    assertTrue(image.at(105, 305).isNear(YELLOW), "the cue around the compact content")
+    assertTrue(image.at(125, 325).isNear(RED), "the compact content over it")
+  }
+
+  @Test
+  fun aCueShrinksIntoTheCardRatherThanFading() {
+    val image = play(cued(), expanded)
+    // The slot's 50 px rect lands 25 px wide at (70, 120): the card's (50, 100) plus (20, 20).
+    assertTrue(image.at(82, 132).isNear(YELLOW), "the cue, a badge in the card's corner")
+    assertTrue(image.at(100, 150).isNear(BLUE), "the panel past the badge's edge")
+    assertTrue(image.at(125, 325).isNear(0xFF000000), "nothing left where the slot was")
+  }
+
+  @Test
+  fun aCueIsOnItsWayHalfExpanded() {
+    // At progress 0.5 the box has grown part way (its smoothstep over [0.35, 0.85] is about 0.22):
+    // the cue is still near the slot and a little smaller, the card's content not yet in.
+    val image = play(cued(), mapOf(WatchFaceStates.expandedName(2) to 0.5f))
+    assertTrue(image.at(105, 300).isNear(YELLOW), "the cue near the slot, still large")
+    assertTrue(image.at(225, 125).isNear(BLUE).not(), "the card has not reached its far edge")
+  }
+
   @Test
   fun aHigherStateDrawsTheCardBack() {
     val bytes = face { WatchFaceStates.prioritized(WatchFaceStates.insetBottom(), it)[1] }
@@ -260,5 +313,6 @@ class ExpandableSlotRenderTest {
     const val RED = 0xFFFF0000
     const val GREEN = 0xFF00FF00
     const val BLUE = 0xFF0000FF
+    const val YELLOW = 0xFFFFFF00
   }
 }
