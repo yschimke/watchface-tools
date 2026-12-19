@@ -1,0 +1,911 @@
+{
+  "schema": "compose-ui-builder-document/v1-candidate",
+  "id": "expedition-gmt-adaptive",
+  "title": "Expedition-style GMT and seconds ring (adaptive)",
+  "revision": 0,
+  "catalogPin": {
+    "systemId": "rc-watchface",
+    "catalogRevision": "rc-watchface-v1",
+    "capabilityDigest": "candidate",
+    "nativeRuntimeId": "candidate"
+  },
+  "environment": {
+    "widthDp": 227,
+    "heightDp": 227,
+    "density": 2.0,
+    "theme": "dark",
+    "dynamicColor": false,
+    "locale": "en-US",
+    "fontScale": 1,
+    "layoutDirection": "ltr",
+    "windowPosture": "flat",
+    "browserZoomPercent": 100,
+    "animations": "settled",
+    "networkAccess": false,
+    "exportDevices": [
+      "id:wearos_large_round"
+    ]
+  },
+  "stateVariables": {},
+  "roots": [
+    "scene"
+  ],
+  "nodes": {
+    "part-draw-1": {
+      "id": "part-draw-1",
+      "componentId": "wff/part-draw",
+      "properties": {
+        "shape": {
+          "type": "string",
+          "value": "ellipse"
+        },
+        "x": {
+          "type": "int",
+          "value": 0
+        },
+        "y": {
+          "type": "int",
+          "value": 0
+        },
+        "width": {
+          "type": "int",
+          "value": 450
+        },
+        "height": {
+          "type": "int",
+          "value": 450
+        },
+        "fillColor": {
+          "type": "color",
+          "value": "#ff101511"
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "arc-1": {
+      "id": "arc-1",
+      "componentId": "rc/arc",
+      "properties": {
+        "value": {
+          "type": "string",
+          "value": "seconds"
+        },
+        "radius": {
+          "type": "int",
+          "value": 216
+        },
+        "strokeWidth": {
+          "type": "int",
+          "value": 10
+        },
+        "segments": {
+          "type": "int",
+          "value": 60
+        },
+        "gap": {
+          "type": "float",
+          "value": 2.2
+        },
+        "roundCap": {
+          "type": "boolean",
+          "value": false
+        },
+        "color": {
+          "type": "color",
+          "value": "#ffffa040"
+        },
+        "trackColor": {
+          "type": "color",
+          "value": "#ff222a24"
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "arc-2": {
+      "id": "arc-2",
+      "componentId": "rc/arc",
+      "properties": {
+        "value": {
+          "type": "string",
+          "value": "steps"
+        },
+        "radius": {
+          "type": "int",
+          "value": 193
+        },
+        "strokeWidth": {
+          "type": "int",
+          "value": 10
+        },
+        "startAngle": {
+          "type": "int",
+          "value": 8
+        },
+        "sweepAngle": {
+          "type": "int",
+          "value": 74
+        },
+        "color": {
+          "type": "color",
+          "value": "#ff9ccc65"
+        },
+        "trackColor": {
+          "type": "color",
+          "value": "#ff263028"
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "arc-3": {
+      "id": "arc-3",
+      "componentId": "rc/arc",
+      "properties": {
+        "value": {
+          "type": "string",
+          "value": "battery"
+        },
+        "radius": {
+          "type": "int",
+          "value": 193
+        },
+        "strokeWidth": {
+          "type": "int",
+          "value": 10
+        },
+        "startAngle": {
+          "type": "int",
+          "value": 98
+        },
+        "sweepAngle": {
+          "type": "int",
+          "value": 74
+        },
+        "color": {
+          "type": "color",
+          "value": "#ff4fc3f7"
+        },
+        "trackColor": {
+          "type": "color",
+          "value": "#ff263028"
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "arc-4": {
+      "id": "arc-4",
+      "componentId": "rc/arc",
+      "properties": {
+        "value": {
+          "type": "string",
+          "value": "activeMinutes"
+        },
+        "radius": {
+          "type": "int",
+          "value": 193
+        },
+        "strokeWidth": {
+          "type": "int",
+          "value": 10
+        },
+        "startAngle": {
+          "type": "int",
+          "value": 188
+        },
+        "sweepAngle": {
+          "type": "int",
+          "value": 74
+        },
+        "color": {
+          "type": "color",
+          "value": "#ffffd54f"
+        },
+        "trackColor": {
+          "type": "color",
+          "value": "#ff263028"
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "arc-5": {
+      "id": "arc-5",
+      "componentId": "rc/arc",
+      "properties": {
+        "value": {
+          "type": "string",
+          "value": "calories"
+        },
+        "radius": {
+          "type": "int",
+          "value": 193
+        },
+        "strokeWidth": {
+          "type": "int",
+          "value": 10
+        },
+        "startAngle": {
+          "type": "int",
+          "value": 278
+        },
+        "sweepAngle": {
+          "type": "int",
+          "value": 74
+        },
+        "color": {
+          "type": "color",
+          "value": "#ffff8a65"
+        },
+        "trackColor": {
+          "type": "color",
+          "value": "#ff263028"
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "scale-1": {
+      "id": "scale-1",
+      "componentId": "rc/scale",
+      "properties": {
+        "divisions": {
+          "type": "int",
+          "value": 24
+        },
+        "radius": {
+          "type": "int",
+          "value": 178
+        },
+        "length": {
+          "type": "int",
+          "value": 6
+        },
+        "width": {
+          "type": "int",
+          "value": 2
+        },
+        "majorEvery": {
+          "type": "int",
+          "value": 2
+        },
+        "majorLength": {
+          "type": "int",
+          "value": 10
+        },
+        "majorWidth": {
+          "type": "int",
+          "value": 3
+        },
+        "color": {
+          "type": "color",
+          "value": "#ff55605a"
+        },
+        "majorColor": {
+          "type": "color",
+          "value": "#ffb7c4b9"
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "scale-labels-1": {
+      "id": "scale-labels-1",
+      "componentId": "rc/scale-labels",
+      "properties": {
+        "labels": {
+          "type": "string",
+          "value": "24,2,4,6,8,10,12,14,16,18,20,22"
+        },
+        "radius": {
+          "type": "int",
+          "value": 152
+        },
+        "fontSize": {
+          "type": "int",
+          "value": 17
+        },
+        "color": {
+          "type": "color",
+          "value": "#ff9fae9f"
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "part-text-1": {
+      "id": "part-text-1",
+      "componentId": "wff/part-text",
+      "properties": {
+        "text": {
+          "type": "string",
+          "value": "GMT +5:30"
+        },
+        "x": {
+          "type": "int",
+          "value": 160
+        },
+        "y": {
+          "type": "int",
+          "value": 112
+        },
+        "width": {
+          "type": "int",
+          "value": 130
+        },
+        "height": {
+          "type": "int",
+          "value": 30
+        },
+        "fontSize": {
+          "type": "int",
+          "value": 18
+        },
+        "color": {
+          "type": "color",
+          "value": "#ffffa040"
+        },
+        "align": {
+          "type": "string",
+          "value": "CENTER"
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "part-text-2": {
+      "id": "part-text-2",
+      "componentId": "wff/part-text",
+      "properties": {
+        "text": {
+          "type": "string",
+          "value": "%d"
+        },
+        "parameters": {
+          "type": "string",
+          "value": "[HEART_RATE]"
+        },
+        "x": {
+          "type": "int",
+          "value": 90
+        },
+        "y": {
+          "type": "int",
+          "value": 205
+        },
+        "width": {
+          "type": "int",
+          "value": 90
+        },
+        "height": {
+          "type": "int",
+          "value": 40
+        },
+        "fontSize": {
+          "type": "int",
+          "value": 30
+        },
+        "color": {
+          "type": "color",
+          "value": "#ffff8a80"
+        },
+        "align": {
+          "type": "string",
+          "value": "CENTER"
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "part-text-3": {
+      "id": "part-text-3",
+      "componentId": "wff/part-text",
+      "properties": {
+        "text": {
+          "type": "string",
+          "value": "BPM"
+        },
+        "x": {
+          "type": "int",
+          "value": 90
+        },
+        "y": {
+          "type": "int",
+          "value": 240
+        },
+        "width": {
+          "type": "int",
+          "value": 90
+        },
+        "height": {
+          "type": "int",
+          "value": 24
+        },
+        "fontSize": {
+          "type": "int",
+          "value": 15
+        },
+        "color": {
+          "type": "color",
+          "value": "#ff8b968c"
+        },
+        "align": {
+          "type": "string",
+          "value": "CENTER"
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "part-text-4": {
+      "id": "part-text-4",
+      "componentId": "wff/part-text",
+      "properties": {
+        "text": {
+          "type": "string",
+          "value": "%d\u00b0"
+        },
+        "parameters": {
+          "type": "string",
+          "value": "[WEATHER.TEMPERATURE]"
+        },
+        "x": {
+          "type": "int",
+          "value": 270
+        },
+        "y": {
+          "type": "int",
+          "value": 205
+        },
+        "width": {
+          "type": "int",
+          "value": 90
+        },
+        "height": {
+          "type": "int",
+          "value": 40
+        },
+        "fontSize": {
+          "type": "int",
+          "value": 30
+        },
+        "color": {
+          "type": "color",
+          "value": "#ffe6efe6"
+        },
+        "align": {
+          "type": "string",
+          "value": "CENTER"
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "part-text-5": {
+      "id": "part-text-5",
+      "componentId": "wff/part-text",
+      "properties": {
+        "text": {
+          "type": "string",
+          "value": "%d%% RAIN"
+        },
+        "parameters": {
+          "type": "string",
+          "value": "[WEATHER.CHANCE_OF_PRECIPITATION]"
+        },
+        "x": {
+          "type": "int",
+          "value": 270
+        },
+        "y": {
+          "type": "int",
+          "value": 240
+        },
+        "width": {
+          "type": "int",
+          "value": 90
+        },
+        "height": {
+          "type": "int",
+          "value": 24
+        },
+        "fontSize": {
+          "type": "int",
+          "value": 15
+        },
+        "color": {
+          "type": "color",
+          "value": "#ff8b968c"
+        },
+        "align": {
+          "type": "string",
+          "value": "CENTER"
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "part-text-6": {
+      "id": "part-text-6",
+      "componentId": "wff/part-text",
+      "properties": {
+        "text": {
+          "type": "string",
+          "value": "%s %d"
+        },
+        "parameters": {
+          "type": "string",
+          "value": "[DAY_OF_WEEK_S]\n[DAY]"
+        },
+        "x": {
+          "type": "int",
+          "value": 175
+        },
+        "y": {
+          "type": "int",
+          "value": 300
+        },
+        "width": {
+          "type": "int",
+          "value": 100
+        },
+        "height": {
+          "type": "int",
+          "value": 34
+        },
+        "fontSize": {
+          "type": "int",
+          "value": 22
+        },
+        "color": {
+          "type": "color",
+          "value": "#ffe6efe6"
+        },
+        "align": {
+          "type": "string",
+          "value": "CENTER"
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "pointer-1": {
+      "id": "pointer-1",
+      "componentId": "rc/pointer",
+      "properties": {
+        "value": {
+          "type": "string",
+          "value": "day@+5:30"
+        },
+        "style": {
+          "type": "string",
+          "value": "arrow"
+        },
+        "length": {
+          "type": "int",
+          "value": 150
+        },
+        "width": {
+          "type": "int",
+          "value": 9
+        },
+        "color": {
+          "type": "color",
+          "value": "#ffffa040"
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "styled-hands-1": {
+      "id": "styled-hands-1",
+      "componentId": "rc/styled-hands",
+      "properties": {
+        "style": {
+          "type": "string",
+          "value": "sword"
+        },
+        "hourLength": {
+          "type": "int",
+          "value": 100
+        },
+        "minuteLength": {
+          "type": "int",
+          "value": 150
+        },
+        "handWidth": {
+          "type": "int",
+          "value": 14
+        },
+        "color": {
+          "type": "color",
+          "value": "#ffeef3ee"
+        },
+        "lumeColor": {
+          "type": "color",
+          "value": "#ffc8f5c0"
+        },
+        "shadow": {
+          "type": "boolean",
+          "value": true
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "styled-seconds-hand-1": {
+      "id": "styled-seconds-hand-1",
+      "componentId": "rc/styled-seconds-hand",
+      "properties": {
+        "style": {
+          "type": "string",
+          "value": "lollipop"
+        },
+        "length": {
+          "type": "int",
+          "value": 170
+        },
+        "tail": {
+          "type": "int",
+          "value": 30
+        },
+        "color": {
+          "type": "color",
+          "value": "#ffffa040"
+        },
+        "sweep": {
+          "type": "boolean",
+          "value": true
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "hand-cap-1": {
+      "id": "hand-cap-1",
+      "componentId": "rc/hand-cap",
+      "properties": {
+        "radius": {
+          "type": "int",
+          "value": 9
+        },
+        "color": {
+          "type": "color",
+          "value": "#ffeef3ee"
+        },
+        "jewel": {
+          "type": "color",
+          "value": "#ffffa040"
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "scene": {
+      "id": "scene",
+      "componentId": "wff/scene",
+      "properties": {
+        "width": {
+          "type": "int",
+          "value": 450
+        },
+        "height": {
+          "type": "int",
+          "value": 450
+        },
+        "clipShape": {
+          "type": "string",
+          "value": "CIRCLE"
+        },
+        "backgroundColor": {
+          "type": "color",
+          "value": "#ff000000"
+        },
+        "clockType": {
+          "type": "string",
+          "value": "ANALOG"
+        },
+        "previewTime": {
+          "type": "string",
+          "value": "10:08:32"
+        },
+        "wffVersion": {
+          "type": "int",
+          "value": 4
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "content": [
+          "layout-states",
+          "adapt-dial"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "adapt-small-text": {
+      "id": "adapt-small-text",
+      "componentId": "wff/group",
+      "properties": {
+        "name": {
+          "type": "string",
+          "value": "adapt-small-text"
+        },
+        "x": {
+          "type": "int",
+          "value": 0
+        },
+        "y": {
+          "type": "int",
+          "value": 0
+        },
+        "width": {
+          "type": "int",
+          "value": 450
+        },
+        "height": {
+          "type": "int",
+          "value": 450
+        },
+        "pivotX": {
+          "type": "float",
+          "value": 0.5
+        },
+        "pivotY": {
+          "type": "float",
+          "value": 0.5
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "content": [
+          "part-text-2",
+          "part-text-3",
+          "part-text-4",
+          "part-text-5",
+          "adapt-small-text-inset-bottom"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "adapt-small-text-inset-bottom": {
+      "id": "adapt-small-text-inset-bottom",
+      "componentId": "rc/state-variant",
+      "properties": {
+        "state": {
+          "type": "string",
+          "value": "inset.bottom"
+        },
+        "windowEnd": {
+          "type": "float",
+          "value": 0.2
+        },
+        "alpha": {
+          "type": "int",
+          "value": 0
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "adapt-dial": {
+      "id": "adapt-dial",
+      "componentId": "wff/group",
+      "properties": {
+        "name": {
+          "type": "string",
+          "value": "adapt-dial"
+        },
+        "x": {
+          "type": "int",
+          "value": 0
+        },
+        "y": {
+          "type": "int",
+          "value": 0
+        },
+        "width": {
+          "type": "int",
+          "value": 450
+        },
+        "height": {
+          "type": "int",
+          "value": 450
+        },
+        "pivotX": {
+          "type": "float",
+          "value": 0.5
+        },
+        "pivotY": {
+          "type": "float",
+          "value": 0.0444
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "content": [
+          "part-draw-1",
+          "arc-1",
+          "arc-2",
+          "arc-3",
+          "arc-4",
+          "arc-5",
+          "scale-1",
+          "scale-labels-1",
+          "part-text-1",
+          "adapt-small-text",
+          "part-text-6",
+          "pointer-1",
+          "styled-hands-1",
+          "styled-seconds-hand-1",
+          "hand-cap-1",
+          "adapt-dial-inset-bottom"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "adapt-dial-inset-bottom": {
+      "id": "adapt-dial-inset-bottom",
+      "componentId": "rc/state-variant",
+      "properties": {
+        "state": {
+          "type": "string",
+          "value": "inset.bottom"
+        },
+        "windowStart": {
+          "type": "float",
+          "value": 0.15
+        },
+        "windowEnd": {
+          "type": "float",
+          "value": 0.6
+        },
+        "scale": {
+          "type": "float",
+          "value": 0.64
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "layout-states": {
+      "id": "layout-states",
+      "componentId": "rc/layout-states",
+      "properties": {
+        "insetBottom": {
+          "type": "int",
+          "value": 150
+        },
+        "insetDurationMs": {
+          "type": "int",
+          "value": 250
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    }
+  }
+}

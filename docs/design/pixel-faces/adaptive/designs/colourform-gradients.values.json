@@ -1,0 +1,29 @@
+{
+  "renders": [
+    {
+      "values": {
+        "watchface.steps": 7240,
+        "watchface.steps.goal": 10000,
+        "watchface.battery": 64,
+        "watchface.complication.1.text": "72",
+        "watchface.complication.2.text": "21\u00b0",
+        "watchface.complication.3.text": "6.2k",
+        "watchface.complication.4.text": "18"
+      },
+      "suffix": ""
+    },
+    {
+      "values": {
+        "watchface.steps": 7240,
+        "watchface.steps.goal": 10000,
+        "watchface.battery": 64,
+        "watchface.complication.1.text": "72",
+        "watchface.complication.2.text": "21\u00b0",
+        "watchface.complication.3.text": "6.2k",
+        "watchface.complication.4.text": "18",
+        "watchface.inset.bottom": 150
+      },
+      "suffix": "-inset"
+    }
+  ]
+}

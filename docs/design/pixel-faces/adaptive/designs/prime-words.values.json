@@ -1,0 +1,24 @@
+{
+  "renders": [
+    {
+      "values": {
+        "watchface.complication.1.text": "72 bpm"
+      },
+      "suffix": ""
+    },
+    {
+      "values": {
+        "watchface.complication.1.text": "72 bpm",
+        "watchface.inset.bottom": 150
+      },
+      "suffix": "-inset"
+    },
+    {
+      "values": {
+        "watchface.complication.1.text": "72 bpm",
+        "watchface.complication.1.expanded": 1
+      },
+      "suffix": "-expanded"
+    }
+  ]
+}
