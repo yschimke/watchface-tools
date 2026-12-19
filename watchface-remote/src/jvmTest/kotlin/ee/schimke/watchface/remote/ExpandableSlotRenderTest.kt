@@ -12,6 +12,8 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.unit.Density
+import ee.schimke.composeai.rccreation.compose.state.RemoteFloat
+import ee.schimke.composeai.rccreation.compose.state.rf
 import ee.schimke.composeai.rcplayer.runtime.RcNamedValue
 import kotlin.math.abs
 import kotlin.test.Test
@@ -139,6 +141,33 @@ class ExpandableSlotRenderTest {
     assertTrue(image.at(82, 132).isNear(YELLOW), "the cue, a badge in the card's corner")
     assertTrue(image.at(100, 150).isNear(BLUE), "the panel past the badge's edge")
     assertTrue(image.at(125, 325).isNear(0xFF000000), "nothing left where the slot was")
+  }
+
+  @Test
+  fun aCueSettlesAtItsSizeWhenTheSlotsWidthIsLive() {
+    // The slot's 50 px width is a named value, not a constant: the badge still lands 25 px wide.
+    val bytes = capture {
+      val width = RemoteFloat.createNamedRemoteFloat("slot.width", 50f)
+      WatchFaceLiveExpandableSlot(
+        WatchFaceStates.expanded(slot = 2),
+        100f.rf,
+        300f.rf,
+        width,
+        50f.rf,
+        WatchFaceClipArea(50f, 100f, 350f, 200f),
+        WatchFaceExpandableDefaults.CORNER_RADIUS,
+        25f,
+        BLUE,
+        emptyList(),
+        compact = {},
+        expanded = {},
+        cueAt = WatchFaceExpandableCue(x = 20f, y = 20f, size = 25f),
+        cue = { Square(100f, 300f, YELLOW) },
+      )
+    }
+    val image = play(bytes, expanded)
+    assertTrue(image.at(82, 132).isNear(YELLOW), "the badge")
+    assertTrue(image.at(100, 150).isNear(BLUE), "and only the badge: the cue did not grow")
   }
 
   @Test

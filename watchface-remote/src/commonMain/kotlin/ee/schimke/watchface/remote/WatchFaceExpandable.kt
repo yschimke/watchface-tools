@@ -158,7 +158,8 @@ internal fun WatchFaceLiveExpandableSlot(
   // The cue shrinks with the box from the slot's rect into its badge in the card, about the slot's
   // top left corner: the slot's rect lands at the cue's, cueAt.size wide.
   if (cue != null) {
-    val cueScale = lerp(1f, cueAt.size / width.constantOrOne(), morph)
+    // Live, so a slot whose width follows an expression still settles cueAt.size wide.
+    val cueScale = (cueAt.size.rf / width + -1f) * morph + 1f
     WatchFaceLiveGroup(
       lerp(0f.rf, card.x + cueAt.x, morph) - slotLeft * morph,
       lerp(0f.rf, card.y + cueAt.y, morph) - slotTop * morph,
@@ -221,9 +222,6 @@ internal fun gatedStage(
 
 private fun lerp(from: Float, to: Float, t: RemoteFloat): RemoteFloat =
   if (from == to) from.rf else t * (to - from) + from
-
-/** A slot's width as a constant, for the cue's settled scale; a moving width scales as 1. */
-private fun RemoteFloat.constantOrOne(): Float = constantValueOrNull?.takeIf { it > 0f } ?: 1f
 
 private fun lerp(from: RemoteFloat, to: Float, t: RemoteFloat): RemoteFloat =
   from.constantValueOrNull?.let { lerp(it, to, t) } ?: ((from * -1f + to) * t + from)
