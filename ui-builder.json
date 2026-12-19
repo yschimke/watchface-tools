@@ -6755,6 +6755,12 @@
             "notes": "The parent's scale in this state, about its pivot. Default: its own scale."
           },
           {
+            "name": "alpha",
+            "jsonType": "number",
+            "required": false,
+            "notes": "The parent's opacity in this state, 0..255 as its own `alpha`. Default: opaque."
+          },
+          {
             "name": "windowStart",
             "jsonType": "number",
             "required": false,
