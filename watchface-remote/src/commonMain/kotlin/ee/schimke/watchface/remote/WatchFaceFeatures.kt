@@ -196,9 +196,11 @@ internal class FeatureArgs(
   /** A colour that may be `none`: null then. */
   fun optionalColor(name: String): Long? {
     val raw = props[name]?.trim()
-    if (raw.equals("none", ignoreCase = true)) return null
+    val night = ambient[name]
+    // `none` is transparent when its ambient variant gives a colour, else nothing is drawn.
+    if (raw.equals("none", ignoreCase = true)) return night?.let { ambientColor(0L, it) }
     val base = props.color(name) ?: default(name)?.let(::parseColor)
-    val night = ambient[name] ?: return base
+    if (night == null) return base
     return ambientColor(base ?: 0L, night)
   }
 

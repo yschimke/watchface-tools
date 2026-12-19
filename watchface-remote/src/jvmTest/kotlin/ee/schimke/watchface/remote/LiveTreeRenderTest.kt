@@ -1520,4 +1520,19 @@ class LiveTreeRenderTest {
     assertTrue(before[240, 350].isRed(), "the first photo at x 160: ${before[240, 350]}")
     assertTrue(after[240, 350].isGreen(), "a tap where it is drawn missed: ${after[240, 350]}")
   }
+
+  @Test
+  fun aNoneRcColourShowsItsAmbientColourInAmbient() {
+    val polygon =
+      WatchFaceNode(
+        "poly",
+        "rc/polygon",
+        mapOf("radius" to "150", "sides" to "6", "color" to "none"),
+        mapOf("variants" to listOf(ambient("color", "#ffff0000"))),
+      )
+    val interactive = play(scene(polygon))[225, 225]
+    assertTrue(!interactive.isRed(), "a `none` colour fills nothing interactive: $interactive")
+    val night = play(scene(polygon), mapOf(WatchFaceAmbient.NAMED_VALUE to float(1f)))[225, 225]
+    assertTrue(night.isRed(), "the ambient colour of a `none` colour did not fill: $night")
+  }
 }
