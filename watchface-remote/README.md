@@ -119,6 +119,10 @@ is the registry of every `rc/…` component, these thirty, the primitives and th
 | `watchface.battery` (0–100), `watchface.steps` / `.goal`, `watchface.activeMinutes` / `.goal`, `watchface.calories` / `.goal` | `WatchFaceData`: power reserve and activity rings. Preview defaults until set. |
 | `watchface.sunrise`, `watchface.sunset` (minutes after midnight) | `rc/daylight-dial`. |
 
+Named values for faces that move content out of the way (a reserved inset, an expanded
+complication, the editor's focus) are proposed in
+[`docs/design/adaptive-layout.md`](../docs/design/adaptive-layout.md); none is read yet.
+
 ## Remote-Compose-only components
 
 | Id | Composable | Why WFF cannot |
