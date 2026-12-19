@@ -141,14 +141,62 @@ class WffExpressionsTest {
     fun problem(text: String) =
       assertFailsWith<WffExpressionException> { compiler.number(text) }.message!!
     assertTrue("UTC_TIMESTAMP" in problem("[UTC_TIMESTAMP] + 1"), problem("[UTC_TIMESTAMP] + 1"))
-    assertTrue("numberformat" in problem("numberFormat(1, 2)"))
-    assertTrue("bitwise" in problem("1 | 2"))
-    assertTrue("bitwise" in problem("~1"))
+    assertTrue("literal text pattern" in problem("numberFormat(1, 2)"))
+    assertTrue("exponent" in problem("numberFormat('0.0E0', 2)"))
+    assertTrue("percent" in problem("numberFormat('#%', 2)"))
+    assertTrue("timestamp" in problem("icuText('h', 0)"))
+    assertTrue("letter `z`" in problem("icuText('h z')"))
+    assertTrue("formattime" in problem("formatTime(1)"))
+    assertTrue("text is not a number" in problem("subText('abc', 0, 1)"))
     assertTrue("cannot read" in problem("1 +"))
     assertTrue("cannot read" in problem("(1 + 2"))
     assertTrue("cannot read" in problem("foo"))
     assertTrue("takes 3" in problem("clamp(1, 2)"))
     assertTrue("not a function" in problem("nope(1)"))
+  }
+
+  @Test
+  fun bitwiseOperatorsWorkOnWholeNumbers() {
+    assertEquals(7f, n("1 | 2 | 4"))
+    assertEquals(1f, n("1 | 0"))
+    assertEquals(2f, n("6 & 3"))
+    assertEquals(5f, n("6 ^ 3"))
+    assertEquals(-2f, n("~1"))
+    assertEquals(-1f, n("~0"))
+    assertEquals(16f, n("1 << 4"))
+    assertEquals(64f, n("256 >> 2"))
+    // The whole part, as WFF's integers.
+    assertEquals(3f, n("3.7 | 1"))
+    // Tighter than comparison, looser than arithmetic, as in Java.
+    assertEquals(8f, n("1 + 1 << 2"))
+    assertTrue(b("1 < 1 << 1"))
+    assertEquals(0f, n("[SECOND] & 7"))
+    assertEquals(11f, n("[MINUTE] | 3"))
+  }
+
+  @Test
+  fun constantTextFunctionsFold() {
+    fun text(expression: String) = (compiler.value(expression) as WffLive.Text).constant
+    assertEquals("c d", text("subText('abc def', 2, 5)"))
+    assertEquals("c def", text("subText(\"abc def\", 2, 7)"))
+    // Out of range is kept within the text.
+    assertEquals("def", text("subText('abc def', 4, 99)"))
+    assertEquals(0f, n("textLength('')"))
+    assertEquals(6f, n("textLength('abcdef')"))
+    assertEquals(3f, n("textLength([DAY_OF_WEEK_S])"))
+  }
+
+  @Test
+  fun icuSkeletonsPickEnglishPatterns() {
+    assertEquals("E, MMM d, yyyy, h:mm a", icuBestPattern("yyyy MMM d EE a h:mm"))
+    assertEquals("HH:mm", icuBestPattern("Hm"))
+    assertEquals("h:mm a", icuBestPattern("jm"))
+    assertEquals("EEEE, MMMM d", icuBestPattern("MMMMEEEEd"))
+    assertEquals("MMMM d, y", icuBestPattern("yMMMMd"))
+    assertEquals("MM/dd", icuBestPattern("MMdd"))
+    assertEquals("E h:mm a", icuBestPattern("Ehm"))
+    assertEquals("cccc", icuBestPattern("EEEE"))
+    assertFailsWith<WffExpressionException> { icuBestPattern("Qy") }
   }
 
   @Test
