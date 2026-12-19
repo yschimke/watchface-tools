@@ -191,6 +191,7 @@ is the registry of every `rc/…` component, these thirty, the primitives and th
 | `watchface.resource.<name>` (bitmap) | A design's bitmap resource: a `<PartImage>`'s, a `<ClockHand>`'s, a bitmap font glyph's. A faint frame (a white bar for a hand, tinted by its `tintColor`) until set. |
 | `watchface.photos.<id>` (bitmap) | The photo a `<Photos>` of photos configuration `<id>` shows; the host picks it and changes it. |
 | `watchface.inset.bottom` (face px) | The height of a strip the system claims at the bottom (media controls, a notification peek), 0 when none. Set the final height when the system's own animation starts and 0 when its exit starts, never values in between: the face animates the move itself. Drives the bottom-inset layout state. |
+| `watchface.complication.<slot>.expanded` (0 / 1) | 1 while complication slot `<slot>` shows an important update (a timer ending, a ride's ETA), then 0. Set it for the hold period and clear it when the update resolves; set at most one slot. Drives that slot's expanded layout state. |
 | `watchface.motion.reduced` (float) | 1 when the system asks for no animation: layout states land at once, as they do in ambient. |
 
 ## Adaptive layout
@@ -210,14 +211,20 @@ WatchFaceGroup(x = 160f, y = 318f, poses = listOf(WatchFacePose(inset, y = 222f,
 The host sets `watchface.inset.bottom` once; the document animates the move (a 250 ms tween by
 default, shaped per group by its window and a smoothstep). A smaller inset moves content that share of the
 way. Earlier poses in a group's list hold later ones back, so a group never blends past its poses.
+
+`WatchFaceStates.expanded(slot)` is the state for an important update on a complication slot (a
+450 ms move by default). `WatchFaceStates.prioritized(inset, expand2)` gates states by priority:
+while a higher one is on, every group yields it before moving into a lower one, even a group with
+no pose in it. An inset arriving while slot 2 is expanded draws slot 2's layout back as the inset's
+comes in, so the face only blends validated poses with its rest pose. A design's states are gated
+for it: the inset, then expanded slots by slot id.
 In a design, `rc/layout-states` (in the scene's content) sets the authored strip height and the
-duration, and an `rc/state-variant` child of a `wff/group` or `wff/complication-slot` (which
+durations, and an `rc/state-variant` child of a `wff/group` or `wff/complication-slot` (which
 WFF keeps out of groups) is its pose; the
 `adaptive-watch-face` template shows both. The WFF lane drops them and plays the face at rest.
 
-Named values for faces that move content out of the way (a reserved inset, an expanded
-complication, the editor's focus) are proposed in
-[`docs/design/adaptive-layout.md`](../docs/design/adaptive-layout.md); none is read yet.
+The editor's named values (`watchface.editing*`) are proposed in
+[`docs/design/adaptive-layout.md`](../docs/design/adaptive-layout.md) and not read yet.
 
 ## Remote-Compose-only components
 

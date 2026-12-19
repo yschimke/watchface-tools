@@ -112,6 +112,34 @@ class AdaptiveLayoutRenderTest {
   }
 
   @Test
+  fun aPoseFadesItsGroupOut() {
+    val faded = capture {
+      val inset = WatchFaceStates.insetBottom()
+      WatchFaceGroup(
+        x = 100f,
+        y = 300f,
+        width = 50f,
+        height = 50f,
+        poses = listOf(WatchFacePose(inset, alpha = 0f)),
+      ) {
+        Square()
+      }
+    }
+    assertTrue(play(faded).isRed(125, 325), "opaque at rest")
+    assertTrue(!play(faded, inset(150f)).isRed(125, 325), "gone in the inset")
+    val half = play(faded, inset(75f)).toPixelMap()[125, 325]
+    assertTrue(half.red in 0.3f..0.7f, "half faded halfway: ${half.red}")
+  }
+
+  @Test
+  fun aDesignsStateVariantFadesItsGroup() {
+    val (bytes, notes) = treeFace(mapOf("state" to "inset.bottom", "alpha" to "0"))
+    assertEquals(emptyList(), notes)
+    assertTrue(play(bytes).isRed(125, 325), "opaque at rest")
+    assertTrue(!play(bytes, inset(100f)).isRed(125, 325), "faded out in the inset")
+  }
+
+  @Test
   fun anEarlierStateHoldsALaterOneBack() {
     // Both states fully on: the first pose wins outright, and the second adds nothing.
     val first = WatchFaceState("first", 1f.rf)
@@ -134,6 +162,43 @@ class AdaptiveLayoutRenderTest {
     assertTrue(!image.isRed(125, 75) && !image.isRed(125, 325), "no blend past it")
   }
 
+  private fun expanded(slot: Int) = mapOf(WatchFaceStates.expandedName(slot) to 1f)
+
+  /** A square at (100, 300) that rises to y 150 while slot 2 is expanded, gated as [states] are. */
+  private fun expandingSquare(states: (WatchFaceState) -> WatchFaceState = { it }) = capture {
+    val expand = states(WatchFaceStates.expanded(slot = 2))
+    WatchFaceGroup(
+      x = 100f,
+      y = 300f,
+      width = 50f,
+      height = 50f,
+      poses = listOf(WatchFacePose(expand, y = 150f)),
+    ) {
+      Square()
+    }
+  }
+
+  @Test
+  fun aGroupMovesWhileItsSlotIsExpanded() {
+    val bytes = expandingSquare()
+    assertTrue(play(bytes).isRed(125, 325), "at rest")
+    assertTrue(play(bytes, expanded(2)).isRed(125, 175), "risen while slot 2 is expanded")
+    assertTrue(play(bytes, expanded(3)).isRed(125, 325), "another slot's update leaves it be")
+  }
+
+  @Test
+  fun anInsetOutranksAnExpandedSlotEvenWithoutAPose() {
+    // The square has no inset pose, but an inset outranks slot 2: it yields, back to rest.
+    val bytes = expandingSquare { expand ->
+      WatchFaceStates.prioritized(WatchFaceStates.insetBottom(), expand)[1]
+    }
+    assertTrue(play(bytes, expanded(2)).isRed(125, 175), "risen while only slot 2 is expanded")
+    assertTrue(
+      play(bytes, expanded(2) + inset(150f)).isRed(125, 325),
+      "back at rest while the inset is on",
+    )
+  }
+
   private fun scene(vararg content: WatchFaceNode) =
     WatchFaceNode(
       "scene",
@@ -142,7 +207,9 @@ class AdaptiveLayoutRenderTest {
       mapOf("content" to content.toList()),
     )
 
-  private fun treeFace(variant: Map<String, String>): Pair<ByteArray, List<WatchFaceTreeNote>> {
+  private fun treeFace(
+    vararg variants: Map<String, String>,
+  ): Pair<ByteArray, List<WatchFaceTreeNote>> {
     val notes = mutableListOf<WatchFaceTreeNote>()
     val root =
       scene(
@@ -166,8 +233,10 @@ class AdaptiveLayoutRenderTest {
                     "fillColor" to "#ffff0000",
                   ),
                 ),
-                WatchFaceNode("inset", "rc/state-variant", variant),
-              ),
+              ) +
+                variants.mapIndexed { i, variant ->
+                  WatchFaceNode("variant$i", "rc/state-variant", variant)
+                },
           ),
         ),
       )
@@ -183,6 +252,30 @@ class AdaptiveLayoutRenderTest {
     val image = play(bytes, inset(100f))
     assertTrue(image.isRed(125, 175), "the group rose by its pose")
     assertTrue(play(bytes).isRed(125, 325), "and rests where it was drawn")
+  }
+
+  @Test
+  fun aDesignsStateVariantMovesItsGroupWhileItsSlotIsExpanded() {
+    val (bytes, notes) = treeFace(mapOf("state" to "complication.2.expanded", "y" to "-150"))
+    assertEquals(emptyList(), notes)
+    assertTrue(play(bytes, expanded(2)).isRed(125, 175), "the group rose by its pose")
+    assertTrue(play(bytes).isRed(125, 325), "and rests where it was drawn")
+  }
+
+  @Test
+  fun aDesignsInsetOutranksItsExpandedSlot() {
+    // Slot 2's pose is listed first, but an inset ranks above an expanded slot: with both on, the
+    // group takes its inset pose alone.
+    val (bytes, notes) =
+      treeFace(
+        mapOf("state" to "complication.2.expanded", "y" to "-250"),
+        mapOf("state" to "inset.bottom", "y" to "-150"),
+      )
+    assertEquals(emptyList(), notes)
+    assertTrue(play(bytes, expanded(2)).isRed(125, 75), "slot 2's pose alone")
+    val both = play(bytes, expanded(2) + inset(100f))
+    assertTrue(both.isRed(125, 175), "the inset's pose wins")
+    assertTrue(!both.isRed(125, 75) && !both.isRed(125, 325), "with no blend of the two")
   }
 
   @Test

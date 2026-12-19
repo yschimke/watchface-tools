@@ -191,6 +191,7 @@ public fun WatchFaceGroup(
     shownOnlyInAmbient = shownOnlyInAmbient,
     clip = clip,
     clipArea = clipArea,
+    alpha = if (poses.any { it.alpha != null }) posed(1f, poses) { it.alpha } else null,
     content = content,
   )
 }
@@ -220,6 +221,8 @@ public fun WatchFaceGroup(
   shownOnlyInAmbient: Boolean = false,
   clip: Boolean = false,
   clipArea: WatchFaceClipArea? = null,
+  /** The opacity (0..1) everything inside is drawn at, an expression; null leaves it opaque. */
+  alpha: RemoteFloat? = null,
   content: @Composable @RemoteComposable () -> Unit,
 ) {
   val frame = requireFrame("WatchFaceGroup")
@@ -247,6 +250,7 @@ public fun WatchFaceGroup(
     shownOnlyInAmbient = shownOnlyInAmbient,
     clip = clip,
     clipArea = clipArea,
+    alpha = alpha,
     content = content,
   )
 }
