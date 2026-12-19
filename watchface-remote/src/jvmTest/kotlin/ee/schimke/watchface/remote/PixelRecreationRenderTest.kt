@@ -47,14 +47,15 @@ import org.jetbrains.skia.Image
  * 10:08:32. An optional `<name>.values.json` lists the renders to make of it:
  * ```
  * { "renders": [ { "suffix": "-ambient", "values": { "watchface.ambient": 1 } },
- *               { "suffix": "-running", "clicks": [[x, y]] } ] }
+ *               { "suffix": "-running", "clicks": [[x, y]], "elapse": 754000 } ] }
  * ```
  *
  * `values` are the named values a host sets (a number is a float, `#aarrggbb` a colour, any other
  * string a text); `clicks` are taps made, in order, before the capture. The clock stays at 10:08:32
- * (a test cancels the player's ticking), so a stopwatch started by a tap reads zero. With
- * `-Pwatchface.pixel.renders=<dir>` each render is written as `<name><suffix>.png`, with the tree's
- * notes as `<name>.notes.txt`.
+ * unless a render has `elapse`: then, after the clicks, the face's wall clock moves on that many
+ * milliseconds and the player draws again before the capture — how a stopwatch started by a tap
+ * shows time on its registers. With `-Pwatchface.pixel.renders=<dir>` each render is written as
+ * `<name><suffix>.png`, with the tree's notes as `<name>.notes.txt`.
  *
  * Only API the player has had from the start is used here, so the same harness renders the designs
  * on older revisions for the "before" images.
@@ -69,11 +70,14 @@ class PixelRecreationRenderTest {
 
   private val rendersDir: File? = System.getProperty("watchface.pixel.renders")?.let(::File)
 
-  /** The frozen 10:08:32 of the other render tests, on 2025-12-18 UTC. */
-  private object StoppedClock : RcTimeSource {
-    private const val START = 1_766_052_512_000L
+  /**
+   * The frozen 10:08:32 of the other render tests, on 2025-12-18 UTC, until a render's `elapse`
+   * moves it on by [elapsedMillis].
+   */
+  private class StoppedClock : RcTimeSource {
+    var elapsedMillis: Long = 0L
 
-    override fun currentTimeMillis(): Long = START
+    override fun currentTimeMillis(): Long = START + elapsedMillis
 
     override fun snapshot(epochMillis: Long): RcTimeSnapshot {
       val t = Instant.ofEpochMilli(epochMillis).atOffset(ZoneOffset.UTC)
@@ -90,17 +94,23 @@ class PixelRecreationRenderTest {
         offsetSeconds = 0,
       )
     }
+
+    private companion object {
+      const val START = 1_766_052_512_000L
+    }
   }
 
   private class Render(
     val suffix: String,
     val values: Map<String, RcNamedValue>,
     val clicks: List<Offset>,
+    /** Wall-clock milliseconds that pass after the clicks, before the capture. */
+    val elapseMillis: Long,
   )
 
   private fun renders(design: File): List<Render> {
     val sidecar = design.resolveSibling(design.nameWithoutExtension + ".values.json")
-    if (!sidecar.exists()) return listOf(Render("", emptyMap(), emptyList()))
+    if (!sidecar.exists()) return listOf(Render("", emptyMap(), emptyList(), 0L))
     val document = Json.parseToJsonElement(sidecar.readText()).jsonObject
     return document.getValue("renders").jsonArray.map { element ->
       val render = element.jsonObject
@@ -115,6 +125,7 @@ class PixelRecreationRenderTest {
             val (x, y) = click.jsonArray.map { it.jsonPrimitive.content.toFloat() }
             Offset(x, y)
           },
+        elapseMillis = render["elapse"]?.jsonPrimitive?.content?.toLong() ?: 0L,
       )
     }
   }
@@ -137,21 +148,39 @@ class PixelRecreationRenderTest {
 
   private fun play(bytes: ByteArray, render: Render): ImageBitmap {
     val values = mutableStateMapOf<String, RcNamedValue>().apply { putAll(render.values) }
+    val clock = StoppedClock()
     lateinit var image: ImageBitmap
     runSkikoComposeUiTest(Size(size.toFloat(), size.toFloat()), Density(1f)) {
+      // A render that lets time pass drives the frame clock itself. With the clock advancing on its
+      // own, the test cancels the player's ticking as an infinite animation the first time it waits
+      // for idle, and nothing would draw the face again at the later time.
+      val stepped = render.elapseMillis > 0L
+      if (stepped) mainClock.autoAdvance = false
+      fun settle() =
+        if (stepped) repeat(SETTLE_FRAMES) { mainClock.advanceTimeByFrame() } else waitForIdle()
       setContent {
-        CompositionLocalProvider(LocalRcTimeSource provides StoppedClock) {
+        CompositionLocalProvider(LocalRcTimeSource provides clock) {
           RcComposePlayer(bytes, Modifier.fillMaxSize(), namedValues = values)
         }
       }
-      waitForIdle()
+      settle()
       for (tap in render.clicks) {
         onRoot().performTouchInput { click(tap) }
-        waitForIdle()
+        settle()
+      }
+      if (stepped) {
+        clock.elapsedMillis += render.elapseMillis
+        // A second of frames at the later time: the per-second tick and a continuous read both
+        // draw in it.
+        mainClock.advanceTimeBy(1_000L)
       }
       image = onRoot().captureToImage()
     }
     return image
+  }
+
+  private companion object {
+    const val SETTLE_FRAMES = 4
   }
 
   private fun ImageBitmap.distinctColours(): Int {

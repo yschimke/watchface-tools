@@ -683,10 +683,10 @@ https://www.androidpolice.com/pixel-watch-5-exclusive-faces-are-coming-to-your-w
   | --- | --- | --- |
   | ![Chronograph with a working stopwatch, before](pixel-faces/before/chronograph-stopwatch.png) | ![Chronograph with a working stopwatch, after](pixel-faces/after/chronograph-stopwatch.png) | ![Chronograph with a working stopwatch, after](pixel-faces/after/chronograph-stopwatch-running.png) |
 
-  *After:* the tachymeter, registers and hands are unchanged; right, the face after a tap on the upper pusher: the stopwatch runs and its ring lights. *Before:* both
-  pushers were unknown and skipped, so nothing could start it. *Still approximate:* the render's clock is frozen
-  (a UI test cancels the player's ticking), so the registers read zero; reset is a second pusher (the standard
-  profile has no long-click), and one run lasts under 24 hours.
+  *After:* the tachymeter, registers and hands are unchanged; right, the face 12 min 34 s after a tap on the upper pusher: the stopwatch runs, its ring lights, the
+  centre hand reads 34 s and the registers have moved on. *Before:* both pushers were unknown and skipped, so nothing could start it. *Still approximate:*
+  the upper-right register is scaled 0–60 while `stopwatch.minutes` turns once in 30 minutes, so 12½ minutes reads as 25; reset is a second pusher (the
+  standard profile has no long-click), and one run lasts under 24 hours.
 
 #### 40. Multicolor Modular / Multicolor Reveal
 
