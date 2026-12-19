@@ -87,10 +87,16 @@ public object WatchFaceData {
    * - data: `battery`, `steps`, `activeMinutes`, `calories` (each over its goal);
    * - a complication: `complication.<slot>` (a ranged value over its range),
    *   `complication.<slot>.goal` (over its target);
-   * - a constant (`0.25`), or the name of any value the host sets (`named:` optional).
+   * - a constant (`0.25`), or the name of any value the host sets (`named:` optional);
+   * - a clock name in another zone, `hour@+5:30` (see [WatchFaceZone]);
+   * - the stopwatch: `stopwatch.seconds`, `.minutes`, `.hours`, `.tenths`, `.running` (see
+   *   [WatchFaceStopwatch]).
    */
   public fun source(name: String?): RemoteFloat {
     val s = name?.trim().orEmpty()
+    extendedSource(s)?.let {
+      return it
+    }
     complication(s)?.let { (slot, field) ->
       return when (field) {
         "",
@@ -124,10 +130,14 @@ public object WatchFaceData {
    * A number as it reads, for text: `hour24`, `hour12`, `minute`, `second`, `dayOfMonth`,
    * `dayOfWeek` (1 Sunday), `battery` (percent), `steps`, `activeMinutes`, `calories`,
    * `complication.<slot>` (its value) or `complication.<slot>.<field>` (`min`, `max`, `target`), a
-   * constant, or a named value.
+   * constant, or a named value; a clock name in another zone, `hour24@-8` (see [WatchFaceZone]);
+   * the stopwatch, `stopwatch.elapsed` and the rest (see [WatchFaceStopwatch]).
    */
   public fun number(name: String?): RemoteFloat {
     val s = name?.trim().orEmpty()
+    extendedNumber(s)?.let {
+      return it
+    }
     complication(s)?.let { (slot, field) ->
       return WatchFaceComplicationData.number(
         slot,
@@ -150,6 +160,13 @@ public object WatchFaceData {
           ?: RemoteFloat.createNamedRemoteFloat(s.removePrefix("named:"), 0f)
     }
   }
+
+  /**
+   * [source] or null, for an optional binding: a blank name is no value (where [source] reads it as
+   * the day), so a property such as a ring's `rotation` can be left unset.
+   */
+  public fun sourceOrNull(name: String?): RemoteFloat? =
+    name?.trim()?.takeIf { it.isNotEmpty() }?.let(::source)
 
   /** `complication.<slot>[.<field>]` as the slot and the field (empty for none); else null. */
   internal fun complication(source: String): Pair<Int, String>? {

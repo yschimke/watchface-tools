@@ -63,7 +63,7 @@ the CMP player in `RemoteWatchFaceRenderTest`; the third uses the `rc/…` compo
 
 ## Primitives
 
-Eight `rc/…` components are building blocks rather than features: each knows nothing of any one
+Twelve `rc/…` components are building blocks rather than features: each knows nothing of any one
 watch and draws from a value, so a face is built by combining them. A power reserve is an arc, a
 scale and a pointer; a GMT bezel is a sector, a scale and labels; a ranged-value complication is an
 arc bound to its slot.
@@ -72,12 +72,21 @@ arc bound to its slot.
 | --- | --- | --- |
 | `rc/arc` | `RemoteArc` | An arc filling with its value over a track, whole or in segments, either way round: progress rings, gauges, retrograde tracks, segmented battery bars, ranged and goal complications. |
 | `rc/weighted-arc` | `RemoteWeightedArc` | A slot's `WEIGHTED_ELEMENTS`, one arc split by weight in the provider's colours. |
-| `rc/scale` | `RemoteScale` | Divisions of an arc or circle as lines, dots or triangles, with major marks and skips. |
-| `rc/scale-labels` | `RemoteScaleLabels` | Labels spaced round an arc, upright or radial: numerals, bezel numbers, gauge ends. |
+| `rc/scale` | `RemoteScale` | Divisions of an arc or circle as lines, dots or triangles, with major marks and skips; optionally turned by a value. |
+| `rc/scale-labels` | `RemoteScaleLabels` | Labels spaced round an arc, upright or radial: numerals, bezel numbers, gauge ends. A `rotation` value turns the ring, upright labels staying level, so numerals pass a fixed reading point. |
 | `rc/pointer` | `RemotePointer` | A hand turned by its value through any sweep: a gauge needle, a retrograde or sub-dial hand. |
 | `rc/sector` | `RemoteSector` | A filled ring or pie slice: a bezel's night half, a zone, a sector dial. |
 | `rc/value-text` | `RemoteValueText` | A value as text, with prefix, suffix and decimals; a slot's text or title. |
 | `rc/slot-image` | `RemoteSlotImage` | A slot's monochromatic, small or photo image. |
+| `rc/polygon` | `RemotePolygon` | A rounded regular polygon or star: hexagons, squircles, stars, Material 3 Expressive "cookie" and scallop shapes (many sides, `innerRadius` near 0.9, `rounding` 1). |
+| `rc/repeat` | `RemoteRepeat` | One dot, capsule, rounded rectangle or line copied round a ring or over a grid, each tilted, alternating for a weave, the set optionally turned by a value: radial bursts, meshes, woven patterns. |
+| `rc/time-words` | `RemoteTimeWords` | The time in English words, "ten past four", "twenty-two minutes to five": five-minute or exact, one line or three, any zone. |
+| `rc/stopwatch-control` | `RemoteStopwatchControl` | A pusher: a tap region that starts and stops, or resets, the face's own stopwatch. |
+
+`rc/scale`, `rc/scale-labels` and `rc/repeat` take an optional `rotation` value (blank for none) and
+`rotationSweep`, the degrees the whole ring turns per unit of the value (360 by default, negative
+anticlockwise). With `rotation` `hour` and `rotationSweep` `-360`, a numeral ring brings the current
+hour to twelve o'clock; with `seconds`, a bezel ticks round once a minute.
 
 Every `value` is read by `WatchFaceData.source`: `hour`, `minute`, `seconds`, `day`, `week`,
 `month`, `battery`, `steps`, `activeMinutes`, `calories`, a constant from 0 to 1, a named value, or
@@ -85,6 +94,34 @@ a complication slot: `complication.<slot>` is its ranged value as a fraction of 
 `complication.<slot>.goal` its goal progress, and `complication.<slot>.<field>` any raw field.
 Inside a WFF complication layout, `complication` and `complication.<field>` name the enclosing
 slot, so one layout serves every slot.
+
+### Value grammar
+
+```
+value      := zoned | stopwatch | complication | clock | data | constant | named
+zoned      := clock-name "@" offset          e.g. hour@+5:30, hour24@-8, words.exact@+1
+offset     := ["+" | "-"] hours [":" minutes] | "Z" | "UTC"     (hours 0–14)
+stopwatch  := "stopwatch." ( "elapsed" | "seconds" | "minutes" | "hours" | "tenths" | "running" )
+```
+
+| Name | As a source (`rc/arc`, `rc/pointer`, a `rotation`: 0–1) | As a number or text (`rc/value-text`) |
+| --- | --- | --- |
+| `hour`, `minuteOfHour`, `minute`, `seconds`, `day` | Round a 12-hour dial, the hour, the minute, the day | — |
+| `hour24`, `hour12`, `minute`, `second`, `dayOfWeek` | — | The clock's numbers |
+| `<clock name>@<offset>` | The same, at that UTC offset (`hour@+5:30` is a GMT hand) | The same (`hour24@-8`, `dayOfWeek@+14` carries the date) |
+| `words`, `words.exact` (optionally `@<offset>`) | — | The time in words: "five past ten", "eight minutes past ten" |
+| `stopwatch.seconds` / `.minutes` / `.hours` | Over a minute, 30 minutes, 12 hours: sub-dial hands | Whole seconds, minutes and hours shown |
+| `stopwatch.elapsed` | Over a minute | Seconds, with fraction (`decimals`) |
+| `stopwatch.tenths`, `stopwatch.running` | The tenth's fraction; 1 while running | 0–9; 1 while running |
+
+A zone is a fixed offset from UTC worked out from the device's own offset (`WatchFaceZone`), so it
+is right wherever the wearer is; a zone's daylight saving is not applied, and only clock names (not
+`dayOfMonth`) take one. The stopwatch (`WatchFaceStopwatch`) is three mutable values the document
+keeps itself and an `rc/stopwatch-control` changes with a click action, so it needs no host. It
+counts seconds of the local day, so one run lasts under 24 hours; a reset is its own pusher, as the
+standard Remote Compose profile has no long-click modifier.
+
+![The new primitives: hour numerals turning past a fixed index, a woven seconds ring, the time in words on a scalloped polygon, a +5:30 hour, a stopwatch register and its pusher](renders/primitives/new-primitives-face.png)
 
 ![A face from primitives alone: sector bezel, scale, labels, pointer hands, segmented battery arc, steps gauge, ranged complication](renders/primitives/primitives-face.png)
 

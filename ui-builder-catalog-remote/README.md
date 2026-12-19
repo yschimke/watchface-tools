@@ -6,9 +6,10 @@ The `rc-watchface` catalog, a **superset** of [`../ui-builder-catalog`](../ui-bu
 - every `wff/…` builtin is that catalog's, copied verbatim, so any WFF design is also an
   `rc-watchface` design and plays as Remote Compose through `:watchface-remote`'s
   `RemoteWatchFaceTree` without writing WFF XML;
-- the forty-four `rc/…` builtins are components only Remote Compose can draw: eight primitives
+- the forty-eight `rc/…` builtins are components only Remote Compose can draw: twelve primitives
   (arcs, scales, labels, pointers, sectors, value text and slot images, each bound to a time,
-  health or complication value), progress rings, a seconds trail, tick rings, curved text, a world
+  health or complication value; polygons, repeated shapes, the time in words and a stopwatch
+  pusher), progress rings, a seconds trail, tick rings, curved text, a world
   clock, and the thirty surveyed feature components in
   [`../docs/design/watch-face-features.md`](../docs/design/watch-face-features.md)). A design that
   uses one is a Remote Compose face: the WFF exporter refuses it by name.
