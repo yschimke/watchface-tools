@@ -8,6 +8,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.PaintingStyle
 import ee.schimke.composeai.rccreation.common.ImageScaling
+import ee.schimke.composeai.rccreation.compose.layout.RemoteCornerRadius
 import ee.schimke.composeai.rccreation.compose.layout.RemoteDrawScope
 import ee.schimke.composeai.rccreation.compose.layout.RemoteOffset
 import ee.schimke.composeai.rccreation.compose.layout.RemoteSize
@@ -120,7 +121,7 @@ internal fun RemoteDrawScope.drawLiveShape(
     WatchFaceShape.ELLIPSE -> drawOval(p, topLeft, size)
     WatchFaceShape.RECTANGLE -> drawRect(p, topLeft, size)
     WatchFaceShape.ROUND_RECTANGLE ->
-      drawRoundRect(p, topLeft, size, RemoteOffset(cornerRadiusX, cornerRadiusY))
+      drawRoundRect(p, topLeft, size, RemoteCornerRadius(cornerRadiusX, cornerRadiusY))
     // WFF measures from twelve o'clock, Canvas from three.
     WatchFaceShape.ARC -> drawArc(p, startAngle - 90f, sweep, false, topLeft, size)
     WatchFaceShape.LINE ->

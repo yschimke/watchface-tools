@@ -209,7 +209,7 @@ private fun RemoteDrawScope.drawCopy(
           fill(color),
           off(copy.x - w / 2f, copy.y - l / 2f),
           sz(w, l),
-          off(corner, corner),
+          corner(corner, corner),
         )
       }
       RepeatShape.LINE ->
