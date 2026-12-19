@@ -1000,7 +1000,8 @@ private fun CircularText(
   val anchor =
     when (align) {
       WatchFaceTextAlign.START -> start
-      WatchFaceTextAlign.CENTER -> (start + end) / 2f
+      // Half way along the directed, wrapped sweep: 300 to 60 clockwise centres on 0, not 180.
+      WatchFaceTextAlign.CENTER -> start + liveArcSweep(start, end, clockwise) / 2f
       WatchFaceTextAlign.END -> end
     }
   // Glyphs stand outward from the baseline on clockwise text, so it sits a cap height inside the

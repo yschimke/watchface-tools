@@ -965,6 +965,27 @@ class LiveTreeRenderTest {
     assertEquals(0, image.reds(0..449, 0..300), "the text left the bottom of the face")
   }
 
+  @Test
+  fun centredCircularTextAcrossTwelveSitsAtTwelve() {
+    // Clockwise from 300 to 60 crosses twelve: its middle is 0, not the 180 an average gives.
+    val text =
+      WatchFaceNode(
+        "rim",
+        "wff/part-text",
+        mapOf(
+          "text" to "TOP",
+          "fontSize" to "40",
+          "color" to "#ffff0000",
+          "align" to "CENTER",
+          "circleStartAngle" to "300",
+          "circleEndAngle" to "60",
+        ),
+      )
+    val image = play(scene(text))
+    assertTrue(image.reds(150..300, 0..80) > 80, "the text is not at twelve o'clock")
+    assertEquals(0, image.reds(0..449, 300..449), "the text went to six o'clock")
+  }
+
   private fun curved(vararg more: Pair<String, String>) =
     WatchFaceNode(
       "curve",
