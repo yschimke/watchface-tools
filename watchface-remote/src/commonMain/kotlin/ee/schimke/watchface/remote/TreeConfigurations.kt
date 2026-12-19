@@ -5,7 +5,8 @@ package ee.schimke.watchface.remote
 import ee.schimke.composeai.rccreation.compose.state.RemoteColor
 import ee.schimke.composeai.rccreation.compose.state.RemoteFloat
 import ee.schimke.composeai.rccreation.compose.state.rf
-import kotlin.concurrent.Volatile
+import kotlin.concurrent.atomics.AtomicReference
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
 
 /**
  * A design's user configurations, played live: each is a named value a host sets
@@ -165,27 +166,34 @@ internal object ConfigurationColors {
   private const val FLAG = 1L shl 62
   private const val ID_MASK = 0x3FFF_FFFFL
 
-  // Copied on write: a lost update only means one more registration, never a wrong colour.
-  @Volatile private var byName: Map<String, Int> = emptyMap()
-  @Volatile private var entries: List<() -> RemoteColor> = emptyList()
+  /** Every registration, as one immutable value swapped whole, so ids and closures agree. */
+  private class Registry(
+    val byName: Map<String, Int> = emptyMap(),
+    val entries: List<() -> RemoteColor> = emptyList(),
+  )
+
+  // Captures run concurrently: a registration publishes its id and closure in one compare-and-set.
+  @OptIn(ExperimentalAtomicApi::class) private val registry = AtomicReference(Registry())
 
   /** The token for the named colour [make] builds, its static default [argb]. */
+  @OptIn(ExperimentalAtomicApi::class)
   fun token(name: String, argb: Long, make: () -> RemoteColor): Long {
-    val id =
-      byName[name]
-        ?: run {
-          val next = entries.size
-          entries = entries + make
-          byName = byName + (name to next)
-          next
-        }
+    var id: Int
+    while (true) {
+      val current = registry.load()
+      id = current.byName[name] ?: current.entries.size
+      if (name in current.byName) break
+      val next = Registry(current.byName + (name to id), current.entries + make)
+      if (registry.compareAndSet(current, next)) break
+    }
     return FLAG or ((id.toLong() and ID_MASK) shl 32) or (argb and 0xFFFFFFFFL)
   }
 
   /** [color] as paint takes it: the named colour for a token, else the constant. */
+  @OptIn(ExperimentalAtomicApi::class)
   fun remote(color: Long): RemoteColor {
     if (color and FLAG == 0L) return RemoteColor(color.toInt())
     val id = ((color ushr 32) and ID_MASK).toInt()
-    return entries.getOrNull(id)?.invoke() ?: RemoteColor(color.toInt())
+    return registry.load().entries.getOrNull(id)?.invoke() ?: RemoteColor(color.toInt())
   }
 }

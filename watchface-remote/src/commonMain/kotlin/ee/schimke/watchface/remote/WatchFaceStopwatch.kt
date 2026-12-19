@@ -16,6 +16,7 @@ import ee.schimke.composeai.rccreation.compose.modifier.clickable
 import ee.schimke.composeai.rccreation.compose.modifier.fillMaxSize
 import ee.schimke.composeai.rccreation.compose.modifier.padding
 import ee.schimke.composeai.rccreation.compose.state.MutableRemoteFloat
+import ee.schimke.composeai.rccreation.compose.state.RemoteBoolean
 import ee.schimke.composeai.rccreation.compose.state.RemoteFloat
 import ee.schimke.composeai.rccreation.compose.state.floor
 import ee.schimke.composeai.rccreation.compose.state.rf
@@ -74,19 +75,32 @@ public object WatchFaceStopwatch {
    * Starts a stopped stopwatch, stops a running one: banks the run so far, restarts the run's clock
    * and flips [running], in that order, so the same three steps serve both.
    */
-  public fun toggle(): RemoteAction =
-    combinedAction(
-      valueChangeAction(banked, elapsed()),
-      valueChangeAction(startedAt, now()),
-      valueChangeAction(running, running * -1f + 1f),
-    )
+  public fun toggle(): RemoteAction = toggle(emptyList())
 
   /** Back to zero, still running if it was. */
-  public fun reset(): RemoteAction =
+  public fun reset(): RemoteAction = reset(emptyList())
+
+  /**
+   * [toggle] while every one of [shown] holds: a control in a hidden branch (a condition or a scene
+   * configuration's other option) keeps its tap region, so its action writes each value back
+   * unchanged instead.
+   */
+  internal fun toggle(shown: List<RemoteBoolean>): RemoteAction =
     combinedAction(
-      valueChangeAction(banked, RemoteFloat(0f)),
-      valueChangeAction(startedAt, now()),
+      valueChangeAction(banked, gated(shown, elapsed(), banked)),
+      valueChangeAction(startedAt, gated(shown, now(), startedAt)),
+      valueChangeAction(running, gated(shown, running * -1f + 1f, running)),
     )
+
+  /** [reset] while every one of [shown] holds. */
+  internal fun reset(shown: List<RemoteBoolean>): RemoteAction =
+    combinedAction(
+      valueChangeAction(banked, gated(shown, RemoteFloat(0f), banked)),
+      valueChangeAction(startedAt, gated(shown, now(), startedAt)),
+    )
+
+  private fun gated(shown: List<RemoteBoolean>, new: RemoteFloat, old: RemoteFloat): RemoteFloat =
+    shown.fold(new) { value, visible -> visible.select(value, old) }
 
   /** The prefix of every stopwatch value name. */
   public const val PREFIX: String = "stopwatch."
@@ -172,10 +186,12 @@ public fun RemoteStopwatchControl(
   val top = boxY.coerceAtLeast(0f)
   val right = (frame.width - boxX - width).coerceAtLeast(0f)
   val bottom = (frame.height - boxY - height).coerceAtLeast(0f)
+  // The branches this control is drawn in: hidden, its tap changes nothing.
+  val shown = frame.transforms.filterIsInstance<WatchFaceTransform.Visible>().map { it.shown }
   val tap =
     when (action) {
-      StopwatchAction.TOGGLE -> WatchFaceStopwatch.toggle()
-      StopwatchAction.RESET -> WatchFaceStopwatch.reset()
+      StopwatchAction.TOGGLE -> WatchFaceStopwatch.toggle(shown)
+      StopwatchAction.RESET -> WatchFaceStopwatch.reset(shown)
     }
   RemoteBox(
     modifier =

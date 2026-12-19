@@ -381,6 +381,98 @@ class NewPrimitivesTest {
   }
 
   @Test
+  fun aPusherInAHiddenBranchDoesNothing() {
+    // The pusher sits in the TRUE branch of a boolean setting whose default is FALSE.
+    val pusher =
+      WatchFaceNode(
+        "pusher",
+        "rc/stopwatch-control",
+        mapOf("x" to "175", "y" to "300", "width" to "100", "height" to "100"),
+      )
+    val root =
+      WatchFaceNode(
+        "scene",
+        "wff/scene",
+        mapOf("width" to "450", "height" to "450", "backgroundColor" to "#ff000000"),
+        mapOf(
+          "face" to
+            listOf(
+              WatchFaceNode(
+                "configs",
+                "wff/user-configurations",
+                slots =
+                  mapOf(
+                    "content" to
+                      listOf(
+                        WatchFaceNode(
+                          "show",
+                          "wff/boolean-configuration",
+                          mapOf("id" to "show", "defaultValue" to "FALSE"),
+                        ),
+                      ),
+                  ),
+              ),
+            ),
+          "content" to
+            listOf(
+              WatchFaceNode(
+                "running",
+                "rc/value-text",
+                mapOf(
+                  "value" to "stopwatch.running",
+                  "x" to "0",
+                  "y" to "100",
+                  "width" to "450",
+                  "height" to "60",
+                ),
+              ),
+              WatchFaceNode(
+                "branch",
+                "wff/scene-boolean-configuration",
+                mapOf("id" to "show"),
+                mapOf(
+                  "options" to
+                    listOf(
+                      WatchFaceNode(
+                        "on",
+                        "wff/scene-boolean-option",
+                        mapOf("id" to "TRUE"),
+                        mapOf("content" to listOf(pusher)),
+                      ),
+                    ),
+                ),
+              ),
+            ),
+        ),
+      )
+    val bytes = runBlocking { captureRemoteWatchFace(root, size) }
+    val expected =
+      play(
+        runBlocking {
+          captureRemoteWatchFace(size) {
+            RemoteWatchFace(backgroundColor = 0xFF000000) {
+              RemoteValueText("0", x = 0f, y = 100f, width = 450f, height = 60f)
+            }
+          }
+        },
+      )
+    lateinit var after: ImageBitmap
+    runSkikoComposeUiTest(Size(size.toFloat(), size.toFloat()), Density(1f)) {
+      setContent { FrozenPlayer(bytes) }
+      waitForIdle()
+      onRoot().performTouchInput { click(Offset(225f, 350f)) }
+      waitForIdle()
+      after = onRoot().captureToImage()
+    }
+    val a = after.toPixelMap()
+    val b = expected.toPixelMap()
+    assertTrue(
+      (100 until 160).all { y -> (150 until 300).all { x -> a[x, y] == b[x, y] } },
+      "a tap on the hidden pusher started the stopwatch",
+    )
+  }
+
+  @Test
   fun aPusherStartsStopsAndResetsTheStopwatch() {
     val bytes = runBlocking {
       captureRemoteWatchFace(size) {
