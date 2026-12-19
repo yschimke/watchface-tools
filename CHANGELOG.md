@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.20.0](https://github.com/yschimke/watchface-tools/compare/v0.19.0...v0.20.0) (2026-12-19)
+
+
+### Features
+
+* keep an expanding slot's shape as a cue in its card ([#179](https://github.com/yschimke/watchface-tools/issues/179)) ([aab365c](https://github.com/yschimke/watchface-tools/commit/aab365c232535f62f276e39adc83e499af637f71))
+* publish editor bounds for a state variant's numbers ([#183](https://github.com/yschimke/watchface-tools/issues/183)) ([eb7cd9e](https://github.com/yschimke/watchface-tools/commit/eb7cd9e871263d64b74de7b6962fe785f5efba73))
+
+
+### Bug Fixes
+
+* **security:** fail closed when push-server signing is configured without auth token ([#181](https://github.com/yschimke/watchface-tools/issues/181)) ([ee89cc5](https://github.com/yschimke/watchface-tools/commit/ee89cc5507a1339b0d099cf99437cc3d80a5561b))
+
 ## [0.19.0](https://github.com/yschimke/watchface-tools/compare/v0.18.0...v0.19.0) (2026-12-19)
 
 
