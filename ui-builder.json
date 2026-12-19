@@ -964,6 +964,52 @@
             ]
           },
           {
+            "name": "circleStartAngle",
+            "jsonType": "number",
+            "required": false,
+            "notes": "Setting it lays the text along a circle instead of in the box (WFF `<TextCircular startAngle>`): where the text's arc starts, in degrees, 0 at twelve o'clock, clockwise. Set circleEndAngle with it; `align` places the text between the two (START at circleStartAngle, END at circleEndAngle)."
+          },
+          {
+            "name": "circleEndAngle",
+            "jsonType": "number",
+            "required": false,
+            "notes": "Where the circular text's arc ends, in degrees (WFF `<TextCircular endAngle>`). Required with circleStartAngle."
+          },
+          {
+            "name": "circleCenterX",
+            "jsonType": "number",
+            "required": false,
+            "notes": "Circular text: the circle's centre in px from the part's left edge (WFF `centerX`). Default: the middle of the part."
+          },
+          {
+            "name": "circleCenterY",
+            "jsonType": "number",
+            "required": false,
+            "notes": "Circular text: the circle's centre in px from the part's top edge (WFF `centerY`). Default: the middle of the part."
+          },
+          {
+            "name": "circleWidth",
+            "jsonType": "number",
+            "required": false,
+            "notes": "Circular text: the width in px of the circle's box (WFF `width`); its radius is half of it. Default: the part's width."
+          },
+          {
+            "name": "circleHeight",
+            "jsonType": "number",
+            "required": false,
+            "notes": "Circular text: the height in px of the circle's box (WFF `height`). Default: the part's height."
+          },
+          {
+            "name": "circleDirection",
+            "jsonType": "string",
+            "required": false,
+            "notes": "Circular text: which way it reads (WFF `direction`). CLOCKWISE (the default) is upright across the top of the circle; COUNTER_CLOCKWISE is upright across the bottom.",
+            "allowedValues": [
+              "CLOCKWISE",
+              "COUNTER_CLOCKWISE"
+            ]
+          },
+          {
             "name": "parameters",
             "jsonType": "string",
             "required": false,
@@ -3521,6 +3567,12 @@
             "jsonType": "number",
             "required": false,
             "notes": "Degrees the ring turns per whole value; negative turns anticlockwise. Default `360`."
+          },
+          {
+            "name": "family",
+            "jsonType": "string",
+            "required": false,
+            "notes": "Font family: empty for the player's default, or a typeface name, such as a font asset the host loads (`res/font/<name>`)."
           }
         ],
         "remoteCompose": {
@@ -3770,6 +3822,12 @@
             "jsonType": "integer",
             "required": false,
             "notes": "Decimal places. Default `0`."
+          },
+          {
+            "name": "family",
+            "jsonType": "string",
+            "required": false,
+            "notes": "Font family: empty for the player's default, or a typeface name, such as a font asset the host loads (`res/font/<name>`)."
           }
         ],
         "remoteCompose": {
@@ -4173,6 +4231,12 @@
             "jsonType": "string",
             "required": false,
             "notes": "A UTC offset such as `+5:30` or `-8` for another zone; blank for local."
+          },
+          {
+            "name": "family",
+            "jsonType": "string",
+            "required": false,
+            "notes": "Font family: empty for the player's default, or a typeface name, such as a font asset the host loads (`res/font/<name>`)."
           }
         ],
         "remoteCompose": {
@@ -4578,6 +4642,18 @@
               "inside",
               "outside"
             ]
+          },
+          {
+            "name": "source",
+            "jsonType": "string",
+            "required": false,
+            "notes": "Shows a live string instead of `text`: `complication.<slot>.text` or `.title`, or any `rc/value-text` value (`words`, `steps`, `hour24@+5:30`, a value the host sets). Empty draws `text`."
+          },
+          {
+            "name": "family",
+            "jsonType": "string",
+            "required": false,
+            "notes": "Font family: empty for the player's default, or a typeface name, such as a font asset the host loads (`res/font/<name>`)."
           }
         ],
         "remoteCompose": {
@@ -5101,6 +5177,12 @@
             "jsonType": "string",
             "required": false,
             "notes": "Hours left out, `3` or `3,6`."
+          },
+          {
+            "name": "family",
+            "jsonType": "string",
+            "required": false,
+            "notes": "Font family: empty for the player's default, or a typeface name, such as a font asset the host loads (`res/font/<name>`)."
           }
         ],
         "remoteCompose": {
@@ -7252,6 +7334,33 @@
           "overrides": [
             {
               "when": {
+                "property": "circleStartAngle"
+              },
+              "element": "Text",
+              "renameTo": "TextCircular",
+              "let": {
+                "cx": "circleCenterX ?? (element.width / 2)",
+                "cy": "circleCenterY ?? (element.height / 2)",
+                "w": "circleWidth ?? element.width",
+                "h": "circleHeight ?? element.height"
+              },
+              "attributes": {
+                "centerX": "{cx}",
+                "centerY": "{cy}",
+                "width": "{w}",
+                "height": "{h}",
+                "startAngle": "{circleStartAngle}",
+                "endAngle": "{circleEndAngle}",
+                "direction": "{circleDirection}"
+              },
+              "drop": [
+                "maxLines",
+                "lineSpacing"
+              ],
+              "owned": true
+            },
+            {
+              "when": {
                 "property": "bitmapFont"
               },
               "element": "Font",
@@ -7650,6 +7759,12 @@
               "property": "rotationSweep",
               "value": "float",
               "default": "360"
+            },
+            {
+              "parameter": "family",
+              "property": "family",
+              "value": "string",
+              "default": ""
             }
           ]
         },
@@ -7863,6 +7978,12 @@
               "default": "0",
               "min": 0,
               "max": 4
+            },
+            {
+              "parameter": "family",
+              "property": "family",
+              "value": "string",
+              "default": ""
             }
           ]
         },
@@ -8236,6 +8357,12 @@
               "property": "zone",
               "value": "string",
               "default": ""
+            },
+            {
+              "parameter": "family",
+              "property": "family",
+              "value": "string",
+              "default": ""
             }
           ]
         },
@@ -8567,6 +8694,18 @@
               "value": "boolean",
               "default": "inside",
               "trueWhen": "outside"
+            },
+            {
+              "parameter": "source",
+              "property": "source",
+              "value": "string",
+              "default": ""
+            },
+            {
+              "parameter": "family",
+              "property": "family",
+              "value": "string",
+              "default": ""
             }
           ]
         },
@@ -8992,6 +9131,12 @@
               "parameter": "skip",
               "property": "skip",
               "value": "intSet",
+              "default": ""
+            },
+            {
+              "parameter": "family",
+              "property": "family",
+              "value": "string",
               "default": ""
             }
           ]

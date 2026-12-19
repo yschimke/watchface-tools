@@ -635,6 +635,12 @@
                     "jsonType": "number",
                     "default": "360",
                     "notes": "Degrees the ring turns per whole value; negative turns anticlockwise."
+                },
+                {
+                    "name": "family",
+                    "jsonType": "string",
+                    "default": "",
+                    "notes": "Font family: empty for the player's default, or a typeface name, such as a font asset the host loads (`res/font/<name>`)."
                 }
             ],
             "call": {
@@ -712,6 +718,12 @@
                         "property": "rotationSweep",
                         "value": "float",
                         "default": "360"
+                    },
+                    {
+                        "parameter": "family",
+                        "property": "family",
+                        "value": "string",
+                        "default": ""
                     }
                 ]
             }
@@ -1058,6 +1070,12 @@
                     "jsonType": "integer",
                     "default": "0",
                     "notes": "Decimal places."
+                },
+                {
+                    "name": "family",
+                    "jsonType": "string",
+                    "default": "",
+                    "notes": "Font family: empty for the player's default, or a typeface name, such as a font asset the host loads (`res/font/<name>`)."
                 }
             ],
             "call": {
@@ -1135,6 +1153,12 @@
                         "default": "0",
                         "min": 0,
                         "max": 4
+                    },
+                    {
+                        "parameter": "family",
+                        "property": "family",
+                        "value": "string",
+                        "default": ""
                     }
                 ]
             }
@@ -1777,6 +1801,12 @@
                     "jsonType": "string",
                     "default": "",
                     "notes": "A UTC offset such as `+5:30` or `-8` for another zone; blank for local."
+                },
+                {
+                    "name": "family",
+                    "jsonType": "string",
+                    "default": "",
+                    "notes": "Font family: empty for the player's default, or a typeface name, such as a font asset the host loads (`res/font/<name>`)."
                 }
             ],
             "call": {
@@ -1852,6 +1882,12 @@
                     {
                         "parameter": "zone",
                         "property": "zone",
+                        "value": "string",
+                        "default": ""
+                    },
+                    {
+                        "parameter": "family",
+                        "property": "family",
                         "value": "string",
                         "default": ""
                     }
@@ -2482,6 +2518,18 @@
                         "inside",
                         "outside"
                     ]
+                },
+                {
+                    "name": "source",
+                    "jsonType": "string",
+                    "default": "",
+                    "notes": "Shows a live string instead of `text`: `complication.<slot>.text` or `.title`, or any `rc/value-text` value (`words`, `steps`, `hour24@+5:30`, a value the host sets). Empty draws `text`."
+                },
+                {
+                    "name": "family",
+                    "jsonType": "string",
+                    "default": "",
+                    "notes": "Font family: empty for the player's default, or a typeface name, such as a font asset the host loads (`res/font/<name>`)."
                 }
             ],
             "call": {
@@ -2538,6 +2586,18 @@
                         "value": "boolean",
                         "default": "inside",
                         "trueWhen": "outside"
+                    },
+                    {
+                        "parameter": "source",
+                        "property": "source",
+                        "value": "string",
+                        "default": ""
+                    },
+                    {
+                        "parameter": "family",
+                        "property": "family",
+                        "value": "string",
+                        "default": ""
                     }
                 ]
             }
@@ -3333,6 +3393,12 @@
                     "jsonType": "string",
                     "default": "",
                     "notes": "Hours left out, `3` or `3,6`."
+                },
+                {
+                    "name": "family",
+                    "jsonType": "string",
+                    "default": "",
+                    "notes": "Font family: empty for the player's default, or a typeface name, such as a font asset the host loads (`res/font/<name>`)."
                 }
             ],
             "call": {
@@ -3403,6 +3469,12 @@
                         "parameter": "skip",
                         "property": "skip",
                         "value": "intSet",
+                        "default": ""
+                    },
+                    {
+                        "parameter": "family",
+                        "property": "family",
+                        "value": "string",
                         "default": ""
                     }
                 ]
