@@ -318,5 +318,125 @@
     "renderBasename": "ServerPreview_Devices_Small_Round-9366f6e1.png",
     "sha256": "acb9272ca0f65ba1e3590e3137d08811419a74cee1dca3d844c6b73b83e76a2f",
     "sourceFile": "src/debug/kotlin/ee/schimke/watchface/push/ui/ScreenPreviews.kt"
+  },
+  "watchface-previews/ee.schimke.watchface.previews.PixelFacePreviewsKt.ActiveRings": {
+    "captureLabel": "",
+    "functionName": "ActiveRings",
+    "module": "watchface-previews",
+    "renderBasename": "ActiveRings-17361133.png",
+    "sha256": "f5b82b15f790dd52657fe7cc75b179adb6d24169bf3805c554ece71017ad5867",
+    "sourceFile": "src/jvmMain/kotlin/ee/schimke/watchface/previews/PixelFacePreviews.kt"
+  },
+  "watchface-previews/ee.schimke.watchface.previews.PixelFacePreviewsKt.AmbientVariants": {
+    "captureLabel": "",
+    "functionName": "AmbientVariants",
+    "module": "watchface-previews",
+    "renderBasename": "AmbientVariants-56cf5229.png",
+    "sha256": "085466d1d4103228462a44669e9591e234e57a639486f0d9199d15c78be72b0b",
+    "sourceFile": "src/jvmMain/kotlin/ee/schimke/watchface/previews/PixelFacePreviews.kt"
+  },
+  "watchface-previews/ee.schimke.watchface.previews.PixelFacePreviewsKt.ChronographStopwatch": {
+    "captureLabel": "",
+    "functionName": "ChronographStopwatch",
+    "module": "watchface-previews",
+    "renderBasename": "ChronographStopwatch-62de1372.png",
+    "sha256": "ca9fc2f813471f405c5c1be9a9bb81de0a34b2fcbbfdaddb819a192cd0f9915f",
+    "sourceFile": "src/jvmMain/kotlin/ee/schimke/watchface/previews/PixelFacePreviews.kt"
+  },
+  "watchface-previews/ee.schimke.watchface.previews.PixelFacePreviewsKt.ColourformGradients": {
+    "captureLabel": "",
+    "functionName": "ColourformGradients",
+    "module": "watchface-previews",
+    "renderBasename": "ColourformGradients-d0230ef0.png",
+    "sha256": "a4f990be088d20dc22a580b787cca6a0e862d1ab7ed2ac94ff80e8764e86522d",
+    "sourceFile": "src/jvmMain/kotlin/ee/schimke/watchface/previews/PixelFacePreviews.kt"
+  },
+  "watchface-previews/ee.schimke.watchface.previews.PixelFacePreviewsKt.ConcentricRings": {
+    "captureLabel": "",
+    "functionName": "ConcentricRings",
+    "module": "watchface-previews",
+    "renderBasename": "ConcentricRings-dcc6c9b0.png",
+    "sha256": "ecaa8faf752d86d0b64e676283c2ecd248b798c271af8f66e74972130032c48a",
+    "sourceFile": "src/jvmMain/kotlin/ee/schimke/watchface/previews/PixelFacePreviews.kt"
+  },
+  "watchface-previews/ee.schimke.watchface.previews.PixelFacePreviewsKt.ConcentricWff": {
+    "captureLabel": "",
+    "functionName": "ConcentricWff",
+    "module": "watchface-previews",
+    "renderBasename": "ConcentricWff-e18b11a9.png",
+    "sha256": "9816be6d5794d845dd8111569b8f7649c74222343deab385a9151a98844f1096",
+    "sourceFile": "src/jvmMain/kotlin/ee/schimke/watchface/previews/PixelFacePreviews.kt"
+  },
+  "watchface-previews/ee.schimke.watchface.previews.PixelFacePreviewsKt.ExpeditionGmt": {
+    "captureLabel": "",
+    "functionName": "ExpeditionGmt",
+    "module": "watchface-previews",
+    "renderBasename": "ExpeditionGmt-4e9a2198.png",
+    "sha256": "5f0914bc6ac7eba5274d94af85cec271c7b9afc853a27dd6552078e398b6d9de",
+    "sourceFile": "src/jvmMain/kotlin/ee/schimke/watchface/previews/PixelFacePreviews.kt"
+  },
+  "watchface-previews/ee.schimke.watchface.previews.PixelFacePreviewsKt.FieldArcs": {
+    "captureLabel": "",
+    "functionName": "FieldArcs",
+    "module": "watchface-previews",
+    "renderBasename": "FieldArcs-f3f658c5.png",
+    "sha256": "fd667aeabe784f9d865be9bfb52ff7bc86ebcd8e81f72b5d841c72333e334967",
+    "sourceFile": "src/jvmMain/kotlin/ee/schimke/watchface/previews/PixelFacePreviews.kt"
+  },
+  "watchface-previews/ee.schimke.watchface.previews.PixelFacePreviewsKt.LargeScaleWeather": {
+    "captureLabel": "",
+    "functionName": "LargeScaleWeather",
+    "module": "watchface-previews",
+    "renderBasename": "LargeScaleWeather-415f5d67.png",
+    "sha256": "e6aa413e726cd752bf0453991979c061cb81e3f96bc5f0f0e74bc6d5f77ae17e",
+    "sourceFile": "src/jvmMain/kotlin/ee/schimke/watchface/previews/PixelFacePreviews.kt"
+  },
+  "watchface-previews/ee.schimke.watchface.previews.PixelFacePreviewsKt.ModularCookies": {
+    "captureLabel": "",
+    "functionName": "ModularCookies",
+    "module": "watchface-previews",
+    "renderBasename": "ModularCookies-7c197381.png",
+    "sha256": "95d2339ae1c5e95a39a04217a8d22644dcd13216dd6bffc74a50dc0a6543bcde",
+    "sourceFile": "src/jvmMain/kotlin/ee/schimke/watchface/previews/PixelFacePreviews.kt"
+  },
+  "watchface-previews/ee.schimke.watchface.previews.PixelFacePreviewsKt.PhotosAlbum": {
+    "captureLabel": "",
+    "functionName": "PhotosAlbum",
+    "module": "watchface-previews",
+    "renderBasename": "PhotosAlbum-f1978644.png",
+    "sha256": "e267a283f1142916bb641c9a525732f314f76f766bcbf0681ede157c0bea3a77",
+    "sourceFile": "src/jvmMain/kotlin/ee/schimke/watchface/previews/PixelFacePreviews.kt"
+  },
+  "watchface-previews/ee.schimke.watchface.previews.PixelFacePreviewsKt.PrimeWords": {
+    "captureLabel": "",
+    "functionName": "PrimeWords",
+    "module": "watchface-previews",
+    "renderBasename": "PrimeWords-c3535475.png",
+    "sha256": "88d4c32712e079d8d32f69fe36c0ddf7554443867d2ff8b98925c17a61f35884",
+    "sourceFile": "src/jvmMain/kotlin/ee/schimke/watchface/previews/PixelFacePreviews.kt"
+  },
+  "watchface-previews/ee.schimke.watchface.previews.PixelFacePreviewsKt.ThemeConfiguration": {
+    "captureLabel": "",
+    "functionName": "ThemeConfiguration",
+    "module": "watchface-previews",
+    "renderBasename": "ThemeConfiguration-1adc374e.png",
+    "sha256": "a9129424a2b09c3c8c1bc3a1f1a4e10d5f8ef05df4e11e53ae8cec22afb5b841",
+    "sourceFile": "src/jvmMain/kotlin/ee/schimke/watchface/previews/PixelFacePreviews.kt"
+  },
+  "watchface-previews/ee.schimke.watchface.previews.PixelFacePreviewsKt.TrackSteps": {
+    "captureLabel": "",
+    "functionName": "TrackSteps",
+    "module": "watchface-previews",
+    "renderBasename": "TrackSteps-74549f3a.png",
+    "sha256": "d7685b438b4d0d22f75b046929d5da1ef6f2ca9253599a7ed026cee88f0679f1",
+    "sourceFile": "src/jvmMain/kotlin/ee/schimke/watchface/previews/PixelFacePreviews.kt"
+  },
+  "watchface-previews/ee.schimke.watchface.previews.PixelFacePreviewsKt.WeaveMesh": {
+    "captureLabel": "",
+    "functionName": "WeaveMesh",
+    "module": "watchface-previews",
+    "renderBasename": "WeaveMesh-c3b5ee4d.png",
+    "sha256": "227b2351ca5b7e3a3128052811f703a352f44fe9a60c12e7317380ac386c8f74",
+    "sourceFile": "src/jvmMain/kotlin/ee/schimke/watchface/previews/PixelFacePreviews.kt"
   }
 }
