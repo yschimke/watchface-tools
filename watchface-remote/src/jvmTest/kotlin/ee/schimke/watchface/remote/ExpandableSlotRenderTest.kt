@@ -141,6 +141,32 @@ class ExpandableSlotRenderTest {
   }
 
   @Test
+  fun aDesignsSlotMovedByATransformIsNotClippedAway() {
+    // A <Transform> moves the slot from y 300 to 150; the compact slot draws there, at rest.
+    val layout =
+      WatchFaceNode(
+        "layout",
+        "wff/complication",
+        emptyMap(),
+        mapOf("content" to listOf(redSquare("red", 0, 0))),
+      )
+    val moved = WatchFaceNode("moved", "wff/transform", mapOf("target" to "y", "value" to "150"))
+    val slot =
+      WatchFaceNode(
+        "slot",
+        "wff/complication-slot",
+        mapOf("slotId" to "2", "x" to "100", "y" to "300", "width" to "50", "height" to "50"),
+        mapOf("variants" to listOf(layout, moved)),
+      )
+    val bytes = runBlocking {
+      captureRemoteWatchFace(expandableScene(slot, redSquare("content", 0, 0)), size) {}
+    }
+    val image = play(bytes)
+    assertTrue(image.at(125, 175).isNear(RED), "the slot drew where its transform put it")
+    assertTrue(image.at(125, 325).isNear(0xFF000000), "and not where it was authored")
+  }
+
+  @Test
   fun aDesignsExpandableSlotGrowsIntoItsCard() {
     val notes = mutableListOf<WatchFaceTreeNote>()
     val slot =
@@ -197,6 +223,38 @@ class ExpandableSlotRenderTest {
       "the host may expand slot 2",
     )
   }
+
+  private fun redSquare(id: String, x: Int, y: Int) =
+    WatchFaceNode(
+      id,
+      "wff/part-draw",
+      mapOf(
+        "shape" to "RECTANGLE",
+        "x" to "$x",
+        "y" to "$y",
+        "width" to "50",
+        "height" to "50",
+        "fillColor" to "#ffff0000",
+      ),
+    )
+
+  private fun expandableScene(slot: WatchFaceNode, content: WatchFaceNode) =
+    WatchFaceNode(
+      "scene",
+      "wff/scene",
+      mapOf("width" to "450", "height" to "450", "clipShape" to "NONE"),
+      mapOf(
+        "content" to
+          listOf(
+            WatchFaceNode(
+              "expandable",
+              "rc/expandable-slot",
+              mapOf("cardX" to "50", "cardY" to "100", "cardWidth" to "350", "cardHeight" to "200"),
+              mapOf("compact" to listOf(slot), "expanded" to listOf(content)),
+            ),
+          ),
+      ),
+    )
 
   private companion object {
     const val RED = 0xFFFF0000

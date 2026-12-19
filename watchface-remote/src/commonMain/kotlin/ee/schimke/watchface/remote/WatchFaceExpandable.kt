@@ -31,11 +31,11 @@ public object WatchFaceExpandableDefaults {
  * A complication slot that grows into a card while [state] (normally [WatchFaceStates.expanded]) is
  * on: a box morphs from the slot's rect ([x], [y], [width] x [height]) to [card], with its corners
  * going from [compactCornerRadius] to [cornerRadius]. The [compact] content (drawn in the parent's
- * coordinates, as the slot itself is) fades out first; the [expanded] content (drawn in the card's
- * own coordinates, at its full size) fades in once the box has nearly grown. Both are clipped to
- * the moving box, so nothing draws outside it mid-morph. [poses] are the slot's own (a slot that
- * rises for an inset, say): the box starts from where they put the slot, scaled about its centre,
- * so the compact slot is never clipped to its rest rect.
+ * coordinates, as the slot itself is, and never clipped, so it draws wherever the slot goes) fades
+ * out first; the [expanded] content (drawn in the card's own coordinates, at its full size) fades
+ * in once the box has nearly grown, clipped to the moving box. [poses] are the slot's own (a slot
+ * that rises for an inset, say): the box starts from where they put the slot, scaled about its
+ * centre.
  *
  * Every part follows [state]'s gated progress, so a higher-priority state ([WatchFaceStates.
  * prioritized]) draws the card back to the slot as it arrives. WFF plays only [compact].
@@ -56,6 +56,42 @@ public fun WatchFaceExpandableSlot(
   compact: @Composable @RemoteComposable () -> Unit,
   expanded: @Composable @RemoteComposable () -> Unit,
 ) {
+  WatchFaceLiveExpandableSlot(
+    state,
+    x.rf,
+    y.rf,
+    width.rf,
+    height.rf,
+    card,
+    cornerRadius,
+    compactCornerRadius,
+    cardColor,
+    poses,
+    compact,
+    expanded,
+  )
+}
+
+/**
+ * [WatchFaceExpandableSlot] for a slot whose rect follows expressions (a `<Transform>`, an ambient
+ * variant), as the interpreter reads it.
+ */
+@Composable
+@RemoteComposable
+internal fun WatchFaceLiveExpandableSlot(
+  state: WatchFaceState,
+  x: RemoteFloat,
+  y: RemoteFloat,
+  width: RemoteFloat,
+  height: RemoteFloat,
+  card: WatchFaceClipArea,
+  cornerRadius: Float,
+  compactCornerRadius: Float,
+  cardColor: Long,
+  poses: List<WatchFacePose>,
+  compact: @Composable @RemoteComposable () -> Unit,
+  expanded: @Composable @RemoteComposable () -> Unit,
+) {
   val morph = gatedStage(state, WatchFaceExpandableDefaults.MORPH)
   val compactShown = gatedStage(state, WatchFaceExpandableDefaults.COMPACT_FADE) * -1f + 1f
   val expandedShown = gatedStage(state, WatchFaceExpandableDefaults.EXPANDED_FADE)
@@ -63,8 +99,9 @@ public fun WatchFaceExpandableSlot(
   val panel = gatedStage(state, WatchFaceExpandableDefaults.COMPACT_FADE)
   // The slot's rect where its own poses put it, scaled about its centre as a slot scales.
   val scale = posed(1f, poses) { it.scale }
-  val slotLeft = posed(x, poses) { it.x } + (scale * -1f + 1f) * (width / 2f)
-  val slotTop = posed(y, poses) { it.y } + (scale * -1f + 1f) * (height / 2f)
+  val shrink = (scale * -1f + 1f) * 0.5f
+  val slotLeft = posed(x, poses) { it.x } + shrink * width
+  val slotTop = posed(y, poses) { it.y } + shrink * height
   val left = lerp(slotLeft, card.x, morph)
   val top = lerp(slotTop, card.y, morph)
   val right = lerp(slotLeft + scale * width, card.x + card.width, morph)
@@ -90,19 +127,20 @@ public fun WatchFaceExpandableSlot(
       )
     }
   }
+  // The compact slot draws where its own geometry puts it; it has faded before the box grows far.
+  WatchFaceLiveGroup(
+    0f.rf,
+    0f.rf,
+    frame.boxWidth.rf,
+    frame.boxHeight.rf,
+    frame.boxWidth,
+    frame.boxHeight,
+    alpha = compactShown,
+  ) {
+    compact()
+  }
   val clipped = frame.plus(listOf(WatchFaceTransform.Clip(left, top, right, bottom)))
   CompositionLocalProvider(LocalWatchFaceFrame provides clipped) {
-    WatchFaceLiveGroup(
-      0f.rf,
-      0f.rf,
-      frame.boxWidth.rf,
-      frame.boxHeight.rf,
-      frame.boxWidth,
-      frame.boxHeight,
-      alpha = compactShown,
-    ) {
-      compact()
-    }
     WatchFaceLiveGroup(
       card.x.rf,
       card.y.rf,
