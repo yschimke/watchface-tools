@@ -165,8 +165,9 @@ public fun RemoteStopwatchControl(
   val scaleX = RemoteFloat(RemoteContext.FLOAT_WINDOW_WIDTH) / frame.width.toFloat()
   val scaleY = RemoteFloat(RemoteContext.FLOAT_WINDOW_HEIGHT) / frame.height.toFloat()
   val moves = frame.transforms.filterIsInstance<WatchFaceTransform.Translate>()
-  val boxX = x + moves.sumOf { it.x.toDouble() }.toFloat()
-  val boxY = y + moves.sumOf { it.y.toDouble() }.toFloat()
+  // A move written as an expression is live; the region takes its constant part only.
+  val boxX = x + moves.sumOf { (it.x.constantValueOrNull ?: 0f).toDouble() }.toFloat()
+  val boxY = y + moves.sumOf { (it.y.constantValueOrNull ?: 0f).toDouble() }.toFloat()
   val left = boxX.coerceAtLeast(0f)
   val top = boxY.coerceAtLeast(0f)
   val right = (frame.width - boxX - width).coerceAtLeast(0f)
