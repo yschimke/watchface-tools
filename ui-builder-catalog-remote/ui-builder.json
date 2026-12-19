@@ -5665,19 +5665,19 @@
             "name": "x",
             "jsonType": "number",
             "required": false,
-            "notes": "The parent group's x in this state, px. Default: its own x."
+            "notes": "The parent's x in this state, px, as its own `x`. Default: its own x."
           },
           {
             "name": "y",
             "jsonType": "number",
             "required": false,
-            "notes": "The parent group's y in this state, px. Default: its own y."
+            "notes": "The parent's y in this state, px, as its own `y`. Default: its own y."
           },
           {
             "name": "scale",
             "jsonType": "number",
             "required": false,
-            "notes": "The parent group's scale in this state, about its pivot. Default: its own scale."
+            "notes": "The parent's scale in this state, about its pivot. Default: its own scale."
           },
           {
             "name": "windowStart",
@@ -5694,7 +5694,7 @@
         ],
         "remoteCompose": {
           "composable": "ee.schimke.watchface.remote.WatchFacePose",
-          "description": "Where its parent group is in one layout state. Played on groups; WFF draws the group at rest."
+          "description": "Where its parent group or complication slot is in one layout state. WFF draws it at rest."
         }
       }
     },

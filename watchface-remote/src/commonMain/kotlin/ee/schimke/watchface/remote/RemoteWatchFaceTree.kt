@@ -844,6 +844,7 @@ private fun ComplicationSlot(node: WatchFaceNode, p: Props, context: TreeContext
     // A complication's drawing stays inside its slot, or the bounding box it states.
     clip = true,
     clipArea = boundingArea(p, w, h),
+    poses = motion.poses,
   ) {
     if (body == null && type == "EMPTY") {
       // No provider chosen and no EMPTY layout: the watch draws nothing.
