@@ -96,6 +96,7 @@ def adaptive():
       prop("x", "number", "The parent's x in this state, px, as its own `x`. Default: its own x."),
       prop("y", "number", "The parent's y in this state, px, as its own `y`. Default: its own y."),
       prop("scale", "number", "The parent's scale in this state, about its pivot. Default: its own scale."),
+      prop("alpha", "number", "The parent's opacity in this state, 0..255 as its own `alpha`. Default: opaque."),
       prop("windowStart", "number",
            "Where in the state's progress (0..1) the group starts moving, so content that makes room "
            "can move first. Default `0`."),

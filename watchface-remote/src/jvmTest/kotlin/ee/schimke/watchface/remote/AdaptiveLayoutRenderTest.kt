@@ -112,6 +112,34 @@ class AdaptiveLayoutRenderTest {
   }
 
   @Test
+  fun aPoseFadesItsGroupOut() {
+    val faded = capture {
+      val inset = WatchFaceStates.insetBottom()
+      WatchFaceGroup(
+        x = 100f,
+        y = 300f,
+        width = 50f,
+        height = 50f,
+        poses = listOf(WatchFacePose(inset, alpha = 0f)),
+      ) {
+        Square()
+      }
+    }
+    assertTrue(play(faded).isRed(125, 325), "opaque at rest")
+    assertTrue(!play(faded, inset(150f)).isRed(125, 325), "gone in the inset")
+    val half = play(faded, inset(75f)).toPixelMap()[125, 325]
+    assertTrue(half.red in 0.3f..0.7f, "half faded halfway: ${half.red}")
+  }
+
+  @Test
+  fun aDesignsStateVariantFadesItsGroup() {
+    val (bytes, notes) = treeFace(mapOf("state" to "inset.bottom", "alpha" to "0"))
+    assertEquals(emptyList(), notes)
+    assertTrue(play(bytes).isRed(125, 325), "opaque at rest")
+    assertTrue(!play(bytes, inset(100f)).isRed(125, 325), "faded out in the inset")
+  }
+
+  @Test
   fun anEarlierStateHoldsALaterOneBack() {
     // Both states fully on: the first pose wins outright, and the second adds nothing.
     val first = WatchFaceState("first", 1f.rf)

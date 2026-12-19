@@ -104,11 +104,14 @@ public class WatchFacePose(
   public val scale: Float? = null,
   public val windowStart: Float = 0f,
   public val windowEnd: Float = 1f,
+  /** The node's opacity in this state, 0..1; null keeps it opaque. */
+  public val alpha: Float? = null,
 ) {
   init {
     require(windowStart in 0f..1f && windowEnd in 0f..1f && windowStart < windowEnd) {
       "a pose's window is a range within 0..1, not $windowStart..$windowEnd"
     }
+    require(alpha == null || alpha in 0f..1f) { "a pose's alpha is within 0..1, not $alpha" }
   }
 
   /** This pose's eased stage: 0 before its window, 1 after it, smoothstep across it. */
@@ -163,4 +166,14 @@ internal fun posed(
     heldBack = heldBack?.let { it * free } ?: free
   }
   return result
+}
+
+/**
+ * [base] (the node's own opacity, null when opaque) faded by [poses]' alpha: unchanged when no pose
+ * sets one.
+ */
+internal fun posedAlpha(base: RemoteFloat?, poses: List<WatchFacePose>): RemoteFloat? {
+  if (poses.none { it.alpha != null }) return base
+  val posed = posed(1f, poses) { it.alpha }
+  return base?.let { it * posed } ?: posed
 }
