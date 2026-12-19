@@ -6774,6 +6774,427 @@
       }
     },
     "components": {},
+    "xmlProjection": {
+      "version": 1,
+      "extrasProperty": "wffExtras",
+      "builtins": {
+        "wff/transform": {
+          "placement": [
+            {
+              "when": {
+                "property": "target",
+                "in": [
+                  "startAngle",
+                  "endAngle"
+                ]
+              },
+              "into": "Arc",
+              "refuse": "target `{target}` drives an arc: place this transform in a `wff/part-draw` with shape arc or in a `wff/shape` arc, where it is written inside the `<Arc>`; its parent `{parent}` draws no arc"
+            },
+            {
+              "when": {
+                "property": "target",
+                "in": [
+                  "thickness"
+                ]
+              },
+              "into": "Stroke",
+              "refuse": "target `thickness` drives a stroke: place this transform in a `wff/stroke`, or in a `wff/part-draw` with a strokeColor, where it is written inside the `<Stroke>`; its parent `{parent}` has none"
+            }
+          ],
+          "presets": {
+            "fillWith": {
+              "passThrough": [
+                "custom"
+              ],
+              "let": {
+                "start": "parent.startAngle ?? 0",
+                "end": "parent.endAngle ?? 360",
+                "sweep": "end - start"
+              },
+              "set": {
+                "target": "endAngle",
+                "value": "{start} {sweep:signed} * clamp({fraction}, 0, 1)"
+              },
+              "values": {
+                "ranged-value": {
+                  "fraction": "([COMPLICATION.RANGED_VALUE_VALUE]-[COMPLICATION.RANGED_VALUE_MIN])/([COMPLICATION.RANGED_VALUE_MAX]-[COMPLICATION.RANGED_VALUE_MIN])"
+                },
+                "goal-progress": {
+                  "fraction": "[COMPLICATION.GOAL_PROGRESS_VALUE]/[COMPLICATION.GOAL_PROGRESS_TARGET_VALUE]"
+                },
+                "battery": {
+                  "fraction": "[BATTERY_PERCENT]/100"
+                },
+                "steps-goal": {
+                  "fraction": "[STEP_PERCENT]/100"
+                }
+              },
+              "unresolved": "fillWith `{value}` sweeps from the parent arc's static startAngle to its endAngle, so both must be plain numbers"
+            }
+          }
+        },
+        "wff/animation": {
+          "element": {
+            "tag": "Animation",
+            "attributes": [
+              {
+                "property": "duration",
+                "kind": "number",
+                "required": true
+              },
+              {
+                "property": "interpolation"
+              },
+              {
+                "property": "controls"
+              },
+              {
+                "property": "repeat",
+                "kind": "integer"
+              },
+              {
+                "property": "fps",
+                "kind": "integer"
+              },
+              {
+                "property": "angleDirection"
+              }
+            ]
+          }
+        },
+        "wff/linear-gradient": {
+          "element": {
+            "tag": "LinearGradient",
+            "attributes": [
+              {
+                "property": "startX",
+                "kind": "number"
+              },
+              {
+                "property": "startY",
+                "kind": "number"
+              },
+              {
+                "property": "endX",
+                "kind": "number"
+              },
+              {
+                "property": "endY",
+                "kind": "number"
+              },
+              {
+                "property": "colors",
+                "required": true
+              },
+              {
+                "property": "positions",
+                "required": true
+              }
+            ],
+            "slots": [
+              "content"
+            ]
+          }
+        },
+        "wff/radial-gradient": {
+          "element": {
+            "tag": "RadialGradient",
+            "attributes": [
+              {
+                "property": "centerX",
+                "kind": "number"
+              },
+              {
+                "property": "centerY",
+                "kind": "number"
+              },
+              {
+                "property": "radius",
+                "kind": "number"
+              },
+              {
+                "property": "colors",
+                "required": true
+              },
+              {
+                "property": "positions",
+                "required": true
+              }
+            ],
+            "slots": [
+              "content"
+            ]
+          }
+        },
+        "wff/sweep-gradient": {
+          "element": {
+            "tag": "SweepGradient",
+            "attributes": [
+              {
+                "property": "centerX",
+                "kind": "number"
+              },
+              {
+                "property": "centerY",
+                "kind": "number"
+              },
+              {
+                "property": "startAngle",
+                "kind": "number"
+              },
+              {
+                "property": "endAngle",
+                "kind": "number"
+              },
+              {
+                "property": "direction"
+              },
+              {
+                "property": "colors",
+                "required": true
+              },
+              {
+                "property": "positions",
+                "required": true
+              }
+            ],
+            "slots": [
+              "content"
+            ]
+          }
+        },
+        "wff/photos-configuration": {
+          "element": {
+            "tag": "PhotosConfiguration",
+            "attributes": [
+              {
+                "property": "id",
+                "required": true
+              },
+              {
+                "property": "configType",
+                "required": true
+              },
+              {
+                "property": "displayName"
+              },
+              {
+                "property": "screenReaderText"
+              },
+              {
+                "property": "icon"
+              },
+              {
+                "property": "highlight"
+              }
+            ]
+          }
+        },
+        "wff/photos": {
+          "element": {
+            "tag": "Photos",
+            "attributes": [
+              {
+                "property": "source",
+                "required": true
+              },
+              {
+                "property": "defaultImageResource",
+                "required": true
+              },
+              {
+                "property": "change"
+              },
+              {
+                "property": "changeAfterEvery",
+                "kind": "integer"
+              },
+              {
+                "property": "width",
+                "kind": "integer"
+              },
+              {
+                "property": "height",
+                "kind": "integer"
+              }
+            ]
+          },
+          "replaces": {
+            "element": "Image",
+            "provides": [
+              {
+                "property": "resource",
+                "attribute": "resource"
+              }
+            ],
+            "refuseIfSet": "resource `{resource}`: this image draws the wearer's photos (its `{child}`); clear resource, or delete the photos to draw it"
+          },
+          "assets": {
+            "defaultImageResource": "image"
+          }
+        },
+        "wff/bitmap-fonts": {
+          "element": {
+            "tag": "BitmapFonts",
+            "attributes": [],
+            "slots": [
+              "content"
+            ]
+          },
+          "after": [
+            "UserConfigurations",
+            "Metadata"
+          ]
+        },
+        "wff/bitmap-font": {
+          "element": {
+            "tag": "BitmapFont",
+            "attributes": [
+              {
+                "property": "name",
+                "required": true
+              }
+            ],
+            "slots": [
+              "content"
+            ]
+          }
+        },
+        "wff/bitmap-character": {
+          "element": {
+            "tag": "Character",
+            "attributes": [
+              {
+                "property": "name",
+                "required": true
+              },
+              {
+                "property": "resource",
+                "required": true
+              },
+              {
+                "property": "width",
+                "kind": "integer",
+                "required": true
+              },
+              {
+                "property": "height",
+                "kind": "integer",
+                "required": true
+              },
+              {
+                "property": "marginTop",
+                "kind": "number"
+              },
+              {
+                "property": "marginBottom",
+                "kind": "number"
+              },
+              {
+                "property": "marginLeft",
+                "kind": "number"
+              },
+              {
+                "property": "marginRight",
+                "kind": "number"
+              }
+            ]
+          },
+          "assets": {
+            "resource": "image"
+          }
+        },
+        "wff/bitmap-word": {
+          "element": {
+            "tag": "Word",
+            "attributes": [
+              {
+                "property": "name",
+                "required": true
+              },
+              {
+                "property": "resource",
+                "required": true
+              },
+              {
+                "property": "width",
+                "kind": "integer",
+                "required": true
+              },
+              {
+                "property": "height",
+                "kind": "integer",
+                "required": true
+              },
+              {
+                "property": "marginTop",
+                "kind": "number"
+              },
+              {
+                "property": "marginBottom",
+                "kind": "number"
+              },
+              {
+                "property": "marginLeft",
+                "kind": "number"
+              },
+              {
+                "property": "marginRight",
+                "kind": "number"
+              }
+            ]
+          },
+          "assets": {
+            "resource": "image"
+          }
+        },
+        "wff/part-text": {
+          "overrides": [
+            {
+              "when": {
+                "property": "bitmapFont"
+              },
+              "element": "Font",
+              "renameTo": "BitmapFont",
+              "attributes": {
+                "family": "{bitmapFont}"
+              }
+            }
+          ],
+          "assets": {
+            "family": "font"
+          }
+        },
+        "wff/time-text": {
+          "overrides": [
+            {
+              "when": {
+                "property": "bitmapFont"
+              },
+              "element": "Font",
+              "renameTo": "BitmapFont",
+              "attributes": {
+                "family": "{bitmapFont}"
+              }
+            }
+          ],
+          "assets": {
+            "family": "font"
+          }
+        },
+        "wff/part-image": {
+          "assets": {
+            "resource": "image"
+          }
+        },
+        "wff/clock-hand": {
+          "assets": {
+            "resource": "image"
+          }
+        }
+      }
+    },
     "documentFormat": {
       "adapter": "remote-compose-watch-face-source",
       "version": 1
