@@ -13,7 +13,27 @@ import kotlin.test.assertEquals
  */
 class DecimalFormatGuardTest {
   private val patterns =
-    listOf("#", "0", "00", "000", "#.#", "#.##", "0.0", "0.00", "0.0#", "#,###", "#,##0.00", "00x")
+    listOf(
+      "#",
+      "0",
+      "00",
+      "000",
+      "#.#",
+      "#.##",
+      "0.0",
+      "0.00",
+      "0.0#",
+      "#,###",
+      "#,##0.00",
+      "00x",
+      "#.0",
+      ".00",
+      ".##",
+      "#.0#",
+      "'o''clock '0",
+      "''0''",
+      "'it''s'#.#",
+    )
 
   private val values =
     listOf(
@@ -37,6 +57,14 @@ class DecimalFormatGuardTest {
       -2f,
       -7.25f,
       -1234.5f,
+      // Float scaling makes these look like ties (1.015f * 100f is exactly 101.5f); a constant is
+      // rounded in Double, as DecimalFormat rounds the double.
+      1.015f,
+      2.675f,
+      1.005f,
+      0.045f,
+      8.345f,
+      -1.015f,
     )
 
   /** Negative subpatterns, whose affixes but not digits are used, and the default `-`. */

@@ -1,0 +1,13 @@
+{
+  "renders": [
+    {
+      "suffix": ""
+    },
+    {
+      "suffix": "-inset",
+      "values": {
+        "watchface.inset.bottom": 150
+      }
+    }
+  ]
+}

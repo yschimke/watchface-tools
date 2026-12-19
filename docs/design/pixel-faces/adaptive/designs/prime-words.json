@@ -1,0 +1,685 @@
+{
+  "schema": "compose-ui-builder-document/v1-candidate",
+  "id": "prime-words-adaptive",
+  "title": "Prime-style time in words (adaptive)",
+  "revision": 0,
+  "catalogPin": {
+    "systemId": "rc-watchface",
+    "catalogRevision": "rc-watchface-v1",
+    "capabilityDigest": "candidate",
+    "nativeRuntimeId": "candidate"
+  },
+  "environment": {
+    "widthDp": 227,
+    "heightDp": 227,
+    "density": 2.0,
+    "theme": "dark",
+    "dynamicColor": false,
+    "locale": "en-US",
+    "fontScale": 1,
+    "layoutDirection": "ltr",
+    "windowPosture": "flat",
+    "browserZoomPercent": 100,
+    "animations": "settled",
+    "networkAccess": false,
+    "exportDevices": [
+      "id:wearos_large_round"
+    ]
+  },
+  "stateVariables": {},
+  "roots": [
+    "scene"
+  ],
+  "nodes": {
+    "part-draw-1": {
+      "id": "part-draw-1",
+      "componentId": "wff/part-draw",
+      "properties": {
+        "shape": {
+          "type": "string",
+          "value": "round-rectangle"
+        },
+        "x": {
+          "type": "int",
+          "value": 0
+        },
+        "y": {
+          "type": "int",
+          "value": 0
+        },
+        "width": {
+          "type": "int",
+          "value": 170
+        },
+        "height": {
+          "type": "int",
+          "value": 50
+        },
+        "fillColor": {
+          "type": "color",
+          "value": "#ff1f2933"
+        },
+        "cornerRadiusX": {
+          "type": "int",
+          "value": 25
+        },
+        "cornerRadiusY": {
+          "type": "int",
+          "value": 25
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "part-text-1": {
+      "id": "part-text-1",
+      "componentId": "wff/part-text",
+      "properties": {
+        "text": {
+          "type": "string",
+          "value": "%s"
+        },
+        "parameters": {
+          "type": "string",
+          "value": "[COMPLICATION.TEXT]"
+        },
+        "x": {
+          "type": "int",
+          "value": 0
+        },
+        "y": {
+          "type": "int",
+          "value": 10
+        },
+        "width": {
+          "type": "int",
+          "value": 170
+        },
+        "height": {
+          "type": "int",
+          "value": 30
+        },
+        "fontSize": {
+          "type": "int",
+          "value": 24
+        },
+        "color": {
+          "type": "color",
+          "value": "#ffffffff"
+        },
+        "align": {
+          "type": "string",
+          "value": "CENTER"
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "part-text-2": {
+      "id": "part-text-2",
+      "componentId": "wff/part-text",
+      "properties": {
+        "text": {
+          "type": "string",
+          "value": "%s %d %s"
+        },
+        "parameters": {
+          "type": "string",
+          "value": "[DAY_OF_WEEK_S]\n[DAY]\n[MONTH_S]"
+        },
+        "x": {
+          "type": "int",
+          "value": 105
+        },
+        "y": {
+          "type": "int",
+          "value": 62
+        },
+        "width": {
+          "type": "int",
+          "value": 240
+        },
+        "height": {
+          "type": "int",
+          "value": 34
+        },
+        "fontSize": {
+          "type": "int",
+          "value": 24
+        },
+        "color": {
+          "type": "color",
+          "value": "#ffffb86c"
+        },
+        "align": {
+          "type": "string",
+          "value": "CENTER"
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "time-words-1": {
+      "id": "time-words-1",
+      "componentId": "rc/time-words",
+      "properties": {
+        "x": {
+          "type": "int",
+          "value": 40
+        },
+        "y": {
+          "type": "int",
+          "value": 100
+        },
+        "width": {
+          "type": "int",
+          "value": 370
+        },
+        "height": {
+          "type": "int",
+          "value": 250
+        },
+        "fontSize": {
+          "type": "int",
+          "value": 62
+        },
+        "color": {
+          "type": "color",
+          "value": "#ffffffff"
+        },
+        "align": {
+          "type": "string",
+          "value": "center"
+        },
+        "exact": {
+          "type": "boolean",
+          "value": false
+        },
+        "stacked": {
+          "type": "boolean",
+          "value": true
+        },
+        "case": {
+          "type": "string",
+          "value": "lower"
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "complication-1": {
+      "id": "complication-1",
+      "componentId": "wff/complication",
+      "properties": {
+        "type": {
+          "type": "string",
+          "value": "SHORT_TEXT"
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "content": [
+          "part-draw-1",
+          "part-text-1"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "complication-slot-1": {
+      "id": "complication-slot-1",
+      "componentId": "wff/complication-slot",
+      "properties": {
+        "slotId": {
+          "type": "int",
+          "value": 1
+        },
+        "supportedTypes": {
+          "type": "string",
+          "value": "SHORT_TEXT"
+        },
+        "x": {
+          "type": "int",
+          "value": 140
+        },
+        "y": {
+          "type": "int",
+          "value": 350
+        },
+        "width": {
+          "type": "int",
+          "value": 170
+        },
+        "height": {
+          "type": "int",
+          "value": 50
+        },
+        "boundsType": {
+          "type": "string",
+          "value": "ROUND_RECTANGLE"
+        },
+        "defaultSystemProviderType": {
+          "type": "string",
+          "value": "SHORT_TEXT"
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "variants": [
+          "complication-1",
+          "complication-slot-1-inset-bottom"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "scene": {
+      "id": "scene",
+      "componentId": "wff/scene",
+      "properties": {
+        "width": {
+          "type": "int",
+          "value": 450
+        },
+        "height": {
+          "type": "int",
+          "value": 450
+        },
+        "clipShape": {
+          "type": "string",
+          "value": "CIRCLE"
+        },
+        "backgroundColor": {
+          "type": "color",
+          "value": "#ff000000"
+        },
+        "clockType": {
+          "type": "string",
+          "value": "DIGITAL"
+        },
+        "previewTime": {
+          "type": "string",
+          "value": "10:08:32"
+        },
+        "wffVersion": {
+          "type": "int",
+          "value": 4
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "content": [
+          "layout-states",
+          "adapt-date",
+          "adapt-words-yield",
+          "complication-slot-1-expandable"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "complication-slot-1-expandable-title": {
+      "id": "complication-slot-1-expandable-title",
+      "componentId": "wff/part-text",
+      "properties": {
+        "text": {
+          "type": "string",
+          "value": "Heart rate"
+        },
+        "x": {
+          "type": "int",
+          "value": 20
+        },
+        "y": {
+          "type": "int",
+          "value": 18
+        },
+        "width": {
+          "type": "int",
+          "value": 290
+        },
+        "height": {
+          "type": "int",
+          "value": 34
+        },
+        "fontSize": {
+          "type": "int",
+          "value": 26
+        },
+        "color": {
+          "type": "string",
+          "value": "#ffaeb6c2"
+        },
+        "align": {
+          "type": "string",
+          "value": "CENTER"
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "complication-slot-1-expandable-value": {
+      "id": "complication-slot-1-expandable-value",
+      "componentId": "wff/part-text",
+      "properties": {
+        "text": {
+          "type": "string",
+          "value": "%s"
+        },
+        "parameters": {
+          "type": "string",
+          "value": "[COMPLICATION.TEXT]"
+        },
+        "x": {
+          "type": "int",
+          "value": 20
+        },
+        "y": {
+          "type": "int",
+          "value": 58
+        },
+        "width": {
+          "type": "int",
+          "value": 290
+        },
+        "height": {
+          "type": "int",
+          "value": 110
+        },
+        "fontSize": {
+          "type": "int",
+          "value": 64
+        },
+        "color": {
+          "type": "string",
+          "value": "#ffffffff"
+        },
+        "align": {
+          "type": "string",
+          "value": "CENTER"
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "complication-slot-1-expandable": {
+      "id": "complication-slot-1-expandable",
+      "componentId": "rc/expandable-slot",
+      "properties": {
+        "cardX": {
+          "type": "int",
+          "value": 60
+        },
+        "cardY": {
+          "type": "int",
+          "value": 110
+        },
+        "cardWidth": {
+          "type": "int",
+          "value": 330
+        },
+        "cardHeight": {
+          "type": "int",
+          "value": 190
+        },
+        "cornerRadius": {
+          "type": "int",
+          "value": 36
+        },
+        "cardColor": {
+          "type": "string",
+          "value": "#ff1e2a33"
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "compact": [
+          "complication-slot-1"
+        ],
+        "expanded": [
+          "complication-slot-1-expandable-title",
+          "complication-slot-1-expandable-value"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "adapt-date": {
+      "id": "adapt-date",
+      "componentId": "wff/group",
+      "properties": {
+        "name": {
+          "type": "string",
+          "value": "adapt-date"
+        },
+        "x": {
+          "type": "int",
+          "value": 0
+        },
+        "y": {
+          "type": "int",
+          "value": 0
+        },
+        "width": {
+          "type": "int",
+          "value": 450
+        },
+        "height": {
+          "type": "int",
+          "value": 450
+        },
+        "pivotX": {
+          "type": "float",
+          "value": 0.5
+        },
+        "pivotY": {
+          "type": "float",
+          "value": 0.5
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "content": [
+          "part-text-2",
+          "adapt-date-inset-bottom"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "adapt-date-inset-bottom": {
+      "id": "adapt-date-inset-bottom",
+      "componentId": "rc/state-variant",
+      "properties": {
+        "state": {
+          "type": "string",
+          "value": "inset.bottom"
+        },
+        "windowEnd": {
+          "type": "float",
+          "value": 0.3
+        },
+        "alpha": {
+          "type": "int",
+          "value": 0
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "adapt-words": {
+      "id": "adapt-words",
+      "componentId": "wff/group",
+      "properties": {
+        "name": {
+          "type": "string",
+          "value": "adapt-words"
+        },
+        "x": {
+          "type": "int",
+          "value": 0
+        },
+        "y": {
+          "type": "int",
+          "value": 0
+        },
+        "width": {
+          "type": "int",
+          "value": 450
+        },
+        "height": {
+          "type": "int",
+          "value": 450
+        },
+        "pivotX": {
+          "type": "float",
+          "value": 0.5
+        },
+        "pivotY": {
+          "type": "float",
+          "value": 0.2444
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "content": [
+          "time-words-1",
+          "adapt-words-inset-bottom"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "adapt-words-inset-bottom": {
+      "id": "adapt-words-inset-bottom",
+      "componentId": "rc/state-variant",
+      "properties": {
+        "state": {
+          "type": "string",
+          "value": "inset.bottom"
+        },
+        "windowEnd": {
+          "type": "float",
+          "value": 0.8
+        },
+        "scale": {
+          "type": "float",
+          "value": 0.78
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "complication-slot-1-inset-bottom": {
+      "id": "complication-slot-1-inset-bottom",
+      "componentId": "rc/state-variant",
+      "properties": {
+        "state": {
+          "type": "string",
+          "value": "inset.bottom"
+        },
+        "windowStart": {
+          "type": "float",
+          "value": 0.3
+        },
+        "x": {
+          "type": "float",
+          "value": 140.0
+        },
+        "y": {
+          "type": "float",
+          "value": 54.0
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "adapt-words-yield": {
+      "id": "adapt-words-yield",
+      "componentId": "wff/group",
+      "properties": {
+        "name": {
+          "type": "string",
+          "value": "adapt-words-yield"
+        },
+        "x": {
+          "type": "int",
+          "value": 0
+        },
+        "y": {
+          "type": "int",
+          "value": 0
+        },
+        "width": {
+          "type": "int",
+          "value": 450
+        },
+        "height": {
+          "type": "int",
+          "value": 450
+        },
+        "pivotX": {
+          "type": "float",
+          "value": 0.5
+        },
+        "pivotY": {
+          "type": "float",
+          "value": 0.5
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "content": [
+          "adapt-words",
+          "adapt-words-yield-complication-1-expanded"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "adapt-words-yield-complication-1-expanded": {
+      "id": "adapt-words-yield-complication-1-expanded",
+      "componentId": "rc/state-variant",
+      "properties": {
+        "state": {
+          "type": "string",
+          "value": "complication.1.expanded"
+        },
+        "windowEnd": {
+          "type": "float",
+          "value": 0.4
+        },
+        "alpha": {
+          "type": "int",
+          "value": 0
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "layout-states": {
+      "id": "layout-states",
+      "componentId": "rc/layout-states",
+      "properties": {
+        "insetBottom": {
+          "type": "int",
+          "value": 150
+        },
+        "insetDurationMs": {
+          "type": "int",
+          "value": 250
+        },
+        "expandedDurationMs": {
+          "type": "int",
+          "value": 450
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    }
+  }
+}
