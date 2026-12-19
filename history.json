@@ -1,6 +1,6 @@
 {
     "formatVersion": "compose-preview-history/v1",
-    "generatedFrom": "4a0a745a637d661438c313606a05b5a34f20eee0",
+    "generatedFrom": "5eed8bd250c724fbfa7a3e5e379ef4763f7fbc7c",
     "previews": {
         "push-app/ee.schimke.watchface.push.ui.ScreenPreviewsKt.BuildStatesListLongPreview_Devices - Large Round": {
             "path": "renders/push-app/BuildStatesListLongPreview_Devices_Large_Round-57602d61.png",
@@ -648,6 +648,13 @@
             "path": "renders/watchface-previews/ActiveRings-17361133.png",
             "versions": [
                 {
+                    "blob": "8eb2e0da125a0e3935665a284871619db494fc69",
+                    "commit": "5eed8bd250c724fbfa7a3e5e379ef4763f7fbc7c",
+                    "date": "2026-12-19T21:36:22Z",
+                    "sourceSha": "aab365c2",
+                    "commits": 1
+                },
+                {
                     "blob": "917df925b8a03630a57d6968bf59d3add015a190",
                     "commit": "4a0a745a637d661438c313606a05b5a34f20eee0",
                     "date": "2026-12-19T21:13:06Z",
@@ -655,7 +662,7 @@
                     "commits": 1
                 }
             ],
-            "observations": 1,
+            "observations": 2,
             "unstable": false,
             "flapCount": 0
         },
@@ -783,6 +790,13 @@
             "path": "renders/watchface-previews/ModularCookies-7c197381.png",
             "versions": [
                 {
+                    "blob": "71588e67634a39816b4d529821869c693a1b39b6",
+                    "commit": "5eed8bd250c724fbfa7a3e5e379ef4763f7fbc7c",
+                    "date": "2026-12-19T21:36:22Z",
+                    "sourceSha": "aab365c2",
+                    "commits": 1
+                },
+                {
                     "blob": "016350e1e57b885d8035b22eb669a7d828b74389",
                     "commit": "4a0a745a637d661438c313606a05b5a34f20eee0",
                     "date": "2026-12-19T21:13:06Z",
@@ -790,7 +804,7 @@
                     "commits": 1
                 }
             ],
-            "observations": 1,
+            "observations": 2,
             "unstable": false,
             "flapCount": 0
         },
@@ -813,6 +827,13 @@
             "path": "renders/watchface-previews/PrimeWords-c3535475.png",
             "versions": [
                 {
+                    "blob": "ba5da24fb5ab5b2466e56c359de6dead1695881c",
+                    "commit": "5eed8bd250c724fbfa7a3e5e379ef4763f7fbc7c",
+                    "date": "2026-12-19T21:36:22Z",
+                    "sourceSha": "aab365c2",
+                    "commits": 1
+                },
+                {
                     "blob": "d9f28ce75e312e90687440ef23fdd2982ff138bd",
                     "commit": "4a0a745a637d661438c313606a05b5a34f20eee0",
                     "date": "2026-12-19T21:13:06Z",
@@ -820,7 +841,7 @@
                     "commits": 1
                 }
             ],
-            "observations": 1,
+            "observations": 2,
             "unstable": false,
             "flapCount": 0
         },
