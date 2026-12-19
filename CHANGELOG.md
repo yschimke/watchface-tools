@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.19.0](https://github.com/yschimke/watchface-tools/compare/v0.18.0...v0.19.0) (2026-12-19)
+
+
+### Features
+
+* play an animation's repeat, fps and angleDirection, and live sweep gradient angles ([#169](https://github.com/yschimke/watchface-tools/issues/169)) ([6045a9e](https://github.com/yschimke/watchface-tools/commit/6045a9e9932bba66221eabf75dd30d49e1b0157e))
+* play WFF text functions and bitwise operators in watchface-remote ([#171](https://github.com/yschimke/watchface-tools/issues/171)) ([2b50a08](https://github.com/yschimke/watchface-tools/commit/2b50a08ab8622f1bca4b962de2bdc5d7f374588b))
+* rc/ components take a group's alpha and ambient colours, and design photos change on tap ([#170](https://github.com/yschimke/watchface-tools/issues/170)) ([b2692e6](https://github.com/yschimke/watchface-tools/commit/b2692e6020c7e185b0ab5d2e3b61c1548480f4c0))
+* rim labels clear the ticks at three and nine, and designs embed their own images ([#167](https://github.com/yschimke/watchface-tools/issues/167)) ([570586c](https://github.com/yschimke/watchface-tools/commit/570586cfb0b2c4cd2fcc8445813a88d18bff4ef0))
+
+
+### Bug Fixes
+
+* numberFormat optional integer digit, quoted apostrophes and float-scaling ties ([#174](https://github.com/yschimke/watchface-tools/issues/174)) ([b3d2c5a](https://github.com/yschimke/watchface-tools/commit/b3d2c5afbb4c1b96f9e3bb4b39737bbc43fe2854))
+* read multi-line named expressions without a JVM-only regex option ([#168](https://github.com/yschimke/watchface-tools/issues/168)) ([48befb4](https://github.com/yschimke/watchface-tools/commit/48befb4774ccbba2b11ad8f69f331a409b7fe4d7))
+
 ## [0.18.0](https://github.com/yschimke/watchface-tools/compare/v0.17.0...v0.18.0) (2026-12-19)
 
 
