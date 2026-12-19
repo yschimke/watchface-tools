@@ -118,6 +118,29 @@ is the registry of every `rc/…` component, these thirty, the primitives and th
 | any name an `rc/progress-ring` names | Its progress, 0–1. |
 | `watchface.battery` (0–100), `watchface.steps` / `.goal`, `watchface.activeMinutes` / `.goal`, `watchface.calories` / `.goal` | `WatchFaceData`: power reserve and activity rings. Preview defaults until set. |
 | `watchface.sunrise`, `watchface.sunset` (minutes after midnight) | `rc/daylight-dial`. |
+| `watchface.inset.bottom` (face px) | The height of a strip the system claims at the bottom (media controls, a notification peek), 0 when none. Set the final height when the system's own animation starts and 0 when its exit starts, never values in between: the face animates the move itself. Drives the bottom-inset layout state. |
+| `watchface.motion.reduced` (float) | 1 when the system asks for no animation: layout states land at once, as they do in ambient. |
+
+## Adaptive layout
+
+A face can move content out of the way when the system claims part of the screen. Phase 1 of
+[`docs/design/adaptive-layout.md`](../docs/design/adaptive-layout.md) is the bottom inset: a
+`WatchFaceGroup` takes `poses`, one `WatchFacePose` per layout state, and moves into each as the
+state's progress runs.
+
+```kotlin
+val inset = WatchFaceStates.insetBottom(authored = 150f) // the pose fits a 150 px strip
+WatchFaceGroup(x = 160f, y = 318f, poses = listOf(WatchFacePose(inset, y = 222f, windowStart = 0.2f))) {
+  // a complication that rises above the strip
+}
+```
+
+The host sets `watchface.inset.bottom` once; the document animates the move (a 250 ms tween by
+default, shaped per group by its window and a smoothstep). A smaller inset moves content that share of the
+way. Earlier poses in a group's list hold later ones back, so a group never blends past its poses.
+In a design, `rc/layout-states` (in the scene's content) sets the authored strip height and the
+duration, and an `rc/state-variant` child of a `wff/group` is the group's pose; the
+`adaptive-watch-face` template shows both. The WFF lane drops them and plays the face at rest.
 
 Named values for faces that move content out of the way (a reserved inset, an expanded
 complication, the editor's focus) are proposed in
