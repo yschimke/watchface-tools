@@ -1,0 +1,4 @@
+part-text-1 (wff/part-text): source [DAY_OF_WEEK_F] is not played by Remote Compose; shown as --
+polygon-1 (rc/polygon): unknown component; skipped
+polygon-2 (rc/polygon): unknown component; skipped
+polygon-3 (rc/polygon): unknown component; skipped

@@ -140,8 +140,8 @@ The survey also found two bugs in what was already there, both fixed here:
 
 ## Generic primitives added for the Pixel survey's gaps
 
-A later pass over Google's Pixel Watch faces (gap analysis ranks 5, 11–15) found building blocks
-rather than features missing. Each is generic, an `rc/…` primitive or a value name every primitive
+A later pass over Google's Pixel Watch faces ([`pixel-watch-faces.md`](pixel-watch-faces.md),
+gap analysis ranks 5, 11–15) found building blocks rather than features missing. Each is generic, an `rc/…` primitive or a value name every primitive
 reads:
 
 | Gap | Building block | How |
@@ -158,6 +158,10 @@ What Remote Compose could not do here: the standard profile rejects the long-cli
 a pusher's tap region follows its groups' moves but not their turns or scales; and the stopwatch
 counts seconds of the local day (the player exposes no epoch seconds precise enough in a float), so
 one run lasts under 24 hours.
+
+Each closed gap, these and the player's (live transforms, settings, ambient variants, gradients), is shown on an
+original Pixel-style recreation rendered before (at `main`) and after in
+[`pixel-watch-faces.md`](pixel-watch-faces.md).
 
 ## Not yet covered
 

@@ -1,0 +1,4 @@
+photo (wff/part-image): bitmap `null` is not carried; its bounds are outlined
+fill-1 (wff/fill): a gradient in this paint is not played; drawn with its flat colour
+part-text-1 (wff/part-text): source [MONTH_S] is not played by Remote Compose; shown as --
+part-text-2 (wff/part-text): source [BATTERY_PERCENT] is not played by Remote Compose; shown as --

@@ -1,0 +1,3267 @@
+{
+  "schema": "compose-ui-builder-document/v1-candidate",
+  "id": "concentric-wff",
+  "title": "Concentric-style rings in WFF transforms",
+  "revision": 0,
+  "catalogPin": {
+    "systemId": "wff-watchface",
+    "catalogRevision": "wff-v1",
+    "capabilityDigest": "candidate",
+    "nativeRuntimeId": "candidate"
+  },
+  "environment": {
+    "widthDp": 227,
+    "heightDp": 227,
+    "density": 2.0,
+    "theme": "dark",
+    "dynamicColor": false,
+    "locale": "en-US",
+    "fontScale": 1,
+    "layoutDirection": "ltr",
+    "windowPosture": "flat",
+    "browserZoomPercent": 100,
+    "animations": "settled",
+    "networkAccess": false,
+    "exportDevices": [
+      "id:wearos_large_round"
+    ]
+  },
+  "stateVariables": {},
+  "roots": [
+    "scene"
+  ],
+  "nodes": {
+    "part-draw-1": {
+      "id": "part-draw-1",
+      "componentId": "wff/part-draw",
+      "properties": {
+        "shape": {
+          "type": "string",
+          "value": "ellipse"
+        },
+        "x": {
+          "type": "int",
+          "value": 0
+        },
+        "y": {
+          "type": "int",
+          "value": 0
+        },
+        "width": {
+          "type": "int",
+          "value": 450
+        },
+        "height": {
+          "type": "int",
+          "value": 450
+        },
+        "fillColor": {
+          "type": "color",
+          "value": "#ff0d0f14"
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "part-draw-2": {
+      "id": "part-draw-2",
+      "componentId": "wff/part-draw",
+      "properties": {
+        "shape": {
+          "type": "string",
+          "value": "round-rectangle"
+        },
+        "x": {
+          "type": "int",
+          "value": 262
+        },
+        "y": {
+          "type": "int",
+          "value": 199
+        },
+        "width": {
+          "type": "int",
+          "value": 186
+        },
+        "height": {
+          "type": "int",
+          "value": 52
+        },
+        "fillColor": {
+          "type": "color",
+          "value": "#ff3b2a4d"
+        },
+        "cornerRadiusX": {
+          "type": "int",
+          "value": 26
+        },
+        "cornerRadiusY": {
+          "type": "int",
+          "value": 26
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "transform-1": {
+      "id": "transform-1",
+      "componentId": "wff/transform",
+      "properties": {
+        "target": {
+          "type": "string",
+          "value": "angle"
+        },
+        "rotateWith": {
+          "type": "string",
+          "value": "custom"
+        },
+        "value": {
+          "type": "string",
+          "value": "([MINUTE] + [SECOND] / 60) * 6 - 90"
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "part-text-1": {
+      "id": "part-text-1",
+      "componentId": "wff/part-text",
+      "properties": {
+        "text": {
+          "type": "string",
+          "value": "00"
+        },
+        "x": {
+          "type": "int",
+          "value": 195
+        },
+        "y": {
+          "type": "int",
+          "value": 25
+        },
+        "width": {
+          "type": "int",
+          "value": 60
+        },
+        "height": {
+          "type": "int",
+          "value": 44
+        },
+        "fontSize": {
+          "type": "int",
+          "value": 30
+        },
+        "color": {
+          "type": "color",
+          "value": "#ffd9cbe8"
+        },
+        "align": {
+          "type": "string",
+          "value": "CENTER"
+        },
+        "pivotX": {
+          "type": "float",
+          "value": 0.5
+        },
+        "pivotY": {
+          "type": "float",
+          "value": 0.5
+        },
+        "angle": {
+          "type": "int",
+          "value": -90
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "variants": [
+          "transform-1"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "group-1": {
+      "id": "group-1",
+      "componentId": "wff/group",
+      "properties": {
+        "x": {
+          "type": "int",
+          "value": 0
+        },
+        "y": {
+          "type": "int",
+          "value": 0
+        },
+        "width": {
+          "type": "int",
+          "value": 450
+        },
+        "height": {
+          "type": "int",
+          "value": 450
+        },
+        "pivotX": {
+          "type": "float",
+          "value": 0.5
+        },
+        "pivotY": {
+          "type": "float",
+          "value": 0.5
+        },
+        "angle": {
+          "type": "int",
+          "value": 90
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "content": [
+          "part-text-1"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "transform-2": {
+      "id": "transform-2",
+      "componentId": "wff/transform",
+      "properties": {
+        "target": {
+          "type": "string",
+          "value": "angle"
+        },
+        "rotateWith": {
+          "type": "string",
+          "value": "custom"
+        },
+        "value": {
+          "type": "string",
+          "value": "([MINUTE] + [SECOND] / 60) * 6 - 120"
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "part-text-2": {
+      "id": "part-text-2",
+      "componentId": "wff/part-text",
+      "properties": {
+        "text": {
+          "type": "string",
+          "value": "05"
+        },
+        "x": {
+          "type": "int",
+          "value": 195
+        },
+        "y": {
+          "type": "int",
+          "value": 25
+        },
+        "width": {
+          "type": "int",
+          "value": 60
+        },
+        "height": {
+          "type": "int",
+          "value": 44
+        },
+        "fontSize": {
+          "type": "int",
+          "value": 30
+        },
+        "color": {
+          "type": "color",
+          "value": "#ffd9cbe8"
+        },
+        "align": {
+          "type": "string",
+          "value": "CENTER"
+        },
+        "pivotX": {
+          "type": "float",
+          "value": 0.5
+        },
+        "pivotY": {
+          "type": "float",
+          "value": 0.5
+        },
+        "angle": {
+          "type": "int",
+          "value": -120
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "variants": [
+          "transform-2"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "group-2": {
+      "id": "group-2",
+      "componentId": "wff/group",
+      "properties": {
+        "x": {
+          "type": "int",
+          "value": 0
+        },
+        "y": {
+          "type": "int",
+          "value": 0
+        },
+        "width": {
+          "type": "int",
+          "value": 450
+        },
+        "height": {
+          "type": "int",
+          "value": 450
+        },
+        "pivotX": {
+          "type": "float",
+          "value": 0.5
+        },
+        "pivotY": {
+          "type": "float",
+          "value": 0.5
+        },
+        "angle": {
+          "type": "int",
+          "value": 120
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "content": [
+          "part-text-2"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "transform-3": {
+      "id": "transform-3",
+      "componentId": "wff/transform",
+      "properties": {
+        "target": {
+          "type": "string",
+          "value": "angle"
+        },
+        "rotateWith": {
+          "type": "string",
+          "value": "custom"
+        },
+        "value": {
+          "type": "string",
+          "value": "([MINUTE] + [SECOND] / 60) * 6 - 150"
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "part-text-3": {
+      "id": "part-text-3",
+      "componentId": "wff/part-text",
+      "properties": {
+        "text": {
+          "type": "string",
+          "value": "10"
+        },
+        "x": {
+          "type": "int",
+          "value": 195
+        },
+        "y": {
+          "type": "int",
+          "value": 25
+        },
+        "width": {
+          "type": "int",
+          "value": 60
+        },
+        "height": {
+          "type": "int",
+          "value": 44
+        },
+        "fontSize": {
+          "type": "int",
+          "value": 30
+        },
+        "color": {
+          "type": "color",
+          "value": "#ffd9cbe8"
+        },
+        "align": {
+          "type": "string",
+          "value": "CENTER"
+        },
+        "pivotX": {
+          "type": "float",
+          "value": 0.5
+        },
+        "pivotY": {
+          "type": "float",
+          "value": 0.5
+        },
+        "angle": {
+          "type": "int",
+          "value": -150
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "variants": [
+          "transform-3"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "group-3": {
+      "id": "group-3",
+      "componentId": "wff/group",
+      "properties": {
+        "x": {
+          "type": "int",
+          "value": 0
+        },
+        "y": {
+          "type": "int",
+          "value": 0
+        },
+        "width": {
+          "type": "int",
+          "value": 450
+        },
+        "height": {
+          "type": "int",
+          "value": 450
+        },
+        "pivotX": {
+          "type": "float",
+          "value": 0.5
+        },
+        "pivotY": {
+          "type": "float",
+          "value": 0.5
+        },
+        "angle": {
+          "type": "int",
+          "value": 150
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "content": [
+          "part-text-3"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "transform-4": {
+      "id": "transform-4",
+      "componentId": "wff/transform",
+      "properties": {
+        "target": {
+          "type": "string",
+          "value": "angle"
+        },
+        "rotateWith": {
+          "type": "string",
+          "value": "custom"
+        },
+        "value": {
+          "type": "string",
+          "value": "([MINUTE] + [SECOND] / 60) * 6 - 180"
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "part-text-4": {
+      "id": "part-text-4",
+      "componentId": "wff/part-text",
+      "properties": {
+        "text": {
+          "type": "string",
+          "value": "15"
+        },
+        "x": {
+          "type": "int",
+          "value": 195
+        },
+        "y": {
+          "type": "int",
+          "value": 25
+        },
+        "width": {
+          "type": "int",
+          "value": 60
+        },
+        "height": {
+          "type": "int",
+          "value": 44
+        },
+        "fontSize": {
+          "type": "int",
+          "value": 30
+        },
+        "color": {
+          "type": "color",
+          "value": "#ffd9cbe8"
+        },
+        "align": {
+          "type": "string",
+          "value": "CENTER"
+        },
+        "pivotX": {
+          "type": "float",
+          "value": 0.5
+        },
+        "pivotY": {
+          "type": "float",
+          "value": 0.5
+        },
+        "angle": {
+          "type": "int",
+          "value": -180
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "variants": [
+          "transform-4"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "group-4": {
+      "id": "group-4",
+      "componentId": "wff/group",
+      "properties": {
+        "x": {
+          "type": "int",
+          "value": 0
+        },
+        "y": {
+          "type": "int",
+          "value": 0
+        },
+        "width": {
+          "type": "int",
+          "value": 450
+        },
+        "height": {
+          "type": "int",
+          "value": 450
+        },
+        "pivotX": {
+          "type": "float",
+          "value": 0.5
+        },
+        "pivotY": {
+          "type": "float",
+          "value": 0.5
+        },
+        "angle": {
+          "type": "int",
+          "value": 180
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "content": [
+          "part-text-4"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "transform-5": {
+      "id": "transform-5",
+      "componentId": "wff/transform",
+      "properties": {
+        "target": {
+          "type": "string",
+          "value": "angle"
+        },
+        "rotateWith": {
+          "type": "string",
+          "value": "custom"
+        },
+        "value": {
+          "type": "string",
+          "value": "([MINUTE] + [SECOND] / 60) * 6 - 210"
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "part-text-5": {
+      "id": "part-text-5",
+      "componentId": "wff/part-text",
+      "properties": {
+        "text": {
+          "type": "string",
+          "value": "20"
+        },
+        "x": {
+          "type": "int",
+          "value": 195
+        },
+        "y": {
+          "type": "int",
+          "value": 25
+        },
+        "width": {
+          "type": "int",
+          "value": 60
+        },
+        "height": {
+          "type": "int",
+          "value": 44
+        },
+        "fontSize": {
+          "type": "int",
+          "value": 30
+        },
+        "color": {
+          "type": "color",
+          "value": "#ffd9cbe8"
+        },
+        "align": {
+          "type": "string",
+          "value": "CENTER"
+        },
+        "pivotX": {
+          "type": "float",
+          "value": 0.5
+        },
+        "pivotY": {
+          "type": "float",
+          "value": 0.5
+        },
+        "angle": {
+          "type": "int",
+          "value": -210
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "variants": [
+          "transform-5"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "group-5": {
+      "id": "group-5",
+      "componentId": "wff/group",
+      "properties": {
+        "x": {
+          "type": "int",
+          "value": 0
+        },
+        "y": {
+          "type": "int",
+          "value": 0
+        },
+        "width": {
+          "type": "int",
+          "value": 450
+        },
+        "height": {
+          "type": "int",
+          "value": 450
+        },
+        "pivotX": {
+          "type": "float",
+          "value": 0.5
+        },
+        "pivotY": {
+          "type": "float",
+          "value": 0.5
+        },
+        "angle": {
+          "type": "int",
+          "value": 210
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "content": [
+          "part-text-5"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "transform-6": {
+      "id": "transform-6",
+      "componentId": "wff/transform",
+      "properties": {
+        "target": {
+          "type": "string",
+          "value": "angle"
+        },
+        "rotateWith": {
+          "type": "string",
+          "value": "custom"
+        },
+        "value": {
+          "type": "string",
+          "value": "([MINUTE] + [SECOND] / 60) * 6 - 240"
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "part-text-6": {
+      "id": "part-text-6",
+      "componentId": "wff/part-text",
+      "properties": {
+        "text": {
+          "type": "string",
+          "value": "25"
+        },
+        "x": {
+          "type": "int",
+          "value": 195
+        },
+        "y": {
+          "type": "int",
+          "value": 25
+        },
+        "width": {
+          "type": "int",
+          "value": 60
+        },
+        "height": {
+          "type": "int",
+          "value": 44
+        },
+        "fontSize": {
+          "type": "int",
+          "value": 30
+        },
+        "color": {
+          "type": "color",
+          "value": "#ffd9cbe8"
+        },
+        "align": {
+          "type": "string",
+          "value": "CENTER"
+        },
+        "pivotX": {
+          "type": "float",
+          "value": 0.5
+        },
+        "pivotY": {
+          "type": "float",
+          "value": 0.5
+        },
+        "angle": {
+          "type": "int",
+          "value": -240
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "variants": [
+          "transform-6"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "group-6": {
+      "id": "group-6",
+      "componentId": "wff/group",
+      "properties": {
+        "x": {
+          "type": "int",
+          "value": 0
+        },
+        "y": {
+          "type": "int",
+          "value": 0
+        },
+        "width": {
+          "type": "int",
+          "value": 450
+        },
+        "height": {
+          "type": "int",
+          "value": 450
+        },
+        "pivotX": {
+          "type": "float",
+          "value": 0.5
+        },
+        "pivotY": {
+          "type": "float",
+          "value": 0.5
+        },
+        "angle": {
+          "type": "int",
+          "value": 240
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "content": [
+          "part-text-6"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "transform-7": {
+      "id": "transform-7",
+      "componentId": "wff/transform",
+      "properties": {
+        "target": {
+          "type": "string",
+          "value": "angle"
+        },
+        "rotateWith": {
+          "type": "string",
+          "value": "custom"
+        },
+        "value": {
+          "type": "string",
+          "value": "([MINUTE] + [SECOND] / 60) * 6 - 270"
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "part-text-7": {
+      "id": "part-text-7",
+      "componentId": "wff/part-text",
+      "properties": {
+        "text": {
+          "type": "string",
+          "value": "30"
+        },
+        "x": {
+          "type": "int",
+          "value": 195
+        },
+        "y": {
+          "type": "int",
+          "value": 25
+        },
+        "width": {
+          "type": "int",
+          "value": 60
+        },
+        "height": {
+          "type": "int",
+          "value": 44
+        },
+        "fontSize": {
+          "type": "int",
+          "value": 30
+        },
+        "color": {
+          "type": "color",
+          "value": "#ffd9cbe8"
+        },
+        "align": {
+          "type": "string",
+          "value": "CENTER"
+        },
+        "pivotX": {
+          "type": "float",
+          "value": 0.5
+        },
+        "pivotY": {
+          "type": "float",
+          "value": 0.5
+        },
+        "angle": {
+          "type": "int",
+          "value": -270
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "variants": [
+          "transform-7"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "group-7": {
+      "id": "group-7",
+      "componentId": "wff/group",
+      "properties": {
+        "x": {
+          "type": "int",
+          "value": 0
+        },
+        "y": {
+          "type": "int",
+          "value": 0
+        },
+        "width": {
+          "type": "int",
+          "value": 450
+        },
+        "height": {
+          "type": "int",
+          "value": 450
+        },
+        "pivotX": {
+          "type": "float",
+          "value": 0.5
+        },
+        "pivotY": {
+          "type": "float",
+          "value": 0.5
+        },
+        "angle": {
+          "type": "int",
+          "value": 270
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "content": [
+          "part-text-7"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "transform-8": {
+      "id": "transform-8",
+      "componentId": "wff/transform",
+      "properties": {
+        "target": {
+          "type": "string",
+          "value": "angle"
+        },
+        "rotateWith": {
+          "type": "string",
+          "value": "custom"
+        },
+        "value": {
+          "type": "string",
+          "value": "([MINUTE] + [SECOND] / 60) * 6 - 300"
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "part-text-8": {
+      "id": "part-text-8",
+      "componentId": "wff/part-text",
+      "properties": {
+        "text": {
+          "type": "string",
+          "value": "35"
+        },
+        "x": {
+          "type": "int",
+          "value": 195
+        },
+        "y": {
+          "type": "int",
+          "value": 25
+        },
+        "width": {
+          "type": "int",
+          "value": 60
+        },
+        "height": {
+          "type": "int",
+          "value": 44
+        },
+        "fontSize": {
+          "type": "int",
+          "value": 30
+        },
+        "color": {
+          "type": "color",
+          "value": "#ffd9cbe8"
+        },
+        "align": {
+          "type": "string",
+          "value": "CENTER"
+        },
+        "pivotX": {
+          "type": "float",
+          "value": 0.5
+        },
+        "pivotY": {
+          "type": "float",
+          "value": 0.5
+        },
+        "angle": {
+          "type": "int",
+          "value": -300
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "variants": [
+          "transform-8"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "group-8": {
+      "id": "group-8",
+      "componentId": "wff/group",
+      "properties": {
+        "x": {
+          "type": "int",
+          "value": 0
+        },
+        "y": {
+          "type": "int",
+          "value": 0
+        },
+        "width": {
+          "type": "int",
+          "value": 450
+        },
+        "height": {
+          "type": "int",
+          "value": 450
+        },
+        "pivotX": {
+          "type": "float",
+          "value": 0.5
+        },
+        "pivotY": {
+          "type": "float",
+          "value": 0.5
+        },
+        "angle": {
+          "type": "int",
+          "value": 300
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "content": [
+          "part-text-8"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "transform-9": {
+      "id": "transform-9",
+      "componentId": "wff/transform",
+      "properties": {
+        "target": {
+          "type": "string",
+          "value": "angle"
+        },
+        "rotateWith": {
+          "type": "string",
+          "value": "custom"
+        },
+        "value": {
+          "type": "string",
+          "value": "([MINUTE] + [SECOND] / 60) * 6 - 330"
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "part-text-9": {
+      "id": "part-text-9",
+      "componentId": "wff/part-text",
+      "properties": {
+        "text": {
+          "type": "string",
+          "value": "40"
+        },
+        "x": {
+          "type": "int",
+          "value": 195
+        },
+        "y": {
+          "type": "int",
+          "value": 25
+        },
+        "width": {
+          "type": "int",
+          "value": 60
+        },
+        "height": {
+          "type": "int",
+          "value": 44
+        },
+        "fontSize": {
+          "type": "int",
+          "value": 30
+        },
+        "color": {
+          "type": "color",
+          "value": "#ffd9cbe8"
+        },
+        "align": {
+          "type": "string",
+          "value": "CENTER"
+        },
+        "pivotX": {
+          "type": "float",
+          "value": 0.5
+        },
+        "pivotY": {
+          "type": "float",
+          "value": 0.5
+        },
+        "angle": {
+          "type": "int",
+          "value": -330
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "variants": [
+          "transform-9"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "group-9": {
+      "id": "group-9",
+      "componentId": "wff/group",
+      "properties": {
+        "x": {
+          "type": "int",
+          "value": 0
+        },
+        "y": {
+          "type": "int",
+          "value": 0
+        },
+        "width": {
+          "type": "int",
+          "value": 450
+        },
+        "height": {
+          "type": "int",
+          "value": 450
+        },
+        "pivotX": {
+          "type": "float",
+          "value": 0.5
+        },
+        "pivotY": {
+          "type": "float",
+          "value": 0.5
+        },
+        "angle": {
+          "type": "int",
+          "value": 330
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "content": [
+          "part-text-9"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "transform-10": {
+      "id": "transform-10",
+      "componentId": "wff/transform",
+      "properties": {
+        "target": {
+          "type": "string",
+          "value": "angle"
+        },
+        "rotateWith": {
+          "type": "string",
+          "value": "custom"
+        },
+        "value": {
+          "type": "string",
+          "value": "([MINUTE] + [SECOND] / 60) * 6 - 360"
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "part-text-10": {
+      "id": "part-text-10",
+      "componentId": "wff/part-text",
+      "properties": {
+        "text": {
+          "type": "string",
+          "value": "45"
+        },
+        "x": {
+          "type": "int",
+          "value": 195
+        },
+        "y": {
+          "type": "int",
+          "value": 25
+        },
+        "width": {
+          "type": "int",
+          "value": 60
+        },
+        "height": {
+          "type": "int",
+          "value": 44
+        },
+        "fontSize": {
+          "type": "int",
+          "value": 30
+        },
+        "color": {
+          "type": "color",
+          "value": "#ffd9cbe8"
+        },
+        "align": {
+          "type": "string",
+          "value": "CENTER"
+        },
+        "pivotX": {
+          "type": "float",
+          "value": 0.5
+        },
+        "pivotY": {
+          "type": "float",
+          "value": 0.5
+        },
+        "angle": {
+          "type": "int",
+          "value": -360
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "variants": [
+          "transform-10"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "group-10": {
+      "id": "group-10",
+      "componentId": "wff/group",
+      "properties": {
+        "x": {
+          "type": "int",
+          "value": 0
+        },
+        "y": {
+          "type": "int",
+          "value": 0
+        },
+        "width": {
+          "type": "int",
+          "value": 450
+        },
+        "height": {
+          "type": "int",
+          "value": 450
+        },
+        "pivotX": {
+          "type": "float",
+          "value": 0.5
+        },
+        "pivotY": {
+          "type": "float",
+          "value": 0.5
+        },
+        "angle": {
+          "type": "int",
+          "value": 360
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "content": [
+          "part-text-10"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "transform-11": {
+      "id": "transform-11",
+      "componentId": "wff/transform",
+      "properties": {
+        "target": {
+          "type": "string",
+          "value": "angle"
+        },
+        "rotateWith": {
+          "type": "string",
+          "value": "custom"
+        },
+        "value": {
+          "type": "string",
+          "value": "([MINUTE] + [SECOND] / 60) * 6 - 390"
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "part-text-11": {
+      "id": "part-text-11",
+      "componentId": "wff/part-text",
+      "properties": {
+        "text": {
+          "type": "string",
+          "value": "50"
+        },
+        "x": {
+          "type": "int",
+          "value": 195
+        },
+        "y": {
+          "type": "int",
+          "value": 25
+        },
+        "width": {
+          "type": "int",
+          "value": 60
+        },
+        "height": {
+          "type": "int",
+          "value": 44
+        },
+        "fontSize": {
+          "type": "int",
+          "value": 30
+        },
+        "color": {
+          "type": "color",
+          "value": "#ffd9cbe8"
+        },
+        "align": {
+          "type": "string",
+          "value": "CENTER"
+        },
+        "pivotX": {
+          "type": "float",
+          "value": 0.5
+        },
+        "pivotY": {
+          "type": "float",
+          "value": 0.5
+        },
+        "angle": {
+          "type": "int",
+          "value": -390
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "variants": [
+          "transform-11"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "group-11": {
+      "id": "group-11",
+      "componentId": "wff/group",
+      "properties": {
+        "x": {
+          "type": "int",
+          "value": 0
+        },
+        "y": {
+          "type": "int",
+          "value": 0
+        },
+        "width": {
+          "type": "int",
+          "value": 450
+        },
+        "height": {
+          "type": "int",
+          "value": 450
+        },
+        "pivotX": {
+          "type": "float",
+          "value": 0.5
+        },
+        "pivotY": {
+          "type": "float",
+          "value": 0.5
+        },
+        "angle": {
+          "type": "int",
+          "value": 390
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "content": [
+          "part-text-11"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "transform-12": {
+      "id": "transform-12",
+      "componentId": "wff/transform",
+      "properties": {
+        "target": {
+          "type": "string",
+          "value": "angle"
+        },
+        "rotateWith": {
+          "type": "string",
+          "value": "custom"
+        },
+        "value": {
+          "type": "string",
+          "value": "([MINUTE] + [SECOND] / 60) * 6 - 420"
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "part-text-12": {
+      "id": "part-text-12",
+      "componentId": "wff/part-text",
+      "properties": {
+        "text": {
+          "type": "string",
+          "value": "55"
+        },
+        "x": {
+          "type": "int",
+          "value": 195
+        },
+        "y": {
+          "type": "int",
+          "value": 25
+        },
+        "width": {
+          "type": "int",
+          "value": 60
+        },
+        "height": {
+          "type": "int",
+          "value": 44
+        },
+        "fontSize": {
+          "type": "int",
+          "value": 30
+        },
+        "color": {
+          "type": "color",
+          "value": "#ffd9cbe8"
+        },
+        "align": {
+          "type": "string",
+          "value": "CENTER"
+        },
+        "pivotX": {
+          "type": "float",
+          "value": 0.5
+        },
+        "pivotY": {
+          "type": "float",
+          "value": 0.5
+        },
+        "angle": {
+          "type": "int",
+          "value": -420
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "variants": [
+          "transform-12"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "group-12": {
+      "id": "group-12",
+      "componentId": "wff/group",
+      "properties": {
+        "x": {
+          "type": "int",
+          "value": 0
+        },
+        "y": {
+          "type": "int",
+          "value": 0
+        },
+        "width": {
+          "type": "int",
+          "value": 450
+        },
+        "height": {
+          "type": "int",
+          "value": 450
+        },
+        "pivotX": {
+          "type": "float",
+          "value": 0.5
+        },
+        "pivotY": {
+          "type": "float",
+          "value": 0.5
+        },
+        "angle": {
+          "type": "int",
+          "value": 420
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "content": [
+          "part-text-12"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "transform-13": {
+      "id": "transform-13",
+      "componentId": "wff/transform",
+      "properties": {
+        "target": {
+          "type": "string",
+          "value": "angle"
+        },
+        "rotateWith": {
+          "type": "string",
+          "value": "custom"
+        },
+        "value": {
+          "type": "string",
+          "value": "-([MINUTE] + [SECOND] / 60) * 6"
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "group-13": {
+      "id": "group-13",
+      "componentId": "wff/group",
+      "properties": {
+        "x": {
+          "type": "int",
+          "value": 0
+        },
+        "y": {
+          "type": "int",
+          "value": 0
+        },
+        "width": {
+          "type": "int",
+          "value": 450
+        },
+        "height": {
+          "type": "int",
+          "value": 450
+        },
+        "pivotX": {
+          "type": "float",
+          "value": 0.5
+        },
+        "pivotY": {
+          "type": "float",
+          "value": 0.5
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "content": [
+          "transform-13",
+          "group-1",
+          "group-2",
+          "group-3",
+          "group-4",
+          "group-5",
+          "group-6",
+          "group-7",
+          "group-8",
+          "group-9",
+          "group-10",
+          "group-11",
+          "group-12"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "part-draw-3": {
+      "id": "part-draw-3",
+      "componentId": "wff/part-draw",
+      "properties": {
+        "shape": {
+          "type": "string",
+          "value": "ellipse"
+        },
+        "x": {
+          "type": "int",
+          "value": 85
+        },
+        "y": {
+          "type": "int",
+          "value": 85
+        },
+        "width": {
+          "type": "int",
+          "value": 280
+        },
+        "height": {
+          "type": "int",
+          "value": 280
+        },
+        "strokeColor": {
+          "type": "color",
+          "value": "#ff272033"
+        },
+        "strokeWidth": {
+          "type": "int",
+          "value": 2
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "transform-14": {
+      "id": "transform-14",
+      "componentId": "wff/transform",
+      "properties": {
+        "target": {
+          "type": "string",
+          "value": "angle"
+        },
+        "rotateWith": {
+          "type": "string",
+          "value": "custom"
+        },
+        "value": {
+          "type": "string",
+          "value": "([HOUR_0_11] + [MINUTE] / 60) * 30 - 90"
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "part-text-13": {
+      "id": "part-text-13",
+      "componentId": "wff/part-text",
+      "properties": {
+        "text": {
+          "type": "string",
+          "value": "12"
+        },
+        "x": {
+          "type": "int",
+          "value": 195
+        },
+        "y": {
+          "type": "int",
+          "value": 103
+        },
+        "width": {
+          "type": "int",
+          "value": 60
+        },
+        "height": {
+          "type": "int",
+          "value": 44
+        },
+        "fontSize": {
+          "type": "int",
+          "value": 42
+        },
+        "color": {
+          "type": "color",
+          "value": "#ffffffff"
+        },
+        "align": {
+          "type": "string",
+          "value": "CENTER"
+        },
+        "pivotX": {
+          "type": "float",
+          "value": 0.5
+        },
+        "pivotY": {
+          "type": "float",
+          "value": 0.5
+        },
+        "angle": {
+          "type": "int",
+          "value": -90
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "variants": [
+          "transform-14"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "group-14": {
+      "id": "group-14",
+      "componentId": "wff/group",
+      "properties": {
+        "x": {
+          "type": "int",
+          "value": 0
+        },
+        "y": {
+          "type": "int",
+          "value": 0
+        },
+        "width": {
+          "type": "int",
+          "value": 450
+        },
+        "height": {
+          "type": "int",
+          "value": 450
+        },
+        "pivotX": {
+          "type": "float",
+          "value": 0.5
+        },
+        "pivotY": {
+          "type": "float",
+          "value": 0.5
+        },
+        "angle": {
+          "type": "int",
+          "value": 90
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "content": [
+          "part-text-13"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "transform-15": {
+      "id": "transform-15",
+      "componentId": "wff/transform",
+      "properties": {
+        "target": {
+          "type": "string",
+          "value": "angle"
+        },
+        "rotateWith": {
+          "type": "string",
+          "value": "custom"
+        },
+        "value": {
+          "type": "string",
+          "value": "([HOUR_0_11] + [MINUTE] / 60) * 30 - 120"
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "part-text-14": {
+      "id": "part-text-14",
+      "componentId": "wff/part-text",
+      "properties": {
+        "text": {
+          "type": "string",
+          "value": "1"
+        },
+        "x": {
+          "type": "int",
+          "value": 195
+        },
+        "y": {
+          "type": "int",
+          "value": 103
+        },
+        "width": {
+          "type": "int",
+          "value": 60
+        },
+        "height": {
+          "type": "int",
+          "value": 44
+        },
+        "fontSize": {
+          "type": "int",
+          "value": 42
+        },
+        "color": {
+          "type": "color",
+          "value": "#ffffffff"
+        },
+        "align": {
+          "type": "string",
+          "value": "CENTER"
+        },
+        "pivotX": {
+          "type": "float",
+          "value": 0.5
+        },
+        "pivotY": {
+          "type": "float",
+          "value": 0.5
+        },
+        "angle": {
+          "type": "int",
+          "value": -120
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "variants": [
+          "transform-15"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "group-15": {
+      "id": "group-15",
+      "componentId": "wff/group",
+      "properties": {
+        "x": {
+          "type": "int",
+          "value": 0
+        },
+        "y": {
+          "type": "int",
+          "value": 0
+        },
+        "width": {
+          "type": "int",
+          "value": 450
+        },
+        "height": {
+          "type": "int",
+          "value": 450
+        },
+        "pivotX": {
+          "type": "float",
+          "value": 0.5
+        },
+        "pivotY": {
+          "type": "float",
+          "value": 0.5
+        },
+        "angle": {
+          "type": "int",
+          "value": 120
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "content": [
+          "part-text-14"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "transform-16": {
+      "id": "transform-16",
+      "componentId": "wff/transform",
+      "properties": {
+        "target": {
+          "type": "string",
+          "value": "angle"
+        },
+        "rotateWith": {
+          "type": "string",
+          "value": "custom"
+        },
+        "value": {
+          "type": "string",
+          "value": "([HOUR_0_11] + [MINUTE] / 60) * 30 - 150"
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "part-text-15": {
+      "id": "part-text-15",
+      "componentId": "wff/part-text",
+      "properties": {
+        "text": {
+          "type": "string",
+          "value": "2"
+        },
+        "x": {
+          "type": "int",
+          "value": 195
+        },
+        "y": {
+          "type": "int",
+          "value": 103
+        },
+        "width": {
+          "type": "int",
+          "value": 60
+        },
+        "height": {
+          "type": "int",
+          "value": 44
+        },
+        "fontSize": {
+          "type": "int",
+          "value": 42
+        },
+        "color": {
+          "type": "color",
+          "value": "#ffffffff"
+        },
+        "align": {
+          "type": "string",
+          "value": "CENTER"
+        },
+        "pivotX": {
+          "type": "float",
+          "value": 0.5
+        },
+        "pivotY": {
+          "type": "float",
+          "value": 0.5
+        },
+        "angle": {
+          "type": "int",
+          "value": -150
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "variants": [
+          "transform-16"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "group-16": {
+      "id": "group-16",
+      "componentId": "wff/group",
+      "properties": {
+        "x": {
+          "type": "int",
+          "value": 0
+        },
+        "y": {
+          "type": "int",
+          "value": 0
+        },
+        "width": {
+          "type": "int",
+          "value": 450
+        },
+        "height": {
+          "type": "int",
+          "value": 450
+        },
+        "pivotX": {
+          "type": "float",
+          "value": 0.5
+        },
+        "pivotY": {
+          "type": "float",
+          "value": 0.5
+        },
+        "angle": {
+          "type": "int",
+          "value": 150
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "content": [
+          "part-text-15"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "transform-17": {
+      "id": "transform-17",
+      "componentId": "wff/transform",
+      "properties": {
+        "target": {
+          "type": "string",
+          "value": "angle"
+        },
+        "rotateWith": {
+          "type": "string",
+          "value": "custom"
+        },
+        "value": {
+          "type": "string",
+          "value": "([HOUR_0_11] + [MINUTE] / 60) * 30 - 180"
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "part-text-16": {
+      "id": "part-text-16",
+      "componentId": "wff/part-text",
+      "properties": {
+        "text": {
+          "type": "string",
+          "value": "3"
+        },
+        "x": {
+          "type": "int",
+          "value": 195
+        },
+        "y": {
+          "type": "int",
+          "value": 103
+        },
+        "width": {
+          "type": "int",
+          "value": 60
+        },
+        "height": {
+          "type": "int",
+          "value": 44
+        },
+        "fontSize": {
+          "type": "int",
+          "value": 42
+        },
+        "color": {
+          "type": "color",
+          "value": "#ffffffff"
+        },
+        "align": {
+          "type": "string",
+          "value": "CENTER"
+        },
+        "pivotX": {
+          "type": "float",
+          "value": 0.5
+        },
+        "pivotY": {
+          "type": "float",
+          "value": 0.5
+        },
+        "angle": {
+          "type": "int",
+          "value": -180
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "variants": [
+          "transform-17"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "group-17": {
+      "id": "group-17",
+      "componentId": "wff/group",
+      "properties": {
+        "x": {
+          "type": "int",
+          "value": 0
+        },
+        "y": {
+          "type": "int",
+          "value": 0
+        },
+        "width": {
+          "type": "int",
+          "value": 450
+        },
+        "height": {
+          "type": "int",
+          "value": 450
+        },
+        "pivotX": {
+          "type": "float",
+          "value": 0.5
+        },
+        "pivotY": {
+          "type": "float",
+          "value": 0.5
+        },
+        "angle": {
+          "type": "int",
+          "value": 180
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "content": [
+          "part-text-16"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "transform-18": {
+      "id": "transform-18",
+      "componentId": "wff/transform",
+      "properties": {
+        "target": {
+          "type": "string",
+          "value": "angle"
+        },
+        "rotateWith": {
+          "type": "string",
+          "value": "custom"
+        },
+        "value": {
+          "type": "string",
+          "value": "([HOUR_0_11] + [MINUTE] / 60) * 30 - 210"
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "part-text-17": {
+      "id": "part-text-17",
+      "componentId": "wff/part-text",
+      "properties": {
+        "text": {
+          "type": "string",
+          "value": "4"
+        },
+        "x": {
+          "type": "int",
+          "value": 195
+        },
+        "y": {
+          "type": "int",
+          "value": 103
+        },
+        "width": {
+          "type": "int",
+          "value": 60
+        },
+        "height": {
+          "type": "int",
+          "value": 44
+        },
+        "fontSize": {
+          "type": "int",
+          "value": 42
+        },
+        "color": {
+          "type": "color",
+          "value": "#ffffffff"
+        },
+        "align": {
+          "type": "string",
+          "value": "CENTER"
+        },
+        "pivotX": {
+          "type": "float",
+          "value": 0.5
+        },
+        "pivotY": {
+          "type": "float",
+          "value": 0.5
+        },
+        "angle": {
+          "type": "int",
+          "value": -210
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "variants": [
+          "transform-18"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "group-18": {
+      "id": "group-18",
+      "componentId": "wff/group",
+      "properties": {
+        "x": {
+          "type": "int",
+          "value": 0
+        },
+        "y": {
+          "type": "int",
+          "value": 0
+        },
+        "width": {
+          "type": "int",
+          "value": 450
+        },
+        "height": {
+          "type": "int",
+          "value": 450
+        },
+        "pivotX": {
+          "type": "float",
+          "value": 0.5
+        },
+        "pivotY": {
+          "type": "float",
+          "value": 0.5
+        },
+        "angle": {
+          "type": "int",
+          "value": 210
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "content": [
+          "part-text-17"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "transform-19": {
+      "id": "transform-19",
+      "componentId": "wff/transform",
+      "properties": {
+        "target": {
+          "type": "string",
+          "value": "angle"
+        },
+        "rotateWith": {
+          "type": "string",
+          "value": "custom"
+        },
+        "value": {
+          "type": "string",
+          "value": "([HOUR_0_11] + [MINUTE] / 60) * 30 - 240"
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "part-text-18": {
+      "id": "part-text-18",
+      "componentId": "wff/part-text",
+      "properties": {
+        "text": {
+          "type": "string",
+          "value": "5"
+        },
+        "x": {
+          "type": "int",
+          "value": 195
+        },
+        "y": {
+          "type": "int",
+          "value": 103
+        },
+        "width": {
+          "type": "int",
+          "value": 60
+        },
+        "height": {
+          "type": "int",
+          "value": 44
+        },
+        "fontSize": {
+          "type": "int",
+          "value": 42
+        },
+        "color": {
+          "type": "color",
+          "value": "#ffffffff"
+        },
+        "align": {
+          "type": "string",
+          "value": "CENTER"
+        },
+        "pivotX": {
+          "type": "float",
+          "value": 0.5
+        },
+        "pivotY": {
+          "type": "float",
+          "value": 0.5
+        },
+        "angle": {
+          "type": "int",
+          "value": -240
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "variants": [
+          "transform-19"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "group-19": {
+      "id": "group-19",
+      "componentId": "wff/group",
+      "properties": {
+        "x": {
+          "type": "int",
+          "value": 0
+        },
+        "y": {
+          "type": "int",
+          "value": 0
+        },
+        "width": {
+          "type": "int",
+          "value": 450
+        },
+        "height": {
+          "type": "int",
+          "value": 450
+        },
+        "pivotX": {
+          "type": "float",
+          "value": 0.5
+        },
+        "pivotY": {
+          "type": "float",
+          "value": 0.5
+        },
+        "angle": {
+          "type": "int",
+          "value": 240
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "content": [
+          "part-text-18"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "transform-20": {
+      "id": "transform-20",
+      "componentId": "wff/transform",
+      "properties": {
+        "target": {
+          "type": "string",
+          "value": "angle"
+        },
+        "rotateWith": {
+          "type": "string",
+          "value": "custom"
+        },
+        "value": {
+          "type": "string",
+          "value": "([HOUR_0_11] + [MINUTE] / 60) * 30 - 270"
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "part-text-19": {
+      "id": "part-text-19",
+      "componentId": "wff/part-text",
+      "properties": {
+        "text": {
+          "type": "string",
+          "value": "6"
+        },
+        "x": {
+          "type": "int",
+          "value": 195
+        },
+        "y": {
+          "type": "int",
+          "value": 103
+        },
+        "width": {
+          "type": "int",
+          "value": 60
+        },
+        "height": {
+          "type": "int",
+          "value": 44
+        },
+        "fontSize": {
+          "type": "int",
+          "value": 42
+        },
+        "color": {
+          "type": "color",
+          "value": "#ffffffff"
+        },
+        "align": {
+          "type": "string",
+          "value": "CENTER"
+        },
+        "pivotX": {
+          "type": "float",
+          "value": 0.5
+        },
+        "pivotY": {
+          "type": "float",
+          "value": 0.5
+        },
+        "angle": {
+          "type": "int",
+          "value": -270
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "variants": [
+          "transform-20"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "group-20": {
+      "id": "group-20",
+      "componentId": "wff/group",
+      "properties": {
+        "x": {
+          "type": "int",
+          "value": 0
+        },
+        "y": {
+          "type": "int",
+          "value": 0
+        },
+        "width": {
+          "type": "int",
+          "value": 450
+        },
+        "height": {
+          "type": "int",
+          "value": 450
+        },
+        "pivotX": {
+          "type": "float",
+          "value": 0.5
+        },
+        "pivotY": {
+          "type": "float",
+          "value": 0.5
+        },
+        "angle": {
+          "type": "int",
+          "value": 270
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "content": [
+          "part-text-19"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "transform-21": {
+      "id": "transform-21",
+      "componentId": "wff/transform",
+      "properties": {
+        "target": {
+          "type": "string",
+          "value": "angle"
+        },
+        "rotateWith": {
+          "type": "string",
+          "value": "custom"
+        },
+        "value": {
+          "type": "string",
+          "value": "([HOUR_0_11] + [MINUTE] / 60) * 30 - 300"
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "part-text-20": {
+      "id": "part-text-20",
+      "componentId": "wff/part-text",
+      "properties": {
+        "text": {
+          "type": "string",
+          "value": "7"
+        },
+        "x": {
+          "type": "int",
+          "value": 195
+        },
+        "y": {
+          "type": "int",
+          "value": 103
+        },
+        "width": {
+          "type": "int",
+          "value": 60
+        },
+        "height": {
+          "type": "int",
+          "value": 44
+        },
+        "fontSize": {
+          "type": "int",
+          "value": 42
+        },
+        "color": {
+          "type": "color",
+          "value": "#ffffffff"
+        },
+        "align": {
+          "type": "string",
+          "value": "CENTER"
+        },
+        "pivotX": {
+          "type": "float",
+          "value": 0.5
+        },
+        "pivotY": {
+          "type": "float",
+          "value": 0.5
+        },
+        "angle": {
+          "type": "int",
+          "value": -300
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "variants": [
+          "transform-21"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "group-21": {
+      "id": "group-21",
+      "componentId": "wff/group",
+      "properties": {
+        "x": {
+          "type": "int",
+          "value": 0
+        },
+        "y": {
+          "type": "int",
+          "value": 0
+        },
+        "width": {
+          "type": "int",
+          "value": 450
+        },
+        "height": {
+          "type": "int",
+          "value": 450
+        },
+        "pivotX": {
+          "type": "float",
+          "value": 0.5
+        },
+        "pivotY": {
+          "type": "float",
+          "value": 0.5
+        },
+        "angle": {
+          "type": "int",
+          "value": 300
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "content": [
+          "part-text-20"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "transform-22": {
+      "id": "transform-22",
+      "componentId": "wff/transform",
+      "properties": {
+        "target": {
+          "type": "string",
+          "value": "angle"
+        },
+        "rotateWith": {
+          "type": "string",
+          "value": "custom"
+        },
+        "value": {
+          "type": "string",
+          "value": "([HOUR_0_11] + [MINUTE] / 60) * 30 - 330"
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "part-text-21": {
+      "id": "part-text-21",
+      "componentId": "wff/part-text",
+      "properties": {
+        "text": {
+          "type": "string",
+          "value": "8"
+        },
+        "x": {
+          "type": "int",
+          "value": 195
+        },
+        "y": {
+          "type": "int",
+          "value": 103
+        },
+        "width": {
+          "type": "int",
+          "value": 60
+        },
+        "height": {
+          "type": "int",
+          "value": 44
+        },
+        "fontSize": {
+          "type": "int",
+          "value": 42
+        },
+        "color": {
+          "type": "color",
+          "value": "#ffffffff"
+        },
+        "align": {
+          "type": "string",
+          "value": "CENTER"
+        },
+        "pivotX": {
+          "type": "float",
+          "value": 0.5
+        },
+        "pivotY": {
+          "type": "float",
+          "value": 0.5
+        },
+        "angle": {
+          "type": "int",
+          "value": -330
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "variants": [
+          "transform-22"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "group-22": {
+      "id": "group-22",
+      "componentId": "wff/group",
+      "properties": {
+        "x": {
+          "type": "int",
+          "value": 0
+        },
+        "y": {
+          "type": "int",
+          "value": 0
+        },
+        "width": {
+          "type": "int",
+          "value": 450
+        },
+        "height": {
+          "type": "int",
+          "value": 450
+        },
+        "pivotX": {
+          "type": "float",
+          "value": 0.5
+        },
+        "pivotY": {
+          "type": "float",
+          "value": 0.5
+        },
+        "angle": {
+          "type": "int",
+          "value": 330
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "content": [
+          "part-text-21"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "transform-23": {
+      "id": "transform-23",
+      "componentId": "wff/transform",
+      "properties": {
+        "target": {
+          "type": "string",
+          "value": "angle"
+        },
+        "rotateWith": {
+          "type": "string",
+          "value": "custom"
+        },
+        "value": {
+          "type": "string",
+          "value": "([HOUR_0_11] + [MINUTE] / 60) * 30 - 360"
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "part-text-22": {
+      "id": "part-text-22",
+      "componentId": "wff/part-text",
+      "properties": {
+        "text": {
+          "type": "string",
+          "value": "9"
+        },
+        "x": {
+          "type": "int",
+          "value": 195
+        },
+        "y": {
+          "type": "int",
+          "value": 103
+        },
+        "width": {
+          "type": "int",
+          "value": 60
+        },
+        "height": {
+          "type": "int",
+          "value": 44
+        },
+        "fontSize": {
+          "type": "int",
+          "value": 42
+        },
+        "color": {
+          "type": "color",
+          "value": "#ffffffff"
+        },
+        "align": {
+          "type": "string",
+          "value": "CENTER"
+        },
+        "pivotX": {
+          "type": "float",
+          "value": 0.5
+        },
+        "pivotY": {
+          "type": "float",
+          "value": 0.5
+        },
+        "angle": {
+          "type": "int",
+          "value": -360
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "variants": [
+          "transform-23"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "group-23": {
+      "id": "group-23",
+      "componentId": "wff/group",
+      "properties": {
+        "x": {
+          "type": "int",
+          "value": 0
+        },
+        "y": {
+          "type": "int",
+          "value": 0
+        },
+        "width": {
+          "type": "int",
+          "value": 450
+        },
+        "height": {
+          "type": "int",
+          "value": 450
+        },
+        "pivotX": {
+          "type": "float",
+          "value": 0.5
+        },
+        "pivotY": {
+          "type": "float",
+          "value": 0.5
+        },
+        "angle": {
+          "type": "int",
+          "value": 360
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "content": [
+          "part-text-22"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "transform-24": {
+      "id": "transform-24",
+      "componentId": "wff/transform",
+      "properties": {
+        "target": {
+          "type": "string",
+          "value": "angle"
+        },
+        "rotateWith": {
+          "type": "string",
+          "value": "custom"
+        },
+        "value": {
+          "type": "string",
+          "value": "([HOUR_0_11] + [MINUTE] / 60) * 30 - 390"
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "part-text-23": {
+      "id": "part-text-23",
+      "componentId": "wff/part-text",
+      "properties": {
+        "text": {
+          "type": "string",
+          "value": "10"
+        },
+        "x": {
+          "type": "int",
+          "value": 195
+        },
+        "y": {
+          "type": "int",
+          "value": 103
+        },
+        "width": {
+          "type": "int",
+          "value": 60
+        },
+        "height": {
+          "type": "int",
+          "value": 44
+        },
+        "fontSize": {
+          "type": "int",
+          "value": 42
+        },
+        "color": {
+          "type": "color",
+          "value": "#ffffffff"
+        },
+        "align": {
+          "type": "string",
+          "value": "CENTER"
+        },
+        "pivotX": {
+          "type": "float",
+          "value": 0.5
+        },
+        "pivotY": {
+          "type": "float",
+          "value": 0.5
+        },
+        "angle": {
+          "type": "int",
+          "value": -390
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "variants": [
+          "transform-24"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "group-24": {
+      "id": "group-24",
+      "componentId": "wff/group",
+      "properties": {
+        "x": {
+          "type": "int",
+          "value": 0
+        },
+        "y": {
+          "type": "int",
+          "value": 0
+        },
+        "width": {
+          "type": "int",
+          "value": 450
+        },
+        "height": {
+          "type": "int",
+          "value": 450
+        },
+        "pivotX": {
+          "type": "float",
+          "value": 0.5
+        },
+        "pivotY": {
+          "type": "float",
+          "value": 0.5
+        },
+        "angle": {
+          "type": "int",
+          "value": 390
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "content": [
+          "part-text-23"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "transform-25": {
+      "id": "transform-25",
+      "componentId": "wff/transform",
+      "properties": {
+        "target": {
+          "type": "string",
+          "value": "angle"
+        },
+        "rotateWith": {
+          "type": "string",
+          "value": "custom"
+        },
+        "value": {
+          "type": "string",
+          "value": "([HOUR_0_11] + [MINUTE] / 60) * 30 - 420"
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "part-text-24": {
+      "id": "part-text-24",
+      "componentId": "wff/part-text",
+      "properties": {
+        "text": {
+          "type": "string",
+          "value": "11"
+        },
+        "x": {
+          "type": "int",
+          "value": 195
+        },
+        "y": {
+          "type": "int",
+          "value": 103
+        },
+        "width": {
+          "type": "int",
+          "value": 60
+        },
+        "height": {
+          "type": "int",
+          "value": 44
+        },
+        "fontSize": {
+          "type": "int",
+          "value": 42
+        },
+        "color": {
+          "type": "color",
+          "value": "#ffffffff"
+        },
+        "align": {
+          "type": "string",
+          "value": "CENTER"
+        },
+        "pivotX": {
+          "type": "float",
+          "value": 0.5
+        },
+        "pivotY": {
+          "type": "float",
+          "value": 0.5
+        },
+        "angle": {
+          "type": "int",
+          "value": -420
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "variants": [
+          "transform-25"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "group-25": {
+      "id": "group-25",
+      "componentId": "wff/group",
+      "properties": {
+        "x": {
+          "type": "int",
+          "value": 0
+        },
+        "y": {
+          "type": "int",
+          "value": 0
+        },
+        "width": {
+          "type": "int",
+          "value": 450
+        },
+        "height": {
+          "type": "int",
+          "value": 450
+        },
+        "pivotX": {
+          "type": "float",
+          "value": 0.5
+        },
+        "pivotY": {
+          "type": "float",
+          "value": 0.5
+        },
+        "angle": {
+          "type": "int",
+          "value": 420
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "content": [
+          "part-text-24"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "transform-26": {
+      "id": "transform-26",
+      "componentId": "wff/transform",
+      "properties": {
+        "target": {
+          "type": "string",
+          "value": "angle"
+        },
+        "rotateWith": {
+          "type": "string",
+          "value": "custom"
+        },
+        "value": {
+          "type": "string",
+          "value": "-([HOUR_0_11] + [MINUTE] / 60) * 30"
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "group-26": {
+      "id": "group-26",
+      "componentId": "wff/group",
+      "properties": {
+        "x": {
+          "type": "int",
+          "value": 0
+        },
+        "y": {
+          "type": "int",
+          "value": 0
+        },
+        "width": {
+          "type": "int",
+          "value": 450
+        },
+        "height": {
+          "type": "int",
+          "value": 450
+        },
+        "pivotX": {
+          "type": "float",
+          "value": 0.5
+        },
+        "pivotY": {
+          "type": "float",
+          "value": 0.5
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "content": [
+          "transform-26",
+          "group-14",
+          "group-15",
+          "group-16",
+          "group-17",
+          "group-18",
+          "group-19",
+          "group-20",
+          "group-21",
+          "group-22",
+          "group-23",
+          "group-24",
+          "group-25"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "part-draw-4": {
+      "id": "part-draw-4",
+      "componentId": "wff/part-draw",
+      "properties": {
+        "shape": {
+          "type": "string",
+          "value": "ellipse"
+        },
+        "x": {
+          "type": "int",
+          "value": 173
+        },
+        "y": {
+          "type": "int",
+          "value": 173
+        },
+        "width": {
+          "type": "int",
+          "value": 104
+        },
+        "height": {
+          "type": "int",
+          "value": 104
+        },
+        "fillColor": {
+          "type": "color",
+          "value": "#ff1c1726"
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "part-text-25": {
+      "id": "part-text-25",
+      "componentId": "wff/part-text",
+      "properties": {
+        "text": {
+          "type": "string",
+          "value": "%02d"
+        },
+        "parameters": {
+          "type": "string",
+          "value": "[SECOND]"
+        },
+        "x": {
+          "type": "int",
+          "value": 185
+        },
+        "y": {
+          "type": "int",
+          "value": 205
+        },
+        "width": {
+          "type": "int",
+          "value": 80
+        },
+        "height": {
+          "type": "int",
+          "value": 40
+        },
+        "fontSize": {
+          "type": "int",
+          "value": 30
+        },
+        "color": {
+          "type": "color",
+          "value": "#ffc792ea"
+        },
+        "align": {
+          "type": "string",
+          "value": "CENTER"
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "scene": {
+      "id": "scene",
+      "componentId": "wff/scene",
+      "properties": {
+        "width": {
+          "type": "int",
+          "value": 450
+        },
+        "height": {
+          "type": "int",
+          "value": 450
+        },
+        "clipShape": {
+          "type": "string",
+          "value": "CIRCLE"
+        },
+        "backgroundColor": {
+          "type": "color",
+          "value": "#ff000000"
+        },
+        "clockType": {
+          "type": "string",
+          "value": "DIGITAL"
+        },
+        "previewTime": {
+          "type": "string",
+          "value": "10:08:32"
+        },
+        "wffVersion": {
+          "type": "int",
+          "value": 4
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "content": [
+          "part-draw-1",
+          "part-draw-2",
+          "group-13",
+          "part-draw-3",
+          "group-26",
+          "part-draw-4",
+          "part-text-25"
+        ]
+      },
+      "eventBindings": {}
+    }
+  }
+}

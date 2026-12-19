@@ -1,0 +1,3 @@
+transform-1 (wff/transform): a custom transform expression is drawn at its static value
+transform-2 (wff/transform): a custom transform expression is drawn at its static value
+part-text-2 (wff/part-text): source [STEP_COUNT] is not played by Remote Compose; shown as --

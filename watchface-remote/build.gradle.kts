@@ -48,6 +48,22 @@ tasks.named<Test>("jvmTest") {
   providers.gradleProperty("watchface.remote.renders").orNull?.let {
     systemProperty("watchface.remote.renders", rootProject.file(it).absolutePath)
   }
+  // The Pixel face recreations (PixelRecreationRenderTest): `-Pwatchface.pixel.renders=<dir>`
+  // writes their PNGs and notes; `-Pwatchface.pixel.designs=<dir>` reads designs from elsewhere.
+  val pixelDesigns =
+    rootProject.file(
+      providers.gradleProperty("watchface.pixel.designs").orNull
+        ?: "docs/design/pixel-faces/designs",
+    )
+  systemProperty("watchface.pixel.designs", pixelDesigns.absolutePath)
+  inputs
+    .dir(pixelDesigns)
+    .optional()
+    .withPropertyName("pixelDesigns")
+    .withPathSensitivity(PathSensitivity.RELATIVE)
+  providers.gradleProperty("watchface.pixel.renders").orNull?.let {
+    systemProperty("watchface.pixel.renders", rootProject.file(it).absolutePath)
+  }
   // `-Pwatchface.features.update` rewrites ui-builder-catalog-remote/features.json from the
   // registry.
   if (providers.gradleProperty("watchface.features.update").isPresent) {

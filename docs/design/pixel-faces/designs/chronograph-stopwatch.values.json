@@ -1,0 +1,16 @@
+{
+  "renders": [
+    {
+      "suffix": ""
+    },
+    {
+      "suffix": "-running",
+      "clicks": [
+        [
+          343,
+          107
+        ]
+      ]
+    }
+  ]
+}

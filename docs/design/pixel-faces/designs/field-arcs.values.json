@@ -1,0 +1,29 @@
+{
+  "renders": [
+    {
+      "values": {
+        "watchface.steps": 7240,
+        "watchface.steps.goal": 10000,
+        "watchface.battery": 64,
+        "watchface.complication.10.value": 7240,
+        "watchface.complication.10.target": 10000,
+        "watchface.complication.11.value": 40,
+        "watchface.complication.11.min": 0,
+        "watchface.complication.11.max": 100,
+        "watchface.complication.12.value": 18,
+        "watchface.complication.12.target": 30,
+        "watchface.complication.13.value": 75,
+        "watchface.complication.13.min": 0,
+        "watchface.complication.13.max": 100,
+        "watchface.complication.1.text": "72",
+        "watchface.complication.1.value": 72,
+        "watchface.complication.1.min": 40,
+        "watchface.complication.1.max": 180,
+        "watchface.complication.2.text": "21\u00b0",
+        "watchface.complication.2.value": 21,
+        "watchface.complication.2.min": -10,
+        "watchface.complication.2.max": 40
+      }
+    }
+  ]
+}

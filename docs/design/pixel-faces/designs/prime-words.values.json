@@ -1,0 +1,9 @@
+{
+  "renders": [
+    {
+      "values": {
+        "watchface.complication.1.text": "72 bpm"
+      }
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+variant-1 (wff/variant): only an ambient alpha variant is played
+variant-2 (wff/variant): only an ambient alpha variant is played
+variant-3 (wff/variant): only an ambient alpha variant is played
+transform-1 (wff/transform): a custom transform expression is drawn at its static value
+variant-4 (wff/variant): only an ambient alpha variant is played
+variant-5 (wff/variant): only an ambient alpha variant is played
+variant-6 (wff/variant): only an ambient alpha variant is played
+variant-7 (wff/variant): only an ambient alpha variant is played
+variant-9 (wff/variant): an ambient alpha of 90.0 is drawn at the interactive alpha
+variant-10 (wff/variant): only an ambient alpha variant is played
+part-text-3 (wff/part-text): source [STEP_COUNT] is not played by Remote Compose; shown as --

@@ -1,0 +1,6 @@
+repeat-1 (rc/repeat): unknown component; skipped
+repeat-2 (rc/repeat): unknown component; skipped
+repeat-3 (rc/repeat): unknown component; skipped
+repeat-4 (rc/repeat): unknown component; skipped
+fill-1 (wff/fill): a gradient in this paint is not played; drawn with its flat colour
+fill-2 (wff/fill): a gradient in this paint is not played; drawn with its flat colour
