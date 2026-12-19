@@ -126,15 +126,24 @@ def adaptive():
       prop("compactCornerRadius", "number",
            "The box's corner radius at rest, px. Default: half the slot's shorter side."),
       prop("cardColor", "string", "The card's panel colour. Default `#ff1e2a33`."),
+      prop("cueX", "number",
+           "Where the `cue` settles in the card, px from its left edge. Default `20`."),
+      prop("cueY", "number",
+           "Where the `cue` settles in the card, px from its top edge. Default `20`."),
+      prop("cueSize", "number",
+           "How wide the slot's rect is once the `cue` has shrunk into the card, px. Default `64`."),
     ],
     "A complication slot that grows into a card while the host expands it "
     "(`watchface.complication.<slot>.expanded`): its box morphs from the slot to the card, the "
-    "compact layout fades out and the card's content, which reads the slot's data, fades in. WFF "
-    "keeps the compact slot.",
+    "compact layout fades out and the card's content, which reads the slot's data, fades in. The "
+    "`cue` (the slot's shape, in its colour) does not fade: it shrinks with the box into a badge in "
+    "the card's corner, so the card reads as the slot it grew from. WFF keeps the compact slot and "
+    "the cue at rest.",
   )
   expandable["slots"] = {
     "compact": {"acceptedTraits": ["WffDrawable"]},
     "expanded": {"acceptedTraits": ["WffDrawable"]},
+    "cue": {"acceptedTraits": ["WffDrawable"]},
   }
   for spec in (states, variant, expandable):
     spec["group"] = ADAPTIVE_GROUP

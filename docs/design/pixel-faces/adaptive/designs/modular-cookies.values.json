@@ -31,6 +31,18 @@
         "watchface.complication.2.title": "BATT",
         "watchface.complication.3.text": "21\u00b0",
         "watchface.complication.3.title": "SUNNY",
+        "watchface.complication.2.expanded": 0.5
+      },
+      "suffix": "-expanding"
+    },
+    {
+      "values": {
+        "watchface.complication.1.text": "72",
+        "watchface.complication.1.title": "BPM",
+        "watchface.complication.2.text": "64%",
+        "watchface.complication.2.title": "BATT",
+        "watchface.complication.3.text": "21\u00b0",
+        "watchface.complication.3.title": "SUNNY",
         "watchface.complication.2.expanded": 1
       },
       "suffix": "-expanded"

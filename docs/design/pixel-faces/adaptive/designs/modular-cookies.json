@@ -765,9 +765,8 @@
           "adapt-time-yields",
           "adapt-cookies-yield",
           "complication-slot-1",
-          "adapt-cookies-yield-2",
           "complication-slot-2-expandable",
-          "adapt-cookies-yield-3",
+          "adapt-cookies-yield-2",
           "complication-slot-3"
         ]
       },
@@ -783,19 +782,23 @@
         },
         "x": {
           "type": "int",
-          "value": 20
+          "value": 100
         },
         "y": {
-          "type": "int",
-          "value": 18
+          "type": "float",
+          "value": 37.0
         },
         "width": {
           "type": "int",
-          "value": 300
+          "value": 220
         },
         "height": {
           "type": "int",
           "value": 34
+        },
+        "align": {
+          "type": "string",
+          "value": "START"
         },
         "fontSize": {
           "type": "int",
@@ -803,11 +806,7 @@
         },
         "color": {
           "type": "string",
-          "value": "#ff7a3a50"
-        },
-        "align": {
-          "type": "string",
-          "value": "CENTER"
+          "value": "#ffffc4d6"
         }
       },
       "modifiers": [],
@@ -832,7 +831,7 @@
         },
         "y": {
           "type": "int",
-          "value": 58
+          "value": 88
         },
         "width": {
           "type": "int",
@@ -840,7 +839,7 @@
         },
         "height": {
           "type": "int",
-          "value": 108
+          "value": 88
         },
         "fontSize": {
           "type": "int",
@@ -848,7 +847,7 @@
         },
         "color": {
           "type": "string",
-          "value": "#ff4a1426"
+          "value": "#ffffffff"
         },
         "align": {
           "type": "string",
@@ -885,7 +884,19 @@
         },
         "cardColor": {
           "type": "string",
-          "value": "#ffffc4d4"
+          "value": "#ff4a1f2e"
+        },
+        "cueX": {
+          "type": "int",
+          "value": 24
+        },
+        "cueY": {
+          "type": "int",
+          "value": 24
+        },
+        "cueSize": {
+          "type": "int",
+          "value": 60
         }
       },
       "modifiers": [],
@@ -896,6 +907,9 @@
         "expanded": [
           "complication-slot-2-expandable-title",
           "complication-slot-2-expandable-value"
+        ],
+        "cue": [
+          "adapt-cookies-2"
         ]
       },
       "eventBindings": {}
@@ -1481,7 +1495,7 @@
       "modifiers": [],
       "slots": {
         "content": [
-          "adapt-cookies-2",
+          "adapt-cookies-3",
           "adapt-cookies-yield-2-complication-2-expanded"
         ]
       },
@@ -1489,69 +1503,6 @@
     },
     "adapt-cookies-yield-2-complication-2-expanded": {
       "id": "adapt-cookies-yield-2-complication-2-expanded",
-      "componentId": "rc/state-variant",
-      "properties": {
-        "state": {
-          "type": "string",
-          "value": "complication.2.expanded"
-        },
-        "windowEnd": {
-          "type": "float",
-          "value": 0.4
-        },
-        "alpha": {
-          "type": "int",
-          "value": 0
-        }
-      },
-      "modifiers": [],
-      "slots": {},
-      "eventBindings": {}
-    },
-    "adapt-cookies-yield-3": {
-      "id": "adapt-cookies-yield-3",
-      "componentId": "wff/group",
-      "properties": {
-        "name": {
-          "type": "string",
-          "value": "adapt-cookies-yield-3"
-        },
-        "x": {
-          "type": "int",
-          "value": 0
-        },
-        "y": {
-          "type": "int",
-          "value": 0
-        },
-        "width": {
-          "type": "int",
-          "value": 450
-        },
-        "height": {
-          "type": "int",
-          "value": 450
-        },
-        "pivotX": {
-          "type": "float",
-          "value": 0.5
-        },
-        "pivotY": {
-          "type": "float",
-          "value": 0.5
-        }
-      },
-      "modifiers": [],
-      "slots": {
-        "content": [
-          "adapt-cookies-3",
-          "adapt-cookies-yield-3-complication-2-expanded"
-        ]
-      },
-      "eventBindings": {}
-    },
-    "adapt-cookies-yield-3-complication-2-expanded": {
-      "id": "adapt-cookies-yield-3-complication-2-expanded",
       "componentId": "rc/state-variant",
       "properties": {
         "state": {

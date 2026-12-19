@@ -1329,7 +1329,8 @@ internal fun expandableSlotId(node: WatchFaceNode): Int? =
 /**
  * An `rc/expandable-slot`: its `compact` complication slot, which grows into the card its `card*`
  * properties place while the slot's expanded state is on, and its `expanded` content inside the
- * card. WFF keeps only the compact slot.
+ * card. Its `cue` (the slot's shape, say) shrinks into a badge in the card rather than fading. WFF
+ * keeps the compact slot and the cue as they are at rest.
  */
 @Composable
 private fun ExpandableSlot(node: WatchFaceNode, p: Props, context: TreeContext) {
@@ -1367,6 +1368,22 @@ private fun ExpandableSlot(node: WatchFaceNode, p: Props, context: TreeContext) 
     compactCornerRadius = p.float("compactCornerRadius") ?: (minOf(width, height) / 2f),
     cardColor = p.color("cardColor") ?: WatchFaceExpandableDefaults.CARD_COLOR,
     poses = poses(slot, context),
+    cueAt =
+      WatchFaceExpandableCue(
+        p.float("cueX") ?: WatchFaceExpandableDefaults.CUE_INSET,
+        p.float("cueY") ?: WatchFaceExpandableDefaults.CUE_INSET,
+        p.float("cueSize") ?: WatchFaceExpandableDefaults.CUE_SIZE,
+      ),
+    // The cue reads its slot's data too: a progress ring keeps showing progress as a badge.
+    cue =
+      node.slots["cue"]
+        ?.takeIf { it.isNotEmpty() }
+        ?.let { cue ->
+          {
+            val inner = context.within(complicationSlot = slotId)
+            for (child in cue) Node(child, inner)
+          }
+        },
     compact = { for (child in compact) Node(child, context) },
     expanded = {
       // The card reads its slot's data, as the slot's own layouts do.

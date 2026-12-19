@@ -4,9 +4,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 
 // One preview per Pixel Watch face recreation (docs/design/pixel-faces/adaptive), as wide as its
-// states: rest, inset and, where the face has one, an expanded slot. Add one here with a new face.
+// states: rest, inset and, where the face has an expandable slot, that slot half way through
+// expanding and expanded. Add one here with a new face.
 
-@Preview(widthDp = THREE_STATES, heightDp = FACE_DP)
+@Preview(widthDp = FOUR_STATES, heightDp = FACE_DP)
 @Composable
 internal fun ActiveRings() = PixelFaceStates("active-rings")
 
@@ -42,7 +43,7 @@ internal fun FieldArcs() = PixelFaceStates("field-arcs")
 @Composable
 internal fun LargeScaleWeather() = PixelFaceStates("large-scale-weather")
 
-@Preview(widthDp = THREE_STATES, heightDp = FACE_DP)
+@Preview(widthDp = FOUR_STATES, heightDp = FACE_DP)
 @Composable
 internal fun ModularCookies() = PixelFaceStates("modular-cookies")
 
@@ -50,7 +51,7 @@ internal fun ModularCookies() = PixelFaceStates("modular-cookies")
 @Composable
 internal fun PhotosAlbum() = PixelFaceStates("photos-album")
 
-@Preview(widthDp = THREE_STATES, heightDp = FACE_DP)
+@Preview(widthDp = FOUR_STATES, heightDp = FACE_DP)
 @Composable
 internal fun PrimeWords() = PixelFaceStates("prime-words")
 

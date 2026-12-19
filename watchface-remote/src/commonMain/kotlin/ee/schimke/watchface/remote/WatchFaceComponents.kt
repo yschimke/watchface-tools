@@ -482,8 +482,9 @@ public object WatchFaceComponents {
         null,
         "$PKG.WatchFaceExpandableSlot",
         "A complication slot that grows into a card while the host expands it: the slot's box " +
-          "morphs to the card, its compact layout fades out and the card's content fades in. WFF " +
-          "keeps the compact slot.",
+          "morphs to the card, its compact layout fades out and the card's content fades in, while " +
+          "its cue (the slot's shape) shrinks into a badge in the card. WFF keeps the compact slot " +
+          "and the cue at rest.",
       ),
     )
 

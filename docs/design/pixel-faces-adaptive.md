@@ -11,8 +11,8 @@ the top of `pixel-watch-faces.md`). The adaptive variants are generated from the
 [`pixel-faces/adaptive/designs/`](pixel-faces/adaptive/designs/), and played by `RemoteWatchFaceTree` and
 rc-players with watchface-tools 0.19.0. Each picture below shows the face **at rest**, then **with a 150 px
 media strip** (the host's `watchface.inset.bottom = 150`; the shaded band shows where the system draws its
-strip), then, where the face has one, **with a slot expanded**
-(`watchface.complication.<slot>.expanded = 1`). To regenerate:
+strip), then, where the face has one, **half way through expanding a slot** and **with the slot expanded**
+(`watchface.complication.<slot>.expanded` at 0.5, then 1). To regenerate:
 
 ```
 python3 docs/design/pixel-faces/make_adaptive.py
@@ -40,6 +40,12 @@ Three rules hold across them:
 - **Make room first.** Content that moves into space another node vacates starts later
   (`windowStart = 0.15…0.3`), so it never passes through its neighbour. Prime's pill waits for the date to
   fade before rising into its place.
+- **The slot stays recognisable.** An expanding slot keeps its own shape, in its colour, as the card's
+  cue: instead of fading with the rest of the slot, it shrinks with the growing box into a badge in the
+  card's corner (an `rc/expandable-slot`'s `cue`), and the card's title sits beside it. The card's
+  colour takes the slot's hue, dark enough that the badge still reads. The move is the expanded state's
+  450 ms ease: the slot's text fades first, the box grows out of the slot carrying its shape, and the
+  card's text arrives last.
 - **Never under the hands.** An analog face cannot move its hands' centre, and a strip over the lower dial
   hides the hands whenever they point down: at 6:30 both are under it. Shrinking the dial is the only move
   that keeps the time readable. The dial finishes shrinking by 60% of the move, so a smaller strip (50 or
@@ -52,13 +58,15 @@ Three rules hold across them:
 
 A data face: the time tightens (0.8) and rises a little, the date follows, and the lower row of dials and the
 lower bezel arcs fade before the strip lands. The two upper dials and the upper arcs stay, so the face still
-reads as Active. On an update, the steps dial grows into a card across the middle while the time steps back.
+reads as Active. On an update, the steps dial grows into a card across the middle while the time steps back;
+its blue progress ring, still showing progress, shrinks into the card's corner beside "Steps today".
 
 ### Modular: the cookies rise as a row, battery card
 ![Modular](pixel-faces/adaptive/compare/modular-cookies.png)
 
 The cookie shapes are the face's signature, so they keep their shapes and rise as a row (0.85) under a
-tighter time (0.74). The middle cookie grows into a card of its own colour.
+tighter time (0.74). On an update the other cookies give way and the battery cookie grows into a card in a
+deep shade of its pink, shrinking as it goes into the card's corner, so the card reads as that cookie.
 
 ### Field: shrink the dial
 ![Field](pixel-faces/adaptive/compare/field-arcs.png)
@@ -102,7 +110,8 @@ under it. Only the rain chance gives way.
 ![Prime](pixel-faces/adaptive/compare/prime-words.png)
 
 The words are the face. They tighten (0.78); the date at the top gives way and the pill rises into its place,
-starting only once the date has gone. On an update the pill grows into a card over the words.
+starting only once the date has gone. On an update the pill grows into a card over the words. The pill is
+the slot itself, so its rounded box visibly becomes the card and it needs no separate cue.
 
 ### Colourform: the south orb gives way
 ![Colourform](pixel-faces/adaptive/compare/colourform-gradients.png)
@@ -163,6 +172,10 @@ The remaining findings, read:
 
 ## Follow-ups
 
+- **Cues in compose-ui-builder.** Its Remote Compose source export, its WFF export and its validator do not
+  know an `rc/expandable-slot`'s `cue` yet. The export should pass it to `WatchFaceExpandableSlot`. WFF
+  should draw it at rest, as it was before it became a cue. The validator should check the badge it settles
+  into.
 - **Slot bounds from the drawn layout.** Use what a slot's layout draws for collisions, not its whole box
   (Active's bezel arcs).
 - **Rotation in poses.** Colourform's south orb could slide round the ring to 4 o'clock instead of fading if

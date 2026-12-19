@@ -343,6 +343,10 @@
           "type": "int",
           "value": 34
         },
+        "align": {
+          "type": "string",
+          "value": "CENTER"
+        },
         "fontSize": {
           "type": "int",
           "value": 26
@@ -350,10 +354,6 @@
         "color": {
           "type": "string",
           "value": "#ffaeb6c2"
-        },
-        "align": {
-          "type": "string",
-          "value": "CENTER"
         }
       },
       "modifiers": [],
