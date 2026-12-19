@@ -151,8 +151,13 @@ internal class DeclaredStates(
       val nodes = scene.slots["content"].orEmpty().asSequence().flatMap(::all)
       val ids =
         nodes
-          .filter { it.component == "rc/state-variant" }
-          .mapNotNull { it.properties["state"]?.trim() }
+          .mapNotNull {
+            when (it.component) {
+              "rc/state-variant" -> it.properties["state"]?.trim()
+              "rc/expandable-slot" -> expandableSlotId(it)?.let(WatchFaceStates::expandedId)
+              else -> null
+            }
+          }
           .toList()
       val values = nodes.firstOrNull { it.component == "rc/layout-states" }?.properties.orEmpty()
       fun millis(name: String) = values[name]?.trim()?.toFloatOrNull()?.toInt()?.takeIf { it >= 0 }
@@ -473,6 +478,7 @@ private fun Node(node: WatchFaceNode, context: TreeContext) {
       }
     "wff/clock-hand" -> ClockHand(LiveNode(node, p, context), context)
     "wff/complication-slot" -> ComplicationSlot(node, p, context)
+    "rc/expandable-slot" -> ExpandableSlot(node, p, context)
     "wff/part-image" -> PartImage(LiveNode(node, p, context), context)
     "wff/scene-boolean-configuration",
     "wff/scene-list-configuration" -> SceneConfiguration(node, p, context)
@@ -1199,6 +1205,62 @@ private fun ComplicationSlot(node: WatchFaceNode, p: Props, context: TreeContext
       for (child in body.slots["content"].orEmpty()) Node(child, inner)
     }
   }
+}
+
+/** The complication slot an `rc/expandable-slot` wraps: the first in its `compact` slot. */
+private fun expandableSlotNode(node: WatchFaceNode): WatchFaceNode? =
+  node.slots["compact"].orEmpty().firstOrNull { it.component == "wff/complication-slot" }
+
+/** The slot id of the complication an `rc/expandable-slot` wraps, as its design writes it. */
+internal fun expandableSlotId(node: WatchFaceNode): Int? =
+  expandableSlotNode(node)?.let { it.properties["slotId"]?.trim()?.toFloatOrNull()?.toInt() ?: 0 }
+
+/**
+ * An `rc/expandable-slot`: its `compact` complication slot, which grows into the card its `card*`
+ * properties place while the slot's expanded state is on, and its `expanded` content inside the
+ * card. WFF keeps only the compact slot.
+ */
+@Composable
+private fun ExpandableSlot(node: WatchFaceNode, p: Props, context: TreeContext) {
+  val compact = node.slots["compact"].orEmpty()
+  val slot = expandableSlotNode(node)
+  if (slot == null) {
+    context.note(node, "an expandable slot wraps no complication slot; it is drawn as it is")
+    for (child in compact) Node(child, context)
+    return
+  }
+  val slotId = expandableSlotId(node) ?: 0
+  val state = context.states[WatchFaceStates.expandedId(slotId)] ?: return
+  val sp = context.props(slot)
+  val x = sp.float("x") ?: 0f
+  val y = sp.float("y") ?: 0f
+  val width = sp.float("width") ?: 0f
+  val height = sp.float("height") ?: 0f
+  val card =
+    WatchFaceClipArea(
+      p.float("cardX") ?: x,
+      p.float("cardY") ?: y,
+      p.float("cardWidth") ?: width,
+      p.float("cardHeight") ?: height,
+    )
+  WatchFaceExpandableSlot(
+    state,
+    x,
+    y,
+    width,
+    height,
+    card,
+    cornerRadius = p.float("cornerRadius") ?: WatchFaceExpandableDefaults.CORNER_RADIUS,
+    compactCornerRadius = p.float("compactCornerRadius") ?: (minOf(width, height) / 2f),
+    cardColor = p.color("cardColor") ?: WatchFaceExpandableDefaults.CARD_COLOR,
+    poses = poses(slot, context),
+    compact = { for (child in compact) Node(child, context) },
+    expanded = {
+      // The card reads its slot's data, as the slot's own layouts do.
+      val inner = context.within(complicationSlot = slotId)
+      for (child in node.slots["expanded"].orEmpty()) Node(child, inner)
+    },
+  )
 }
 
 /**

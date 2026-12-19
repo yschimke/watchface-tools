@@ -218,6 +218,13 @@ durations, and an `rc/state-variant` child of a `wff/group` or `wff/complication
 WFF keeps out of groups) is its pose; the
 `adaptive-watch-face` template shows both. The WFF lane drops them and plays the face at rest.
 
+`WatchFaceExpandableSlot(state = WatchFaceStates.expanded(2), …, card = …)` grows a complication
+slot into a card while the host expands it. Its box morphs from the slot to the card, the compact
+layout fades out first and the card's content fades in once the box has nearly grown, all clipped
+to the moving box. In a design, `rc/expandable-slot` wraps a `wff/complication-slot` in its
+`compact` slot and holds the card's content, which reads the slot's data, in `expanded`. WFF keeps
+the compact slot.
+
 `WatchFaceAdaptive.of(design)` is what the face tells its host, published beside the document as
 `adaptive.json`: the bottom inset its poses are authored for (`max`, the largest it makes room
 for), the slots it may expand, and the channels it reads, highest priority first. A host expands
