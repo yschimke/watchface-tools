@@ -137,6 +137,8 @@ class TextFunctionsRenderTest {
         // A numeric field's width is a minimum: only `yy` cuts the year to two digits.
         "icuText('yyy y yy')" to "2025 2025 25",
         "icuText('DD')" to "352",
+        // A doubled apostrophe is an apostrophe, inside quotes or out.
+        "icuText(\"'o''clock' HH ''\")" to "o'clock 10 '",
       ),
     )
 
