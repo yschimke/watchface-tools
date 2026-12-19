@@ -1,0 +1,25 @@
+{
+  "renders": [
+    {
+      "values": {
+        "watchface.weather.temperature": 18,
+        "watchface.weather.conditionName": "Partly cloudy",
+        "watchface.weather.dayTemperatureHigh": 21,
+        "watchface.weather.dayTemperatureLow": 12,
+        "watchface.weather.chanceOfPrecipitation": 20
+      },
+      "suffix": ""
+    },
+    {
+      "values": {
+        "watchface.weather.temperature": 18,
+        "watchface.weather.conditionName": "Partly cloudy",
+        "watchface.weather.dayTemperatureHigh": 21,
+        "watchface.weather.dayTemperatureLow": 12,
+        "watchface.weather.chanceOfPrecipitation": 20,
+        "watchface.inset.bottom": 150
+      },
+      "suffix": "-inset"
+    }
+  ]
+}

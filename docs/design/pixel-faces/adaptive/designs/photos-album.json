@@ -1,0 +1,582 @@
+{
+  "schema": "compose-ui-builder-document/v1-candidate",
+  "id": "photos-album-adaptive",
+  "title": "Photos face (adaptive)",
+  "revision": 0,
+  "catalogPin": {
+    "systemId": "wff-watchface",
+    "catalogRevision": "wff-v1",
+    "capabilityDigest": "candidate",
+    "nativeRuntimeId": "candidate"
+  },
+  "environment": {
+    "widthDp": 227,
+    "heightDp": 227,
+    "density": 2.0,
+    "theme": "dark",
+    "dynamicColor": false,
+    "locale": "en-US",
+    "fontScale": 1,
+    "layoutDirection": "ltr",
+    "windowPosture": "flat",
+    "browserZoomPercent": 100,
+    "animations": "settled",
+    "networkAccess": false,
+    "exportDevices": [
+      "id:wearos_large_round"
+    ]
+  },
+  "stateVariables": {},
+  "roots": [
+    "scene"
+  ],
+  "nodes": {
+    "album": {
+      "id": "album",
+      "componentId": "wff/photos-configuration",
+      "properties": {
+        "id": {
+          "type": "string",
+          "value": "album"
+        },
+        "configType": {
+          "type": "string",
+          "value": "MULTIPLE"
+        },
+        "displayName": {
+          "type": "string",
+          "value": "Photos"
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "photos-1": {
+      "id": "photos-1",
+      "componentId": "wff/photos",
+      "properties": {
+        "source": {
+          "type": "string",
+          "value": "[CONFIGURATION.album]"
+        },
+        "defaultImageResource": {
+          "type": "string",
+          "value": "photo_default"
+        },
+        "change": {
+          "type": "string",
+          "value": "TAP"
+        },
+        "width": {
+          "type": "int",
+          "value": 450
+        },
+        "height": {
+          "type": "int",
+          "value": 450
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "photo": {
+      "id": "photo",
+      "componentId": "wff/part-image",
+      "properties": {
+        "x": {
+          "type": "int",
+          "value": 0
+        },
+        "y": {
+          "type": "int",
+          "value": 0
+        },
+        "width": {
+          "type": "int",
+          "value": 450
+        },
+        "height": {
+          "type": "int",
+          "value": 450
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "variants": [
+          "photos-1"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "linear-gradient-1": {
+      "id": "linear-gradient-1",
+      "componentId": "wff/linear-gradient",
+      "properties": {
+        "startX": {
+          "type": "int",
+          "value": 0
+        },
+        "startY": {
+          "type": "int",
+          "value": 180
+        },
+        "endX": {
+          "type": "int",
+          "value": 0
+        },
+        "endY": {
+          "type": "int",
+          "value": 450
+        },
+        "colors": {
+          "type": "string",
+          "value": "#00000000 #b3000000 #e6000000"
+        },
+        "positions": {
+          "type": "string",
+          "value": "0 0.6 1"
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "fill-1": {
+      "id": "fill-1",
+      "componentId": "wff/fill",
+      "properties": {
+        "color": {
+          "type": "color",
+          "value": "#80000000"
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "content": [
+          "linear-gradient-1"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "shape-1": {
+      "id": "shape-1",
+      "componentId": "wff/shape",
+      "properties": {
+        "shape": {
+          "type": "string",
+          "value": "rectangle"
+        },
+        "x": {
+          "type": "int",
+          "value": 0
+        },
+        "y": {
+          "type": "int",
+          "value": 0
+        },
+        "width": {
+          "type": "int",
+          "value": 450
+        },
+        "height": {
+          "type": "int",
+          "value": 450
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "content": [
+          "fill-1"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "part-draw-1": {
+      "id": "part-draw-1",
+      "componentId": "wff/part-draw",
+      "properties": {
+        "shape": {
+          "type": "string",
+          "value": "none"
+        },
+        "x": {
+          "type": "int",
+          "value": 0
+        },
+        "y": {
+          "type": "int",
+          "value": 0
+        },
+        "width": {
+          "type": "int",
+          "value": 450
+        },
+        "height": {
+          "type": "int",
+          "value": 450
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "content": [
+          "shape-1"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "part-text-1": {
+      "id": "part-text-1",
+      "componentId": "wff/part-text",
+      "properties": {
+        "text": {
+          "type": "string",
+          "value": "%s %d %s"
+        },
+        "parameters": {
+          "type": "string",
+          "value": "[DAY_OF_WEEK_S]\n[DAY]\n[MONTH_S]"
+        },
+        "x": {
+          "type": "int",
+          "value": 125
+        },
+        "y": {
+          "type": "int",
+          "value": 230
+        },
+        "width": {
+          "type": "int",
+          "value": 200
+        },
+        "height": {
+          "type": "int",
+          "value": 32
+        },
+        "fontSize": {
+          "type": "int",
+          "value": 22
+        },
+        "color": {
+          "type": "color",
+          "value": "#ffffffff"
+        },
+        "align": {
+          "type": "string",
+          "value": "CENTER"
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "time-text-1": {
+      "id": "time-text-1",
+      "componentId": "wff/time-text",
+      "properties": {
+        "format": {
+          "type": "string",
+          "value": "HH:mm"
+        },
+        "hourFormat": {
+          "type": "string",
+          "value": "24"
+        },
+        "align": {
+          "type": "string",
+          "value": "CENTER"
+        },
+        "fontSize": {
+          "type": "int",
+          "value": 104
+        },
+        "color": {
+          "type": "color",
+          "value": "#ffffffff"
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "digital-clock-1": {
+      "id": "digital-clock-1",
+      "componentId": "wff/digital-clock",
+      "properties": {
+        "x": {
+          "type": "int",
+          "value": 0
+        },
+        "y": {
+          "type": "int",
+          "value": 255
+        },
+        "width": {
+          "type": "int",
+          "value": 450
+        },
+        "height": {
+          "type": "int",
+          "value": 120
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "texts": [
+          "time-text-1"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "part-text-2": {
+      "id": "part-text-2",
+      "componentId": "wff/part-text",
+      "properties": {
+        "text": {
+          "type": "string",
+          "value": "%d%%"
+        },
+        "parameters": {
+          "type": "string",
+          "value": "[BATTERY_PERCENT]"
+        },
+        "x": {
+          "type": "int",
+          "value": 125
+        },
+        "y": {
+          "type": "int",
+          "value": 370
+        },
+        "width": {
+          "type": "int",
+          "value": 200
+        },
+        "height": {
+          "type": "int",
+          "value": 30
+        },
+        "fontSize": {
+          "type": "int",
+          "value": 20
+        },
+        "color": {
+          "type": "color",
+          "value": "#ffe0e0e0"
+        },
+        "align": {
+          "type": "string",
+          "value": "CENTER"
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "configurations": {
+      "id": "configurations",
+      "componentId": "wff/user-configurations",
+      "properties": {},
+      "modifiers": [],
+      "slots": {
+        "content": [
+          "album"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "scene": {
+      "id": "scene",
+      "componentId": "wff/scene",
+      "properties": {
+        "width": {
+          "type": "int",
+          "value": 450
+        },
+        "height": {
+          "type": "int",
+          "value": 450
+        },
+        "clipShape": {
+          "type": "string",
+          "value": "CIRCLE"
+        },
+        "backgroundColor": {
+          "type": "color",
+          "value": "#ff000000"
+        },
+        "clockType": {
+          "type": "string",
+          "value": "DIGITAL"
+        },
+        "previewTime": {
+          "type": "string",
+          "value": "10:08:32"
+        },
+        "wffVersion": {
+          "type": "int",
+          "value": 4
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "content": [
+          "layout-states",
+          "photo",
+          "part-draw-1",
+          "adapt-time",
+          "adapt-battery"
+        ],
+        "face": [
+          "configurations"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "adapt-battery": {
+      "id": "adapt-battery",
+      "componentId": "wff/group",
+      "properties": {
+        "name": {
+          "type": "string",
+          "value": "adapt-battery"
+        },
+        "x": {
+          "type": "int",
+          "value": 0
+        },
+        "y": {
+          "type": "int",
+          "value": 0
+        },
+        "width": {
+          "type": "int",
+          "value": 450
+        },
+        "height": {
+          "type": "int",
+          "value": 450
+        },
+        "pivotX": {
+          "type": "float",
+          "value": 0.5
+        },
+        "pivotY": {
+          "type": "float",
+          "value": 0.5
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "content": [
+          "part-text-2",
+          "adapt-battery-inset-bottom"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "adapt-battery-inset-bottom": {
+      "id": "adapt-battery-inset-bottom",
+      "componentId": "rc/state-variant",
+      "properties": {
+        "state": {
+          "type": "string",
+          "value": "inset.bottom"
+        },
+        "windowEnd": {
+          "type": "float",
+          "value": 0.35
+        },
+        "alpha": {
+          "type": "int",
+          "value": 0
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "adapt-time": {
+      "id": "adapt-time",
+      "componentId": "wff/group",
+      "properties": {
+        "name": {
+          "type": "string",
+          "value": "adapt-time"
+        },
+        "x": {
+          "type": "int",
+          "value": 0
+        },
+        "y": {
+          "type": "int",
+          "value": 0
+        },
+        "width": {
+          "type": "int",
+          "value": 450
+        },
+        "height": {
+          "type": "int",
+          "value": 450
+        },
+        "pivotX": {
+          "type": "float",
+          "value": 0.5
+        },
+        "pivotY": {
+          "type": "float",
+          "value": 0.5
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "content": [
+          "part-text-1",
+          "digital-clock-1",
+          "adapt-time-inset-bottom"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "adapt-time-inset-bottom": {
+      "id": "adapt-time-inset-bottom",
+      "componentId": "rc/state-variant",
+      "properties": {
+        "state": {
+          "type": "string",
+          "value": "inset.bottom"
+        },
+        "windowEnd": {
+          "type": "float",
+          "value": 0.8
+        },
+        "y": {
+          "type": "int",
+          "value": -80
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "layout-states": {
+      "id": "layout-states",
+      "componentId": "rc/layout-states",
+      "properties": {
+        "insetBottom": {
+          "type": "int",
+          "value": 150
+        },
+        "insetDurationMs": {
+          "type": "int",
+          "value": 250
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "renders": [
+    {
+      "suffix": ""
+    },
+    {
+      "suffix": "-inset",
+      "values": {
+        "watchface.inset.bottom": 150
+      }
+    }
+  ],
+  "images": {
+    "watchface.photos.album.0": "../../designs/photos-album.sample.png",
+    "watchface.photos.album.1": "../../designs/photos-album.sample-2.png"
+  }
+}

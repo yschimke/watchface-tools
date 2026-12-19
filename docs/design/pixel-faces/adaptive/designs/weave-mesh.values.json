@@ -1,0 +1,19 @@
+{
+  "renders": [
+    {
+      "values": {
+        "watchface.complication.1.text": "72",
+        "watchface.complication.2.text": "64%"
+      },
+      "suffix": ""
+    },
+    {
+      "values": {
+        "watchface.complication.1.text": "72",
+        "watchface.complication.2.text": "64%",
+        "watchface.inset.bottom": 150
+      },
+      "suffix": "-inset"
+    }
+  ]
+}

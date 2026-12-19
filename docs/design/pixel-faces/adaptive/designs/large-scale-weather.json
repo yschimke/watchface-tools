@@ -1,0 +1,638 @@
+{
+  "schema": "compose-ui-builder-document/v1-candidate",
+  "id": "large-scale-weather-adaptive",
+  "title": "Large Scale-style weather (adaptive)",
+  "revision": 0,
+  "catalogPin": {
+    "systemId": "wff-watchface",
+    "catalogRevision": "wff-v1",
+    "capabilityDigest": "candidate",
+    "nativeRuntimeId": "candidate"
+  },
+  "environment": {
+    "widthDp": 227,
+    "heightDp": 227,
+    "density": 2.0,
+    "theme": "dark",
+    "dynamicColor": false,
+    "locale": "en-US",
+    "fontScale": 1,
+    "layoutDirection": "ltr",
+    "windowPosture": "flat",
+    "browserZoomPercent": 100,
+    "animations": "settled",
+    "networkAccess": false,
+    "exportDevices": [
+      "id:wearos_large_round"
+    ]
+  },
+  "stateVariables": {},
+  "roots": [
+    "scene"
+  ],
+  "nodes": {
+    "part-text-1": {
+      "id": "part-text-1",
+      "componentId": "wff/part-text",
+      "properties": {
+        "text": {
+          "type": "string",
+          "value": "%s %d"
+        },
+        "parameters": {
+          "type": "string",
+          "value": "[DAY_OF_WEEK_S]\n[DAY]"
+        },
+        "x": {
+          "type": "int",
+          "value": 105
+        },
+        "y": {
+          "type": "int",
+          "value": 60
+        },
+        "width": {
+          "type": "int",
+          "value": 240
+        },
+        "height": {
+          "type": "int",
+          "value": 36
+        },
+        "fontSize": {
+          "type": "int",
+          "value": 26
+        },
+        "color": {
+          "type": "color",
+          "value": "#ffb0bec5"
+        },
+        "align": {
+          "type": "string",
+          "value": "CENTER"
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "time-text-1": {
+      "id": "time-text-1",
+      "componentId": "wff/time-text",
+      "properties": {
+        "format": {
+          "type": "string",
+          "value": "HH:mm"
+        },
+        "hourFormat": {
+          "type": "string",
+          "value": "24"
+        },
+        "align": {
+          "type": "string",
+          "value": "CENTER"
+        },
+        "fontSize": {
+          "type": "int",
+          "value": 138
+        },
+        "color": {
+          "type": "color",
+          "value": "#ffffffff"
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "digital-clock-1": {
+      "id": "digital-clock-1",
+      "componentId": "wff/digital-clock",
+      "properties": {
+        "x": {
+          "type": "int",
+          "value": 0
+        },
+        "y": {
+          "type": "int",
+          "value": 100
+        },
+        "width": {
+          "type": "int",
+          "value": 450
+        },
+        "height": {
+          "type": "int",
+          "value": 160
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "texts": [
+          "time-text-1"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "part-text-2": {
+      "id": "part-text-2",
+      "componentId": "wff/part-text",
+      "properties": {
+        "text": {
+          "type": "string",
+          "value": "%d\u00b0"
+        },
+        "parameters": {
+          "type": "string",
+          "value": "[WEATHER.TEMPERATURE]"
+        },
+        "x": {
+          "type": "int",
+          "value": 60
+        },
+        "y": {
+          "type": "int",
+          "value": 270
+        },
+        "width": {
+          "type": "int",
+          "value": 150
+        },
+        "height": {
+          "type": "int",
+          "value": 80
+        },
+        "fontSize": {
+          "type": "int",
+          "value": 72
+        },
+        "color": {
+          "type": "color",
+          "value": "#ffffcc80"
+        },
+        "align": {
+          "type": "string",
+          "value": "END"
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "part-text-3": {
+      "id": "part-text-3",
+      "componentId": "wff/part-text",
+      "properties": {
+        "text": {
+          "type": "string",
+          "value": "%s"
+        },
+        "parameters": {
+          "type": "string",
+          "value": "[WEATHER.CONDITION_NAME]"
+        },
+        "x": {
+          "type": "int",
+          "value": 225
+        },
+        "y": {
+          "type": "int",
+          "value": 280
+        },
+        "width": {
+          "type": "int",
+          "value": 180
+        },
+        "height": {
+          "type": "int",
+          "value": 32
+        },
+        "fontSize": {
+          "type": "int",
+          "value": 24
+        },
+        "color": {
+          "type": "color",
+          "value": "#ffe0e0e0"
+        },
+        "align": {
+          "type": "string",
+          "value": "START"
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "part-text-4": {
+      "id": "part-text-4",
+      "componentId": "wff/part-text",
+      "properties": {
+        "text": {
+          "type": "string",
+          "value": "H %d\u00b0  L %d\u00b0"
+        },
+        "parameters": {
+          "type": "string",
+          "value": "[WEATHER.DAY_TEMPERATURE_HIGH]\n[WEATHER.DAY_TEMPERATURE_LOW]"
+        },
+        "x": {
+          "type": "int",
+          "value": 225
+        },
+        "y": {
+          "type": "int",
+          "value": 312
+        },
+        "width": {
+          "type": "int",
+          "value": 180
+        },
+        "height": {
+          "type": "int",
+          "value": 30
+        },
+        "fontSize": {
+          "type": "int",
+          "value": 22
+        },
+        "color": {
+          "type": "color",
+          "value": "#ff90a4ae"
+        },
+        "align": {
+          "type": "string",
+          "value": "START"
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "part-text-5": {
+      "id": "part-text-5",
+      "componentId": "wff/part-text",
+      "properties": {
+        "text": {
+          "type": "string",
+          "value": "%d%% rain"
+        },
+        "parameters": {
+          "type": "string",
+          "value": "[WEATHER.CHANCE_OF_PRECIPITATION]"
+        },
+        "x": {
+          "type": "int",
+          "value": 125
+        },
+        "y": {
+          "type": "int",
+          "value": 360
+        },
+        "width": {
+          "type": "int",
+          "value": 200
+        },
+        "height": {
+          "type": "int",
+          "value": 30
+        },
+        "fontSize": {
+          "type": "int",
+          "value": 20
+        },
+        "color": {
+          "type": "color",
+          "value": "#ff81d4fa"
+        },
+        "align": {
+          "type": "string",
+          "value": "CENTER"
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "scene": {
+      "id": "scene",
+      "componentId": "wff/scene",
+      "properties": {
+        "width": {
+          "type": "int",
+          "value": 450
+        },
+        "height": {
+          "type": "int",
+          "value": 450
+        },
+        "clipShape": {
+          "type": "string",
+          "value": "CIRCLE"
+        },
+        "backgroundColor": {
+          "type": "color",
+          "value": "#ff000000"
+        },
+        "clockType": {
+          "type": "string",
+          "value": "DIGITAL"
+        },
+        "previewTime": {
+          "type": "string",
+          "value": "10:08:32"
+        },
+        "wffVersion": {
+          "type": "int",
+          "value": 4
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "content": [
+          "layout-states",
+          "adapt-date",
+          "adapt-time",
+          "adapt-weather",
+          "adapt-rain"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "adapt-rain": {
+      "id": "adapt-rain",
+      "componentId": "wff/group",
+      "properties": {
+        "name": {
+          "type": "string",
+          "value": "adapt-rain"
+        },
+        "x": {
+          "type": "int",
+          "value": 0
+        },
+        "y": {
+          "type": "int",
+          "value": 0
+        },
+        "width": {
+          "type": "int",
+          "value": 450
+        },
+        "height": {
+          "type": "int",
+          "value": 450
+        },
+        "pivotX": {
+          "type": "float",
+          "value": 0.5
+        },
+        "pivotY": {
+          "type": "float",
+          "value": 0.5
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "content": [
+          "part-text-5",
+          "adapt-rain-inset-bottom"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "adapt-rain-inset-bottom": {
+      "id": "adapt-rain-inset-bottom",
+      "componentId": "rc/state-variant",
+      "properties": {
+        "state": {
+          "type": "string",
+          "value": "inset.bottom"
+        },
+        "windowEnd": {
+          "type": "float",
+          "value": 0.35
+        },
+        "alpha": {
+          "type": "int",
+          "value": 0
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "adapt-date": {
+      "id": "adapt-date",
+      "componentId": "wff/group",
+      "properties": {
+        "name": {
+          "type": "string",
+          "value": "adapt-date"
+        },
+        "x": {
+          "type": "int",
+          "value": 0
+        },
+        "y": {
+          "type": "int",
+          "value": 0
+        },
+        "width": {
+          "type": "int",
+          "value": 450
+        },
+        "height": {
+          "type": "int",
+          "value": 450
+        },
+        "pivotX": {
+          "type": "float",
+          "value": 0.5
+        },
+        "pivotY": {
+          "type": "float",
+          "value": 0.5
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "content": [
+          "part-text-1",
+          "adapt-date-inset-bottom"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "adapt-date-inset-bottom": {
+      "id": "adapt-date-inset-bottom",
+      "componentId": "rc/state-variant",
+      "properties": {
+        "state": {
+          "type": "string",
+          "value": "inset.bottom"
+        },
+        "windowEnd": {
+          "type": "float",
+          "value": 0.7
+        },
+        "y": {
+          "type": "int",
+          "value": -4
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "adapt-time": {
+      "id": "adapt-time",
+      "componentId": "wff/group",
+      "properties": {
+        "name": {
+          "type": "string",
+          "value": "adapt-time"
+        },
+        "x": {
+          "type": "int",
+          "value": 0
+        },
+        "y": {
+          "type": "int",
+          "value": 0
+        },
+        "width": {
+          "type": "int",
+          "value": 450
+        },
+        "height": {
+          "type": "int",
+          "value": 450
+        },
+        "pivotX": {
+          "type": "float",
+          "value": 0.5
+        },
+        "pivotY": {
+          "type": "float",
+          "value": 0.5
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "content": [
+          "digital-clock-1",
+          "adapt-time-inset-bottom"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "adapt-time-inset-bottom": {
+      "id": "adapt-time-inset-bottom",
+      "componentId": "rc/state-variant",
+      "properties": {
+        "state": {
+          "type": "string",
+          "value": "inset.bottom"
+        },
+        "windowEnd": {
+          "type": "float",
+          "value": 0.7
+        },
+        "y": {
+          "type": "int",
+          "value": -40
+        },
+        "scale": {
+          "type": "float",
+          "value": 0.66
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "adapt-weather": {
+      "id": "adapt-weather",
+      "componentId": "wff/group",
+      "properties": {
+        "name": {
+          "type": "string",
+          "value": "adapt-weather"
+        },
+        "x": {
+          "type": "int",
+          "value": 0
+        },
+        "y": {
+          "type": "int",
+          "value": 0
+        },
+        "width": {
+          "type": "int",
+          "value": 450
+        },
+        "height": {
+          "type": "int",
+          "value": 450
+        },
+        "pivotX": {
+          "type": "float",
+          "value": 0.5
+        },
+        "pivotY": {
+          "type": "float",
+          "value": 0.5
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "content": [
+          "part-text-2",
+          "part-text-3",
+          "part-text-4",
+          "adapt-weather-inset-bottom"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "adapt-weather-inset-bottom": {
+      "id": "adapt-weather-inset-bottom",
+      "componentId": "rc/state-variant",
+      "properties": {
+        "state": {
+          "type": "string",
+          "value": "inset.bottom"
+        },
+        "windowStart": {
+          "type": "float",
+          "value": 0.15
+        },
+        "y": {
+          "type": "int",
+          "value": -50
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "layout-states": {
+      "id": "layout-states",
+      "componentId": "rc/layout-states",
+      "properties": {
+        "insetBottom": {
+          "type": "int",
+          "value": 150
+        },
+        "insetDurationMs": {
+          "type": "int",
+          "value": 250
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    }
+  }
+}
