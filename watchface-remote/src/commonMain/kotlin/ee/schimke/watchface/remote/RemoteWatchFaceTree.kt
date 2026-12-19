@@ -124,6 +124,29 @@ internal class LayoutStates(
      * states the tree's `rc/state-variant`s name.
      */
     fun from(scene: WatchFaceNode): LayoutStates {
+      val declared = DeclaredStates.of(scene)
+      return LayoutStates(
+        declared.insetBottom,
+        declared.insetDurationMillis,
+        declared.expandedDurationMillis,
+        declared.ids,
+      )
+    }
+  }
+}
+
+/**
+ * What a design says about its layout states: the ids its `rc/state-variant`s name, in document
+ * order, and the first `rc/layout-states` in its content's values (or the defaults without one).
+ */
+internal class DeclaredStates(
+  val ids: List<String>,
+  val insetBottom: Float,
+  val insetDurationMillis: Int,
+  val expandedDurationMillis: Int,
+) {
+  companion object {
+    fun of(scene: WatchFaceNode): DeclaredStates {
       fun all(node: WatchFaceNode): Sequence<WatchFaceNode> =
         sequenceOf(node) + node.slots.values.flatten().asSequence().flatMap(::all)
       val nodes = scene.slots["content"].orEmpty().asSequence().flatMap(::all)
@@ -133,14 +156,13 @@ internal class LayoutStates(
           .mapNotNull { it.properties["state"]?.trim() }
           .toList()
       val values = nodes.firstOrNull { it.component == "rc/layout-states" }?.properties.orEmpty()
-      return LayoutStates(
+      fun millis(name: String) = values[name]?.trim()?.toFloatOrNull()?.toInt()?.takeIf { it >= 0 }
+      return DeclaredStates(
+        ids,
         values["insetBottom"]?.trim()?.toFloatOrNull()?.takeIf { it > 0f }
           ?: WatchFaceStates.DEFAULT_INSET_BOTTOM,
-        values["insetDurationMs"]?.trim()?.toFloatOrNull()?.toInt()?.takeIf { it >= 0 }
-          ?: WatchFaceStates.DEFAULT_INSET_DURATION_MS,
-        values["expandedDurationMs"]?.trim()?.toFloatOrNull()?.toInt()?.takeIf { it >= 0 }
-          ?: WatchFaceStates.DEFAULT_EXPANDED_DURATION_MS,
-        ids,
+        millis("insetDurationMs") ?: WatchFaceStates.DEFAULT_INSET_DURATION_MS,
+        millis("expandedDurationMs") ?: WatchFaceStates.DEFAULT_EXPANDED_DURATION_MS,
       )
     }
   }

@@ -226,6 +226,19 @@ durations, and an `rc/state-variant` child of a `wff/group` or `wff/complication
 WFF keeps out of groups) is its pose; the
 `adaptive-watch-face` template shows both. The WFF lane drops them and plays the face at rest.
 
+`WatchFaceAdaptive.of(design)` is what the face tells its host, published beside the document as
+`adaptive.json`: the bottom inset its poses are authored for (`max`, the largest it makes room
+for), the slots it may expand, and the channels it reads, highest priority first. A host expands
+only the slots listed.
+
+```json
+{
+  "insets": { "bottom": { "authored": 150, "max": 150, "durationMs": 250 } },
+  "expandable": [ { "slot": 2, "durationMs": 450 } ],
+  "channels": ["inset.bottom", "complication.2.expanded"]
+}
+```
+
 The editor's named values (`watchface.editing*`) are proposed in
 [`docs/design/adaptive-layout.md`](../docs/design/adaptive-layout.md) and not read yet.
 

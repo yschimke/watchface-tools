@@ -14,19 +14,43 @@ import org.jetbrains.skia.Image
 
 /** The Remote Compose profiles a watch face is captured under. */
 public object WatchFaceProfiles {
-  /** AndroidX's player at the current document level: every WFF component draws under it. */
-  public val STANDARD: Profile = RcPlatformProfiles.ANDROIDX
+  /**
+   * Exactly the operations a released AndroidX player reads, at the current document level. Curved
+   * text falls back to placing each glyph itself under it. A document captured under [STANDARD] is
+   * brought down to this by rc-players' `adaptTo(RcTargetProfiles.ANDROIDX)`.
+   */
+  public val PORTABLE: Profile = RcPlatformProfiles.ANDROIDX
+
+  /**
+   * [PORTABLE] plus `DrawTextOnCircle`, which AndroidX's writer can produce but its released
+   * players register no reader for (androidx-main enabled one in `79a5f0ae90c`). The players wft
+   * draws with read it, and curved text set from the font reads better than glyphs placed by an
+   * estimated advance. Every WFF component draws under it.
+   */
+  public val STANDARD: Profile = withTextOnCircle(PORTABLE)
 
   /**
    * [STANDARD] plus AndroidX's experimental operations, for a design's own components that use
    * them. Every component in this library draws under [STANDARD].
    */
   public val EXPERIMENTAL: Profile =
-    Profile(
-      STANDARD.apiLevel,
-      STANDARD.operationsProfiles or RcProfiles.PROFILE_EXPERIMENTAL,
-      STANDARD.profileFactory,
+    withTextOnCircle(
+      Profile(
+        PORTABLE.apiLevel,
+        PORTABLE.operationsProfiles or RcProfiles.PROFILE_EXPERIMENTAL,
+        PORTABLE.profileFactory,
+      ),
     )
+
+  private fun withTextOnCircle(base: Profile): Profile {
+    val operations = base.supportedOperations + DRAW_TEXT_ON_CIRCLE
+    return Profile(
+      base.apiLevel,
+      base.operationsProfiles,
+      Profile.SupportedOperationsProvider { operations },
+      base.profileFactory,
+    )
+  }
 }
 
 /**

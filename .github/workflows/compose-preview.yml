@@ -53,7 +53,7 @@ jobs:
           # Robolectric renders at :push-app's SDK 36, which needs JDK 21+.
           java-version: 21.0.13+100000002.0.LTS
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
-      - uses: yschimke/compose-ai-tools/.github/actions/apply@5141363eebcfa248bf9cc041133c249c2a932340 # v2.113.3
+      - uses: yschimke/compose-ai-tools/.github/actions/apply@5110bbf63293def59ab23ee2413e2d404b39fb18 # v2.113.4
         with:
           # Composable previews only: no resource, accessibility or notification pipelines.
           only: compose
