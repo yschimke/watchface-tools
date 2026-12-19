@@ -154,6 +154,8 @@ private fun pose(variant: WatchFaceNode, props: Props, context: TreeContext): Wa
     x = props.float("x"),
     y = props.float("y"),
     scale = props.float("scale"),
+    // WFF's 0..255, as the group's own `alpha`.
+    alpha = props.float("alpha")?.let { (it / 255f).coerceIn(0f, 1f) },
     windowStart = if (valid) start else 0f,
     windowEnd = if (valid) end else 1f,
   )
@@ -472,7 +474,7 @@ private fun Group(node: WatchFaceNode, live: LiveNode, context: TreeContext) {
     pivotY = live.float("pivotY", 0.5f),
     scaleX = posed(live.float("scaleX", 1f), poses) { it.scale },
     scaleY = posed(live.float("scaleY", 1f), poses) { it.scale },
-    alpha = shown.live,
+    alpha = posedAlpha(shown.live, poses),
     hiddenInAmbient = shown.hiddenInAmbient,
     shownOnlyInAmbient = shown.shownOnlyInAmbient,
   ) {
@@ -1124,7 +1126,7 @@ private fun ComplicationSlot(node: WatchFaceNode, p: Props, context: TreeContext
     pivotY = live.float("pivotY", 0.5f),
     scaleX = posed(1f, poses) { it.scale },
     scaleY = posed(1f, poses) { it.scale },
-    alpha = shown.live,
+    alpha = posedAlpha(shown.live, poses),
     hiddenInAmbient = shown.hiddenInAmbient,
     shownOnlyInAmbient = shown.shownOnlyInAmbient,
     // A complication's drawing stays inside its slot, or the bounding box it states.
