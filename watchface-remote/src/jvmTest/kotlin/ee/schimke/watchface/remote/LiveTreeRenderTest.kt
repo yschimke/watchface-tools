@@ -331,6 +331,14 @@ class LiveTreeRenderTest {
         "<Expressions><Expression name=\"lo\">[BATTERY_PERCENT] &lt; 20</Expression></Expressions>",
       ),
     )
+    // A CDATA body that spans lines, as a hand-written face writes a long one.
+    assertEquals(
+      listOf("busy" to "[STEP_COUNT] > 100 &&\n  [HEART_RATE] > 90"),
+      namedExpressions(
+        "<Expressions><Expression name=\"busy\"><![CDATA[[STEP_COUNT] > 100 &&\n" +
+          "  [HEART_RATE] > 90]]></Expression></Expressions>",
+      ),
+    )
   }
 
   private val themes =

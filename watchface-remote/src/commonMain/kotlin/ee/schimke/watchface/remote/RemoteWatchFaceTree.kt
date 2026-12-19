@@ -629,9 +629,9 @@ private fun ShownWhile(branch: WatchFaceNode, shown: RemoteBoolean, context: Tre
 
 /** The `<Expression name="…">` definitions in a raw `<Expressions>` block. */
 internal fun namedExpressions(xml: String): List<Pair<String, String>> =
+  // `[\s\S]` spans lines on every platform; RegexOption.DOT_MATCHES_ALL is JVM-only.
   Regex(
-      """<Expression\s+name\s*=\s*["']([^"']+)["']\s*>\s*(?:<!\[CDATA\[(.*?)]]>|([^<]*))\s*</Expression>""",
-      RegexOption.DOT_MATCHES_ALL,
+      """<Expression\s+name\s*=\s*["']([^"']+)["']\s*>\s*(?:<!\[CDATA\[([\s\S]*?)]]>|([^<]*))\s*</Expression>""",
     )
     .findAll(xml)
     .map { it.groupValues[1] to decodeXml(it.groupValues[2].ifEmpty { it.groupValues[3] }).trim() }
