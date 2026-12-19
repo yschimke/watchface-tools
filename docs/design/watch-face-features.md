@@ -180,7 +180,11 @@ original Pixel-style recreation rendered before (at `main`) and after in
     player's frame rate, straight from its old value to its new one;
   - a sweep gradient whose angles are expressions (drawn at their static angles), and gradients
     held as raw XML;
-  - `<Photos>` `change` events: the host sets `watchface.photos.<id>` to the photo to show;
+  - an AMBIENT `<Variant>` of an `rc/…` component's property other than a colour (its colours
+    blend on `watchface.ambient`, and an enclosing group's opacity fades it);
+  - `<Photos>` `change` events, except a `TAP` over two or more photos the design ships
+    (`watchface.photos.<id>.0`, `.1`, …), which the document steps through itself: the host sets
+    `watchface.photos.<id>` to the photo to show;
   - `<Launch>`, and raw WFF.
 - Bitmap resources, hand bitmaps, glyph bitmaps and photos are named bitmaps the host supplies
   (`watchface.resource.<name>`, `watchface.photos.<id>`): the document does not carry the design's

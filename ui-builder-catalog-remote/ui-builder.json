@@ -3197,7 +3197,13 @@
           "WffDrawable",
           "RemoteComposeOnly"
         ],
-        "slots": {},
+        "slots": {
+          "variants": {
+            "acceptedTraits": [
+              "WffVariant"
+            ]
+          }
+        },
         "properties": [
           {
             "name": "value",
@@ -3291,7 +3297,13 @@
           "WffDrawable",
           "RemoteComposeOnly"
         ],
-        "slots": {},
+        "slots": {
+          "variants": {
+            "acceptedTraits": [
+              "WffVariant"
+            ]
+          }
+        },
         "properties": [
           {
             "name": "slot",
@@ -3365,7 +3377,13 @@
           "WffDrawable",
           "RemoteComposeOnly"
         ],
-        "slots": {},
+        "slots": {
+          "variants": {
+            "acceptedTraits": [
+              "WffVariant"
+            ]
+          }
+        },
         "properties": [
           {
             "name": "divisions",
@@ -3496,7 +3514,13 @@
           "WffDrawable",
           "RemoteComposeOnly"
         ],
-        "slots": {},
+        "slots": {
+          "variants": {
+            "acceptedTraits": [
+              "WffVariant"
+            ]
+          }
+        },
         "properties": [
           {
             "name": "labels",
@@ -3595,7 +3619,13 @@
           "WffDrawable",
           "RemoteComposeOnly"
         ],
-        "slots": {},
+        "slots": {
+          "variants": {
+            "acceptedTraits": [
+              "WffVariant"
+            ]
+          }
+        },
         "properties": [
           {
             "name": "value",
@@ -3686,7 +3716,13 @@
           "WffDrawable",
           "RemoteComposeOnly"
         ],
-        "slots": {},
+        "slots": {
+          "variants": {
+            "acceptedTraits": [
+              "WffVariant"
+            ]
+          }
+        },
         "properties": [
           {
             "name": "centerX",
@@ -3750,7 +3786,13 @@
           "WffDrawable",
           "RemoteComposeOnly"
         ],
-        "slots": {},
+        "slots": {
+          "variants": {
+            "acceptedTraits": [
+              "WffVariant"
+            ]
+          }
+        },
         "properties": [
           {
             "name": "value",
@@ -3909,7 +3951,13 @@
           "WffDrawable",
           "RemoteComposeOnly"
         ],
-        "slots": {},
+        "slots": {
+          "variants": {
+            "acceptedTraits": [
+              "WffVariant"
+            ]
+          }
+        },
         "properties": [
           {
             "name": "centerX",
@@ -3990,7 +4038,13 @@
           "WffDrawable",
           "RemoteComposeOnly"
         ],
-        "slots": {},
+        "slots": {
+          "variants": {
+            "acceptedTraits": [
+              "WffVariant"
+            ]
+          }
+        },
         "properties": [
           {
             "name": "shape",
@@ -4154,7 +4208,13 @@
           "WffDrawable",
           "RemoteComposeOnly"
         ],
-        "slots": {},
+        "slots": {
+          "variants": {
+            "acceptedTraits": [
+              "WffVariant"
+            ]
+          }
+        },
         "properties": [
           {
             "name": "x",
@@ -4257,7 +4317,13 @@
           "WffDrawable",
           "RemoteComposeOnly"
         ],
-        "slots": {},
+        "slots": {
+          "variants": {
+            "acceptedTraits": [
+              "WffVariant"
+            ]
+          }
+        },
         "properties": [
           {
             "name": "action",
@@ -4324,7 +4390,13 @@
           "WffDrawable",
           "RemoteComposeOnly"
         ],
-        "slots": {},
+        "slots": {
+          "variants": {
+            "acceptedTraits": [
+              "WffVariant"
+            ]
+          }
+        },
         "properties": [
           {
             "name": "progress",
@@ -4393,7 +4465,13 @@
           "WffDrawable",
           "RemoteComposeOnly"
         ],
-        "slots": {},
+        "slots": {
+          "variants": {
+            "acceptedTraits": [
+              "WffVariant"
+            ]
+          }
+        },
         "properties": [
           {
             "name": "centerX",
@@ -4450,7 +4528,13 @@
           "WffDrawable",
           "RemoteComposeOnly"
         ],
-        "slots": {},
+        "slots": {
+          "variants": {
+            "acceptedTraits": [
+              "WffVariant"
+            ]
+          }
+        },
         "properties": [
           {
             "name": "centerX",
@@ -4501,7 +4585,13 @@
           "WffDrawable",
           "RemoteComposeOnly"
         ],
-        "slots": {},
+        "slots": {
+          "variants": {
+            "acceptedTraits": [
+              "WffVariant"
+            ]
+          }
+        },
         "properties": [
           {
             "name": "count",
@@ -4589,7 +4679,13 @@
           "WffDrawable",
           "RemoteComposeOnly"
         ],
-        "slots": {},
+        "slots": {
+          "variants": {
+            "acceptedTraits": [
+              "WffVariant"
+            ]
+          }
+        },
         "properties": [
           {
             "name": "text",
@@ -4674,7 +4770,13 @@
           "WffDrawable",
           "RemoteComposeOnly"
         ],
-        "slots": {},
+        "slots": {
+          "variants": {
+            "acceptedTraits": [
+              "WffVariant"
+            ]
+          }
+        },
         "properties": [
           {
             "name": "label",
@@ -4743,7 +4845,13 @@
           "WffDrawable",
           "RemoteComposeOnly"
         ],
-        "slots": {},
+        "slots": {
+          "variants": {
+            "acceptedTraits": [
+              "WffVariant"
+            ]
+          }
+        },
         "properties": [
           {
             "name": "centerX",
@@ -4801,7 +4909,13 @@
           "WffDrawable",
           "RemoteComposeOnly"
         ],
-        "slots": {},
+        "slots": {
+          "variants": {
+            "acceptedTraits": [
+              "WffVariant"
+            ]
+          }
+        },
         "properties": [
           {
             "name": "pattern",
@@ -4869,7 +4983,13 @@
           "WffDrawable",
           "RemoteComposeOnly"
         ],
-        "slots": {},
+        "slots": {
+          "variants": {
+            "acceptedTraits": [
+              "WffVariant"
+            ]
+          }
+        },
         "properties": [
           {
             "name": "centerX",
@@ -4921,7 +5041,13 @@
           "WffDrawable",
           "RemoteComposeOnly"
         ],
-        "slots": {},
+        "slots": {
+          "variants": {
+            "acceptedTraits": [
+              "WffVariant"
+            ]
+          }
+        },
         "properties": [
           {
             "name": "centerX",
@@ -5024,7 +5150,13 @@
           "WffDrawable",
           "RemoteComposeOnly"
         ],
-        "slots": {},
+        "slots": {
+          "variants": {
+            "acceptedTraits": [
+              "WffVariant"
+            ]
+          }
+        },
         "properties": [
           {
             "name": "style",
@@ -5108,7 +5240,13 @@
           "WffDrawable",
           "RemoteComposeOnly"
         ],
-        "slots": {},
+        "slots": {
+          "variants": {
+            "acceptedTraits": [
+              "WffVariant"
+            ]
+          }
+        },
         "properties": [
           {
             "name": "numerals",
@@ -5204,7 +5342,13 @@
           "WffDrawable",
           "RemoteComposeOnly"
         ],
-        "slots": {},
+        "slots": {
+          "variants": {
+            "acceptedTraits": [
+              "WffVariant"
+            ]
+          }
+        },
         "properties": [
           {
             "name": "centerX",
@@ -5256,7 +5400,13 @@
           "WffDrawable",
           "RemoteComposeOnly"
         ],
-        "slots": {},
+        "slots": {
+          "variants": {
+            "acceptedTraits": [
+              "WffVariant"
+            ]
+          }
+        },
         "properties": [
           {
             "name": "centerX",
@@ -5314,7 +5464,13 @@
           "WffDrawable",
           "RemoteComposeOnly"
         ],
-        "slots": {},
+        "slots": {
+          "variants": {
+            "acceptedTraits": [
+              "WffVariant"
+            ]
+          }
+        },
         "properties": [
           {
             "name": "style",
@@ -5400,7 +5556,13 @@
           "WffDrawable",
           "RemoteComposeOnly"
         ],
-        "slots": {},
+        "slots": {
+          "variants": {
+            "acceptedTraits": [
+              "WffVariant"
+            ]
+          }
+        },
         "properties": [
           {
             "name": "style",
@@ -5477,7 +5639,13 @@
           "WffDrawable",
           "RemoteComposeOnly"
         ],
-        "slots": {},
+        "slots": {
+          "variants": {
+            "acceptedTraits": [
+              "WffVariant"
+            ]
+          }
+        },
         "properties": [
           {
             "name": "centerX",
@@ -5529,7 +5697,13 @@
           "WffDrawable",
           "RemoteComposeOnly"
         ],
-        "slots": {},
+        "slots": {
+          "variants": {
+            "acceptedTraits": [
+              "WffVariant"
+            ]
+          }
+        },
         "properties": [
           {
             "name": "x",
@@ -5612,7 +5786,13 @@
           "WffDrawable",
           "RemoteComposeOnly"
         ],
-        "slots": {},
+        "slots": {
+          "variants": {
+            "acceptedTraits": [
+              "WffVariant"
+            ]
+          }
+        },
         "properties": [
           {
             "name": "centerX",
@@ -5669,7 +5849,13 @@
           "WffDrawable",
           "RemoteComposeOnly"
         ],
-        "slots": {},
+        "slots": {
+          "variants": {
+            "acceptedTraits": [
+              "WffVariant"
+            ]
+          }
+        },
         "properties": [
           {
             "name": "centerX",
@@ -5732,7 +5918,13 @@
           "WffDrawable",
           "RemoteComposeOnly"
         ],
-        "slots": {},
+        "slots": {
+          "variants": {
+            "acceptedTraits": [
+              "WffVariant"
+            ]
+          }
+        },
         "properties": [
           {
             "name": "centerX",
@@ -5813,7 +6005,13 @@
           "WffDrawable",
           "RemoteComposeOnly"
         ],
-        "slots": {},
+        "slots": {
+          "variants": {
+            "acceptedTraits": [
+              "WffVariant"
+            ]
+          }
+        },
         "properties": [
           {
             "name": "centerX",
@@ -5875,7 +6073,13 @@
           "WffDrawable",
           "RemoteComposeOnly"
         ],
-        "slots": {},
+        "slots": {
+          "variants": {
+            "acceptedTraits": [
+              "WffVariant"
+            ]
+          }
+        },
         "properties": [
           {
             "name": "kind",
@@ -5951,7 +6155,13 @@
           "WffDrawable",
           "RemoteComposeOnly"
         ],
-        "slots": {},
+        "slots": {
+          "variants": {
+            "acceptedTraits": [
+              "WffVariant"
+            ]
+          }
+        },
         "properties": [
           {
             "name": "centerX",
@@ -6007,7 +6217,13 @@
           "WffDrawable",
           "RemoteComposeOnly"
         ],
-        "slots": {},
+        "slots": {
+          "variants": {
+            "acceptedTraits": [
+              "WffVariant"
+            ]
+          }
+        },
         "properties": [
           {
             "name": "centerX",
@@ -6075,7 +6291,13 @@
           "WffDrawable",
           "RemoteComposeOnly"
         ],
-        "slots": {},
+        "slots": {
+          "variants": {
+            "acceptedTraits": [
+              "WffVariant"
+            ]
+          }
+        },
         "properties": [
           {
             "name": "centerX",
@@ -6157,7 +6379,13 @@
           "WffDrawable",
           "RemoteComposeOnly"
         ],
-        "slots": {},
+        "slots": {
+          "variants": {
+            "acceptedTraits": [
+              "WffVariant"
+            ]
+          }
+        },
         "properties": [
           {
             "name": "centerX",
@@ -6232,7 +6460,13 @@
           "WffDrawable",
           "RemoteComposeOnly"
         ],
-        "slots": {},
+        "slots": {
+          "variants": {
+            "acceptedTraits": [
+              "WffVariant"
+            ]
+          }
+        },
         "properties": [
           {
             "name": "x",
@@ -6331,7 +6565,13 @@
           "WffDrawable",
           "RemoteComposeOnly"
         ],
-        "slots": {},
+        "slots": {
+          "variants": {
+            "acceptedTraits": [
+              "WffVariant"
+            ]
+          }
+        },
         "properties": [
           {
             "name": "centerX",
@@ -6406,7 +6646,13 @@
           "WffDrawable",
           "RemoteComposeOnly"
         ],
-        "slots": {},
+        "slots": {
+          "variants": {
+            "acceptedTraits": [
+              "WffVariant"
+            ]
+          }
+        },
         "properties": [
           {
             "name": "centerX",
@@ -6468,7 +6714,13 @@
           "WffDrawable",
           "RemoteComposeOnly"
         ],
-        "slots": {},
+        "slots": {
+          "variants": {
+            "acceptedTraits": [
+              "WffVariant"
+            ]
+          }
+        },
         "properties": [
           {
             "name": "x",
@@ -6547,7 +6799,13 @@
           "WffDrawable",
           "RemoteComposeOnly"
         ],
-        "slots": {},
+        "slots": {
+          "variants": {
+            "acceptedTraits": [
+              "WffVariant"
+            ]
+          }
+        },
         "properties": [
           {
             "name": "x",
@@ -6609,7 +6867,13 @@
           "WffDrawable",
           "RemoteComposeOnly"
         ],
-        "slots": {},
+        "slots": {
+          "variants": {
+            "acceptedTraits": [
+              "WffVariant"
+            ]
+          }
+        },
         "properties": [
           {
             "name": "x",
@@ -6716,7 +6980,13 @@
           "WffDrawable",
           "RemoteComposeOnly"
         ],
-        "slots": {},
+        "slots": {
+          "variants": {
+            "acceptedTraits": [
+              "WffVariant"
+            ]
+          }
+        },
         "properties": [
           {
             "name": "centerX",

@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -12,7 +13,9 @@ import androidx.compose.ui.graphics.asComposeImageBitmap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.unit.Density
 import ee.schimke.composeai.rcplayer.compose.LocalRcTimeSource
@@ -1111,5 +1114,116 @@ class LiveTreeRenderTest {
     assertTrue(angles.size > 50, "the curved text drew nothing")
     val middle = (angles.min() + angles.max()) / 2
     assertTrue(kotlin.math.abs(middle - 90) < 2.5, "the text is centred on $middle, not 90")
+  }
+
+  private fun disc(color: String, variants: List<WatchFaceNode> = emptyList()) =
+    WatchFaceNode(
+      "disc",
+      "rc/sector",
+      mapOf(
+        "innerRadius" to "0",
+        "outerRadius" to "200",
+        "startAngle" to "0",
+        "sweepAngle" to "360",
+        "color" to color,
+      ),
+      mapOf("variants" to variants),
+    )
+
+  @Test
+  fun anRcComponentInAHalfTransparentGroupIsHalfTransparent() {
+    val group =
+      WatchFaceNode(
+        "half",
+        "wff/group",
+        mapOf("x" to "0", "y" to "0", "width" to "450", "height" to "450", "alpha" to "128"),
+        mapOf("content" to listOf(disc("#ffff0000"))),
+      )
+    assertTrue(notesOf(scene(group)).isEmpty(), "the group's alpha is played")
+    val faded = play(scene(group))[225, 100]
+    assertTrue(
+      faded.red in 0.35f..0.65f && faded.green < 0.1f,
+      "the group's alpha 128 was not applied to the rc/ sector: $faded",
+    )
+    assertTrue(play(scene(disc("#ffff0000")))[225, 100].isRed(), "alone it is opaque")
+  }
+
+  @Test
+  fun anRcComponentsColourTakesItsAmbientVariant() {
+    val sector = disc("#ffff0000", variants = listOf(ambient("color", "#ff0000ff")))
+    assertTrue(notesOf(scene(sector)).isEmpty(), "the ambient colour is played")
+    assertTrue(play(scene(sector))[225, 100].isRed(), "interactive is red")
+    val ambientMode = play(scene(sector), mapOf(WatchFaceAmbient.NAMED_VALUE to float(1f)))
+    assertTrue(
+      ambientMode[225, 100].isBlue(),
+      "the rc/ sector did not switch colour in ambient: ${ambientMode[225, 100]}",
+    )
+    // A configuration's colour blends too, and a variant of anything but a colour is noted.
+    val themed = disc("[CONFIGURATION.theme.1]", variants = listOf(ambient("color", "#ff00ff00")))
+    val night =
+      play(scene(themed, face = listOf(themes)), mapOf(WatchFaceAmbient.NAMED_VALUE to float(1f)))
+    assertTrue(night[225, 100].isGreen(), "a configuration colour's ambient: ${night[225, 100]}")
+    assertTrue(play(scene(themed, face = listOf(themes)))[225, 100].isBlue(), "its colour 1")
+    val sized = disc("#ffff0000", variants = listOf(ambient("outerRadius", "100")))
+    assertTrue(notesOf(scene(sized)).any { "outerRadius" in it.message }, "not noted")
+  }
+
+  @Test
+  fun tappingAPhotoShowsTheDesignsNextPhoto() {
+    fun solid(color: Int) =
+      org.jetbrains.skia
+        .Bitmap()
+        .apply {
+          allocN32Pixels(8, 8)
+          erase(color)
+        }
+        .asComposeImageBitmap()
+    val photo =
+      WatchFaceNode(
+        "img",
+        "wff/part-image",
+        mapOf("x" to "100", "y" to "100", "width" to "250", "height" to "250"),
+        mapOf(
+          "variants" to
+            listOf(
+              WatchFaceNode(
+                "ph",
+                "wff/photos",
+                mapOf("source" to "[CONFIGURATION.album]", "change" to "TAP"),
+              ),
+            ),
+        ),
+      )
+    val album =
+      mapOf(
+        WatchFaceData.photo("album", 0) to solid(org.jetbrains.skia.Color.RED),
+        WatchFaceData.photo("album", 1) to solid(org.jetbrains.skia.Color.GREEN),
+      )
+    val notes = mutableListOf<WatchFaceTreeNote>()
+    val bytes = runBlocking {
+      captureRemoteWatchFace(scene(photo), size, images = album) { notes += it }
+    }
+    assertTrue(notes.isEmpty(), "a tap over two design photos is played: $notes")
+    val shots = mutableListOf<PixelMap>()
+    runSkikoComposeUiTest(Size(size.toFloat(), size.toFloat()), Density(1f)) {
+      setContent {
+        CompositionLocalProvider(LocalRcTimeSource provides clock) {
+          RcComposePlayer(bytes, Modifier.fillMaxSize())
+        }
+      }
+      waitForIdle()
+      repeat(3) {
+        shots += onRoot().captureToImage().toPixelMap()
+        onRoot().performTouchInput { click(Offset(225f, 225f)) }
+        waitForIdle()
+      }
+    }
+    assertTrue(shots[0][225, 225].isRed(), "the first photo first: ${shots[0][225, 225]}")
+    assertTrue(shots[1][225, 225].isGreen(), "a tap shows the second: ${shots[1][225, 225]}")
+    assertTrue(shots[2][225, 225].isRed(), "another goes round to the first: ${shots[2][225, 225]}")
+    // One design photo is the named bitmap's contents; the tap stays the host's, and noted.
+    val one = mapOf(WatchFaceData.photo("album", 0) to solid(org.jetbrains.skia.Color.RED))
+    assertTrue(play(scene(photo), images = one)[225, 225].isRed(), "the single photo is drawn")
+    assertTrue(notesOf(scene(photo)).any { "TAP" in it.message }, "one photo's TAP is noted")
   }
 }

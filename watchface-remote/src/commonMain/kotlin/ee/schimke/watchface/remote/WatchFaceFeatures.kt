@@ -176,6 +176,8 @@ public object WatchFaceFeatures {
 internal class FeatureArgs(
   private val props: Props,
   private val feature: WatchFaceFeatures.Feature,
+  /** Each colour property's ambient colour, from its AMBIENT `<Variant>` ([ambientColors]). */
+  private val ambient: Map<String, Long> = emptyMap(),
 ) {
   private fun default(name: String): String? =
     feature.properties.firstOrNull { it.name == name }?.default
@@ -195,7 +197,9 @@ internal class FeatureArgs(
   fun optionalColor(name: String): Long? {
     val raw = props[name]?.trim()
     if (raw.equals("none", ignoreCase = true)) return null
-    return props.color(name) ?: default(name)?.let(::parseColor)
+    val base = props.color(name) ?: default(name)?.let(::parseColor)
+    val night = ambient[name] ?: return base
+    return ambientColor(base ?: 0L, night)
   }
 
   inline fun <reified E : Enum<E>> choice(name: String): E {
@@ -208,6 +212,57 @@ internal class FeatureArgs(
   fun hours(name: String): Set<Int> =
     string(name).split(',').mapNotNull { it.trim().toIntOrNull() }.toSet()
 }
+
+/**
+ * The colours an `rc/…` component's AMBIENT `<Variant>`s blend its colour properties to on
+ * `watchface.ambient`, by property, as `wff/…` attributes' variants do. A variant of anything but a
+ * colour is noted: an `rc/…` component's other properties are constants.
+ */
+internal fun ambientColors(
+  node: WatchFaceNode,
+  props: Props,
+  context: TreeContext,
+  feature: WatchFaceFeatures.Feature,
+): Map<String, Long> {
+  val variants = LiveNode.ownModifiers(node).filter { it.component == "wff/variant" }
+  if (variants.isEmpty()) return emptyMap()
+  // LiveNode notes the variants of another mode.
+  val live = LiveNode(node, props, context)
+  val colours =
+    feature.properties
+      .filter { it.type == WatchFaceFeatures.PropertyType.COLOR }
+      .map { it.name }
+      .toSet()
+  val out = mutableMapOf<String, Long>()
+  for (target in variants.mapNotNull { context.props(it)["target"]?.trim() }.distinct()) {
+    val variant = live.variant(target) ?: continue
+    if (target !in colours) {
+      context.note(
+        variant,
+        "an ambient `$target` is not played on rc/ components, only their colours'",
+      )
+      continue
+    }
+    val value = context.props(variant)["value"]
+    val colour = props.colorOf(value)
+    if (colour == null) {
+      context.note(variant, "the ambient `$target` `$value` is not a colour; not played")
+      continue
+    }
+    out[target] = colour
+  }
+  return out
+}
+
+/**
+ * [interactive] blended to [ambient] on `watchface.ambient`, as a [ConfigurationColors] token that
+ * paint resolves; either may itself be a token (a configuration's colour).
+ */
+internal fun ambientColor(interactive: Long, ambient: Long): Long =
+  // Tokens are process-wide and stable, so the pair names the blend.
+  ConfigurationColors.token("ambient:$interactive>$ambient", interactive) {
+    ambientMix(ConfigurationColors.remote(interactive), ConfigurationColors.remote(ambient))
+  }
 
 private typealias P = WatchFaceFeatures.Property
 

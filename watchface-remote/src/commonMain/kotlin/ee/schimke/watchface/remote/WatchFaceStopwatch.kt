@@ -100,7 +100,7 @@ public object WatchFaceStopwatch {
     )
 
   private fun gated(shown: List<RemoteBoolean>, new: RemoteFloat, old: RemoteFloat): RemoteFloat =
-    shown.fold(new) { value, visible -> visible.select(value, old) }
+    gatedValue(shown, new, old)
 
   /** The prefix of every stopwatch value name. */
   public const val PREFIX: String = "stopwatch."
@@ -159,7 +159,7 @@ public fun RemoteStopwatchControl(
   color: Long? = 0x33FFFFFF,
   runningColor: Long? = 0xFFFF5252,
 ) {
-  val frame = requireFrame("RemoteStopwatchControl")
+  requireFrame("RemoteStopwatchControl")
   val cx = x + width / 2f
   val cy = y + height / 2f
   val r = minOf(width, height) / 2f
@@ -173,9 +173,33 @@ public fun RemoteStopwatchControl(
       }
     }
   }
+  WatchFaceTapRegion(x, y, width, height) { shown ->
+    when (action) {
+      StopwatchAction.TOGGLE -> WatchFaceStopwatch.toggle(shown)
+      StopwatchAction.RESET -> WatchFaceStopwatch.reset(shown)
+    }
+  }
+}
+
+/**
+ * A tap region at ([x], [y]), [width] x [height] face pixels in the current frame, whose tap runs
+ * what [action] makes. [action] is handed the branches the region is drawn in (a condition, a scene
+ * configuration's option): a region in a hidden branch keeps its place, so its action should change
+ * nothing then (see [gatedValue]).
+ */
+@Composable
+@RemoteComposable
+internal fun WatchFaceTapRegion(
+  x: Float,
+  y: Float,
+  width: Float,
+  height: Float,
+  action: (shown: List<RemoteBoolean>) -> RemoteAction,
+) {
+  val frame = requireFrame("WatchFaceTapRegion")
   // The tap region, a box padded in from the face's edges in the player's pixels (face pixels
   // scaled to the window). The groups' moves are applied; a group's turn or scale is not, so a
-  // control in a turned group is tapped where it would be unturned.
+  // region in a turned group is tapped where it would be unturned.
   val scaleX = RemoteFloat(RemoteContext.FLOAT_WINDOW_WIDTH) / frame.width.toFloat()
   val scaleY = RemoteFloat(RemoteContext.FLOAT_WINDOW_HEIGHT) / frame.height.toFloat()
   val moves = frame.transforms.filterIsInstance<WatchFaceTransform.Translate>()
@@ -186,13 +210,8 @@ public fun RemoteStopwatchControl(
   val top = boxY.coerceAtLeast(0f)
   val right = (frame.width - boxX - width).coerceAtLeast(0f)
   val bottom = (frame.height - boxY - height).coerceAtLeast(0f)
-  // The branches this control is drawn in: hidden, its tap changes nothing.
   val shown = frame.transforms.filterIsInstance<WatchFaceTransform.Visible>().map { it.shown }
-  val tap =
-    when (action) {
-      StopwatchAction.TOGGLE -> WatchFaceStopwatch.toggle(shown)
-      StopwatchAction.RESET -> WatchFaceStopwatch.reset(shown)
-    }
+  val tap = action(shown)
   RemoteBox(
     modifier =
       RemoteModifier.fillMaxSize()
@@ -201,3 +220,10 @@ public fun RemoteStopwatchControl(
     RemoteBox(modifier = RemoteModifier.fillMaxSize().clickable(tap, role = RemoteRole.Button))
   }
 }
+
+/** [new] while every one of [shown] holds, else [old]: a hidden region's tap writes back. */
+internal fun gatedValue(
+  shown: List<RemoteBoolean>,
+  new: RemoteFloat,
+  old: RemoteFloat,
+): RemoteFloat = shown.fold(new) { value, visible -> visible.select(value, old) }

@@ -1,8 +1,20 @@
 {
   "images": {
-    "watchface.photos.album": "photos-album.sample.png"
+    "watchface.photos.album.0": "photos-album.sample.png",
+    "watchface.photos.album.1": "photos-album.sample-2.png"
   },
   "renders": [
-    {}
+    {
+      "suffix": ""
+    },
+    {
+      "suffix": "-tapped",
+      "clicks": [
+        [
+          225,
+          225
+        ]
+      ]
+    }
   ]
 }

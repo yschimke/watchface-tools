@@ -32,7 +32,10 @@ parameter the property it comes from and the kind of value it is (`float`, `int`
 vocabulary and knows no component itself; the catalog opts in with `statusSemantics.documentFormat`
 `{"adapter": "remote-compose-watch-face-source", "version": 1}`, and keeps the WFF catalog's
 `composeSourceExport` for its WFF XML lane. A new component therefore needs a registry entry and a regenerated
-catalog, not a compose-ui-builder change. `:watchface-remote`'s `GeneratedSourceTest` compiles what
+catalog, not a compose-ui-builder change. A component that paints colours has a `variants` slot for AMBIENT
+`wff/variant`s of them (`target` a colour property), which `RemoteWatchFaceTree` blends on
+`watchface.ambient`; the calls have no form for them, so exported Kotlin draws the interactive
+colour. `:watchface-remote`'s `GeneratedSourceTest` compiles what
 the exporter writes for every component, from these calls, and checks it draws pixel-for-pixel what
 `RemoteWatchFaceTree` draws.
 

@@ -50,6 +50,10 @@ def features():
     spec = element(f["displayName"], f["composable"].rsplit(".", 1)[1], props, f["description"])
     spec["group"] = f["group"]
     spec["remoteCompose"]["seenOn"] = f["seenOn"]
+    # A component that paints colours takes AMBIENT `wff/variant`s of them, as a `wff/` part does:
+    # `target` a colour property, `value` the colour it blends to on `watchface.ambient`.
+    if any(a["value"] in ("color", "optionalColor") for a in f["call"]["arguments"]):
+      spec["slots"] = {"variants": {"acceptedTraits": ["WffVariant"]}}
     out[f["id"]] = spec
   return manifest["groups"], out
 
