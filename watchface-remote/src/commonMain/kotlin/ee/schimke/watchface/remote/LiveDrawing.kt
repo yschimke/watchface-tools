@@ -34,9 +34,11 @@ import ee.schimke.composeai.rccreation.compose.state.RemoteString
 import ee.schimke.composeai.rccreation.compose.state.RemoteStrokeCap
 import ee.schimke.composeai.rccreation.compose.state.RemoteTextUnit
 import ee.schimke.composeai.rccreation.compose.state.abs
+import ee.schimke.composeai.rccreation.compose.state.clamp
 import ee.schimke.composeai.rccreation.compose.state.lerp
 import ee.schimke.composeai.rccreation.compose.state.max
 import ee.schimke.composeai.rccreation.compose.state.rf
+import ee.schimke.composeai.rccreation.compose.state.selectIfGt
 import ee.schimke.composeai.rccreation.compose.text.RemoteFontFamily
 import ee.schimke.composeai.rccreation.compose.text.RemoteTextStyle
 import ee.schimke.composeai.rccreation.compose.text.RemoteTypeface
@@ -403,6 +405,60 @@ internal fun sweepBrush(
     *laid.map { (u, c) -> u.rf to c }.toTypedArray(),
     center = RemoteOffset(centerX, centerY),
   )
+}
+
+/**
+ * [sweepBrush] for angles that move: [startAngle] and [endAngle] are expressions, so where the
+ * stops fall in the turn and where three o'clock cuts it are worked out as the face plays. The
+ * stops are laid out from the start, as [sweepLayout] does, then each is written twice: a turn
+ * early, for the part that wraps past three o'clock, and where it falls, each clamped into the
+ * turn. A copy pushed out of the turn takes the colour at the cut, so the gradient stays whole
+ * whichever stops wrap.
+ */
+internal fun liveSweepBrush(
+  stops: LiveStops,
+  centerX: RemoteFloat,
+  centerY: RemoteFloat,
+  startAngle: RemoteFloat,
+  endAngle: RemoteFloat,
+  clockwise: Boolean,
+): RemoteShaderBrush {
+  val span = abs(liveArcSweep(startAngle, endAngle, clockwise)) / 360f
+  val colors = stops.colors
+  val laid: List<Pair<RemoteFloat, RemoteColor>> =
+    if (clockwise)
+      listOf(0f.rf to colors.first()) +
+        stops.positions.zip(colors).map { (p, c) -> span * p to c } +
+        listOf(1f.rf to colors.last())
+    else
+      listOf(0f.rf to colors.last()) +
+        stops.positions.zip(colors).reversed().map { (p, c) -> 1f.rf - span * p to c } +
+        listOf(1f.rf to colors.first())
+  // How far round from three o'clock the start is, as a fraction of the turn.
+  val origin = (((startAngle - 90f) % 360f + 360f) % 360f) / 360f
+  val atCut = liveColorAt(laid, 1f.rf - origin)
+  val wrapped = laid.map { (u, c) ->
+    val v = origin + u - 1f
+    clamp(v, 0f, 1f) to lerp(atCut, c, selectIfGt(v, 0f.rf, 1f.rf, 0f.rf))
+  }
+  val inTurn = laid.map { (u, c) ->
+    val v = origin + u
+    clamp(v, 0f, 1f) to lerp(c, atCut, selectIfGt(v, 1f.rf, 1f.rf, 0f.rf))
+  }
+  return RemoteBrush.sweepGradient(
+    *(wrapped + inTurn).toTypedArray(),
+    center = RemoteOffset(centerX, centerY),
+  )
+}
+
+/** The colour of [stops] (positions rising, 0..1) at [x], each segment blended in turn. */
+private fun liveColorAt(stops: List<Pair<RemoteFloat, RemoteColor>>, x: RemoteFloat): RemoteColor {
+  var color = stops.first().second
+  for ((previous, next) in stops.zipWithNext()) {
+    val length = max(next.first - previous.first, 1e-4f)
+    color = lerp(color, next.second, clamp((x - previous.first) / length, 0f, 1f))
+  }
+  return color
 }
 
 private fun pairs(stops: LiveStops): Array<Pair<RemoteFloat, RemoteColor>> =
