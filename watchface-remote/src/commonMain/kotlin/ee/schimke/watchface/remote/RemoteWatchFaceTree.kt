@@ -1195,10 +1195,12 @@ private fun PartImage(live: LiveNode, context: TreeContext) {
       context.note(node, "${p["resource"]} outside a complication is not drawn")
       return
     }
-    // A complication's image, from the provider through the slot's named image.
+    // A complication's image, from the provider through the slot's named image, tinted as WFF
+    // tints a monochromatic image by the part's `tintColor`.
+    val tint = live.color("tintColor")
     Part(live, context) { box, shown ->
       val image = WatchFaceComplicationData.image(slot, kind.field)
-      WatchFaceCanvas { drawLiveImage(image, box, shown.alpha) }
+      WatchFaceCanvas { drawLiveImage(image, box, shown.alpha, tint) }
     }
     return
   }

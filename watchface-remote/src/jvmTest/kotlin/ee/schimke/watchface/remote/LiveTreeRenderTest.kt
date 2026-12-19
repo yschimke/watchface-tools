@@ -871,6 +871,56 @@ class LiveTreeRenderTest {
     assertTrue(!play(scene(resource))[225, 225].isRed(), "the placeholder is red")
   }
 
+  /**
+   * A host swaps a named bitmap while the face runs: the photo is set as encoded bytes
+   * ([RcNamedValue.Image]) under its name, with no capture again, and draws in place of the
+   * placeholder; a hand or glyph bitmap the same way under its resource name.
+   */
+  @Test
+  fun aHostSetsAPhotoAndABitmapResourceByName() {
+    val png =
+      org.jetbrains.skia.Image.makeFromBitmap(
+          org.jetbrains.skia.Bitmap().apply {
+            allocN32Pixels(8, 8)
+            erase(org.jetbrains.skia.Color.RED)
+          },
+        )
+        .encodeToData(org.jetbrains.skia.EncodedImageFormat.PNG)!!
+        .bytes
+    val photo =
+      WatchFaceNode(
+        "img",
+        "wff/part-image",
+        mapOf("x" to "100", "y" to "100", "width" to "250", "height" to "250"),
+        mapOf(
+          "variants" to
+            listOf(WatchFaceNode("ph", "wff/photos", mapOf("source" to "[CONFIGURATION.album]"))),
+        ),
+      )
+    assertTrue(!play(scene(photo))[225, 225].isRed(), "the photo placeholder is red")
+    val photos =
+      play(scene(photo), named = mapOf(WatchFaceData.photos("album") to RcNamedValue.Image(png)))
+    assertTrue(photos[225, 225].isRed(), "the host's photo was not drawn: ${photos[225, 225]}")
+    val resource =
+      WatchFaceNode(
+        "img",
+        "wff/part-image",
+        mapOf(
+          "x" to "100",
+          "y" to "100",
+          "width" to "250",
+          "height" to "250",
+          "resource" to "dial",
+        ),
+      )
+    val drawn =
+      play(
+        scene(resource),
+        named = mapOf(WatchFaceData.resource("dial") to RcNamedValue.Image(png)),
+      )
+    assertTrue(drawn[225, 225].isRed(), "the host's bitmap was not drawn: ${drawn[225, 225]}")
+  }
+
   @Test
   fun aHandBitmapIsANamedBitmapWithABarUntilSet() {
     val hand =
@@ -1184,6 +1234,65 @@ class LiveTreeRenderTest {
     // It is the slot's own text: a longer one spans more of the arc.
     val longer = play(scene(slot), slotText("MONDAY 61 SUNNY")).reds(380..449, 60..390)
     assertTrue(longer > play(scene(slot), slotText("M")).reds(380..449, 60..390), "not live")
+  }
+
+  /**
+   * A complication's monochromatic image is tinted by its part's `tintColor`, as WFF tints it: a
+   * white icon the provider sends draws in the face's accent.
+   */
+  @Test
+  fun aSlotsMonochromaticImageTakesItsTint() {
+    val white =
+      org.jetbrains.skia.Image.makeFromBitmap(
+          org.jetbrains.skia.Bitmap().apply {
+            allocN32Pixels(8, 8)
+            erase(org.jetbrains.skia.Color.WHITE)
+          },
+        )
+        .encodeToData(org.jetbrains.skia.EncodedImageFormat.PNG)!!
+        .bytes
+    val icon =
+      WatchFaceNode(
+        "icon",
+        "wff/part-image",
+        mapOf(
+          "x" to "175",
+          "y" to "175",
+          "width" to "100",
+          "height" to "100",
+          "resource" to "[COMPLICATION.MONOCHROMATIC_IMAGE]",
+          "tintColor" to "#ffff0000",
+        ),
+      )
+    val body =
+      WatchFaceNode(
+        "short",
+        "wff/complication",
+        mapOf("type" to "SHORT_TEXT"),
+        mapOf("content" to listOf(icon)),
+      )
+    val slot =
+      WatchFaceNode(
+        "slot",
+        "wff/complication-slot",
+        mapOf(
+          "slotId" to "1",
+          "supportedTypes" to "SHORT_TEXT",
+          "x" to "0",
+          "y" to "0",
+          "width" to "450",
+          "height" to "450",
+          "boundsType" to "RECTANGLE",
+        ),
+        mapOf("variants" to listOf(body)),
+      )
+    val named =
+      mapOf(
+        WatchFaceComplicationData.name(1, WatchFaceComplicationData.MONOCHROMATIC_IMAGE) to
+          RcNamedValue.Image(white),
+      )
+    val image = play(scene(slot), named)
+    assertTrue(image[225, 225].isRed(), "the slot's icon was not tinted: ${image[225, 225]}")
   }
 
   @Test
