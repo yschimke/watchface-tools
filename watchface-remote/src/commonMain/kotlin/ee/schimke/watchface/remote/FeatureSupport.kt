@@ -81,14 +81,17 @@ internal fun colors(vararg argb: Long): List<RemoteColor> = argb.map(Configurati
 
 /** [color] with its alpha replaced by [alpha] (0–255). */
 internal fun withAlpha(color: Long, alpha: Int): Long =
-  (color and 0x00FFFFFFL) or ((alpha.toLong() and 0xFF) shl 24)
+  ConfigurationColors.derived(color) { argb ->
+    (argb and 0x00FFFFFFL) or ((alpha.toLong() and 0xFF) shl 24)
+  }
 
 /** [color] darkened (factor < 1) or lightened (factor > 1), keeping its alpha. */
-internal fun shade(color: Long, factor: Float): Long {
-  fun channel(shift: Int) =
-    ((((color shr shift) and 0xFF).toFloat() * factor).toInt().coerceIn(0, 255)).toLong() shl shift
-  return (color and 0xFF000000L) or channel(16) or channel(8) or channel(0)
-}
+internal fun shade(color: Long, factor: Float): Long =
+  ConfigurationColors.derived(color) { argb ->
+    fun channel(shift: Int) =
+      ((((argb shr shift) and 0xFF).toFloat() * factor).toInt().coerceIn(0, 255)).toLong() shl shift
+    (argb and 0xFF000000L) or channel(16) or channel(8) or channel(0)
+  }
 
 /** A circle as a closed path (four cubics), for clipping. */
 internal fun circlePath(cx: Float, cy: Float, r: Float): RemotePath {

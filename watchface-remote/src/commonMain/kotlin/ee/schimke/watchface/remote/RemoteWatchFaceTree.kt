@@ -1400,8 +1400,10 @@ private fun boundingArea(p: Props, width: Float, height: Float): WatchFaceClipAr
 /** [color] with its alpha scaled by [alpha], 0..1: how a part's own `alpha` reaches its paint. */
 internal fun fade(color: Long, alpha: Float): Long {
   if (alpha >= 1f) return color
-  val a = ((color ushr 24) and 0xFF).toFloat() * alpha
-  return (a.toLong().coerceIn(0L, 255L) shl 24) or (color and 0xFFFFFFL)
+  return ConfigurationColors.derived(color) { argb ->
+    val a = ((argb ushr 24) and 0xFF).toFloat() * alpha
+    (a.toLong().coerceIn(0L, 255L) shl 24) or (argb and 0xFFFFFFL)
+  }
 }
 
 /**

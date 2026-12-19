@@ -1226,4 +1226,80 @@ class LiveTreeRenderTest {
     assertTrue(play(scene(photo), images = one)[225, 225].isRed(), "the single photo is drawn")
     assertTrue(notesOf(scene(photo)).any { "TAP" in it.message }, "one photo's TAP is noted")
   }
+
+  @Test
+  fun aShadedRcColourFollowsItsAmbientVariant() {
+    // A diamond index paints one half in its colour and the other in a shade of it.
+    val indices =
+      WatchFaceNode(
+        "indices",
+        "rc/hour-indices",
+        mapOf(
+          "style" to "diamond",
+          "length" to "60",
+          "indexWidth" to "30",
+          "color" to "#ffff0000",
+        ),
+        mapOf("variants" to listOf(ambient("color", "#ff000000"))),
+      )
+    fun reds(map: PixelMap) =
+      (0 until size step 3)
+        .flatMap { x -> (0 until size step 3).map { y -> map[x, y] } }
+        .count { it.red > 0.3f && it.green < 0.15f && it.blue < 0.15f }
+    val interactive = reds(play(scene(indices)))
+    assertTrue(interactive > 100, "interactive diamonds are red and shaded red: $interactive")
+    val ambientMode = reds(play(scene(indices), mapOf(WatchFaceAmbient.NAMED_VALUE to float(1f))))
+    assertEquals(0, ambientMode, "a shaded half stayed red in ambient")
+  }
+
+  @Test
+  fun aPhotoAtALivePositionIsTappedWhereItIsDrawn() {
+    fun solid(color: Int) =
+      org.jetbrains.skia
+        .Bitmap()
+        .apply {
+          allocN32Pixels(8, 8)
+          erase(color)
+        }
+        .asComposeImageBitmap()
+    // At the frozen 10:08:32 its x is 160: drawn over 160..260, nowhere near the face's left edge.
+    val photo =
+      WatchFaceNode(
+        "img",
+        "wff/part-image",
+        mapOf("x" to "[SECOND] * 5", "y" to "300", "width" to "100", "height" to "100"),
+        mapOf(
+          "variants" to
+            listOf(
+              WatchFaceNode(
+                "ph",
+                "wff/photos",
+                mapOf("source" to "[CONFIGURATION.album]", "change" to "TAP"),
+              ),
+            ),
+        ),
+      )
+    val album =
+      mapOf(
+        WatchFaceData.photo("album", 0) to solid(org.jetbrains.skia.Color.RED),
+        WatchFaceData.photo("album", 1) to solid(org.jetbrains.skia.Color.GREEN),
+      )
+    val bytes = runBlocking { captureRemoteWatchFace(scene(photo), size, images = album) }
+    lateinit var before: PixelMap
+    lateinit var after: PixelMap
+    runSkikoComposeUiTest(Size(size.toFloat(), size.toFloat()), Density(1f)) {
+      setContent {
+        CompositionLocalProvider(LocalRcTimeSource provides clock) {
+          RcComposePlayer(bytes, Modifier.fillMaxSize())
+        }
+      }
+      waitForIdle()
+      before = onRoot().captureToImage().toPixelMap()
+      onRoot().performTouchInput { click(Offset(240f, 350f)) }
+      waitForIdle()
+      after = onRoot().captureToImage().toPixelMap()
+    }
+    assertTrue(before[240, 350].isRed(), "the first photo at x 160: ${before[240, 350]}")
+    assertTrue(after[240, 350].isGreen(), "a tap where it is drawn missed: ${after[240, 350]}")
+  }
 }

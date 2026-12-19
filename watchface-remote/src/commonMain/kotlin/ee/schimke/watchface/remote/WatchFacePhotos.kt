@@ -49,13 +49,8 @@ internal fun TappedPhotos(
       WatchFaceCanvas { drawLiveImage(photo, box, alpha, tint) }
     }
   }
-  // The tap region is the box's constant part, as a stopwatch pusher's.
-  WatchFaceTapRegion(
-    box.x.constantValueOrNull ?: 0f,
-    box.y.constantValueOrNull ?: 0f,
-    box.width.constantValueOrNull ?: frame.boxWidth,
-    box.height.constantValueOrNull ?: frame.boxHeight,
-  ) { shown ->
+  // The tap region is the photo's box where it is drawn, live bounds and moves included.
+  WatchFaceTapRegion(box.x, box.y, box.width, box.height) { shown ->
     valueChangeAction(
       shownIndex,
       gatedValue(shown, (shownIndex + 1f) % photos.size.toFloat(), shownIndex),

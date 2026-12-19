@@ -260,7 +260,17 @@ internal fun ambientColors(
  */
 internal fun ambientColor(interactive: Long, ambient: Long): Long =
   // Tokens are process-wide and stable, so the pair names the blend.
-  ConfigurationColors.token("ambient:$interactive>$ambient", interactive) {
+  ConfigurationColors.token(
+    "ambient:$interactive>$ambient",
+    interactive,
+    // A shade or an alpha of the blend is the blend of each side's.
+    derive = { op ->
+      ambientColor(
+        ConfigurationColors.derived(interactive, op),
+        ConfigurationColors.derived(ambient, op),
+      )
+    },
+  ) {
     ambientMix(ConfigurationColors.remote(interactive), ConfigurationColors.remote(ambient))
   }
 

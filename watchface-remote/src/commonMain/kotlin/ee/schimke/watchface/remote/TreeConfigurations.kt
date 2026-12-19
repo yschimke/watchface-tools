@@ -159,8 +159,9 @@ internal class Configurations(private val declared: Map<String, Declaration>) {
  * Colours that name a configuration's colour, for the `rc/…` components: they take their colours as
  * plain ARGB `Long`s, so a `[CONFIGURATION.<id>.<n>]` colour reaches them as a token, the colour's
  * default ARGB in the low 32 bits with a flag and an id above them. [paint] turns a token back into
- * the named colour, so every component that paints through it follows the setting; one that works
- * on the ARGB itself (a shade, a changed alpha) keeps the token's default colour.
+ * the named colour, so every component that paints through it follows the setting. A component that
+ * works on the ARGB itself goes through [derived] ([shade], [withAlpha], [fade]): an ambient blend
+ * re-blends the derived colours, so it stays live; a configuration's colour keeps its default.
  */
 internal object ConfigurationColors {
   private const val FLAG = 1L shl 62
@@ -169,21 +170,33 @@ internal object ConfigurationColors {
   /** Every registration, as one immutable value swapped whole, so ids and closures agree. */
   private class Registry(
     val byName: Map<String, Int> = emptyMap(),
-    val entries: List<() -> RemoteColor> = emptyList(),
+    val entries: List<Entry> = emptyList(),
   )
+
+  /** A token's colour, and how to derive a token from it by an ARGB operation, if it can. */
+  private class Entry(val make: () -> RemoteColor, val derive: (((Long) -> Long) -> Long)?)
 
   // Captures run concurrently: a registration publishes its id and closure in one compare-and-set.
   @OptIn(ExperimentalAtomicApi::class) private val registry = AtomicReference(Registry())
 
-  /** The token for the named colour [make] builds, its static default [argb]. */
+  /**
+   * The token for the named colour [make] builds, its static default [argb]. [derive] makes the
+   * token of the colour an ARGB operation turns it into; without it the operation applies to
+   * [argb].
+   */
   @OptIn(ExperimentalAtomicApi::class)
-  fun token(name: String, argb: Long, make: () -> RemoteColor): Long {
+  fun token(
+    name: String,
+    argb: Long,
+    derive: (((Long) -> Long) -> Long)? = null,
+    make: () -> RemoteColor,
+  ): Long {
     var id: Int
     while (true) {
       val current = registry.load()
       id = current.byName[name] ?: current.entries.size
       if (name in current.byName) break
-      val next = Registry(current.byName + (name to id), current.entries + make)
+      val next = Registry(current.byName + (name to id), current.entries + Entry(make, derive))
       if (registry.compareAndSet(current, next)) break
     }
     return FLAG or ((id.toLong() and ID_MASK) shl 32) or (argb and 0xFFFFFFFFL)
@@ -194,6 +207,18 @@ internal object ConfigurationColors {
   fun remote(color: Long): RemoteColor {
     if (color and FLAG == 0L) return RemoteColor(color.toInt())
     val id = ((color ushr 32) and ID_MASK).toInt()
-    return registry.load().entries.getOrNull(id)?.invoke() ?: RemoteColor(color.toInt())
+    return registry.load().entries.getOrNull(id)?.make?.invoke() ?: RemoteColor(color.toInt())
+  }
+
+  /**
+   * [color] changed by [op], an operation on ARGB: for a token that can derive, the token of the
+   * changed colour (an ambient blend of both sides changed), else [op] of its ARGB.
+   */
+  @OptIn(ExperimentalAtomicApi::class)
+  fun derived(color: Long, op: (Long) -> Long): Long {
+    if (color and FLAG == 0L) return op(color)
+    val id = ((color ushr 32) and ID_MASK).toInt()
+    val derive = registry.load().entries.getOrNull(id)?.derive
+    return derive?.invoke(op) ?: op(color and 0xFFFFFFFFL)
   }
 }
