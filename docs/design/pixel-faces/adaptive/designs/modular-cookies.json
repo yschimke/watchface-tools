@@ -765,7 +765,9 @@
           "adapt-time-yields",
           "adapt-cookies-yield",
           "complication-slot-1",
+          "adapt-cookies-yield-2",
           "complication-slot-2-expandable",
+          "adapt-cookies-yield-3",
           "complication-slot-3"
         ]
       },
@@ -935,8 +937,6 @@
       "slots": {
         "content": [
           "polygon-1",
-          "polygon-2",
-          "polygon-3",
           "adapt-cookies-inset-bottom"
         ]
       },
@@ -944,6 +944,140 @@
     },
     "adapt-cookies-inset-bottom": {
       "id": "adapt-cookies-inset-bottom",
+      "componentId": "rc/state-variant",
+      "properties": {
+        "state": {
+          "type": "string",
+          "value": "inset.bottom"
+        },
+        "windowStart": {
+          "type": "float",
+          "value": 0.2
+        },
+        "y": {
+          "type": "int",
+          "value": -70
+        },
+        "scale": {
+          "type": "float",
+          "value": 0.85
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "adapt-cookies-2": {
+      "id": "adapt-cookies-2",
+      "componentId": "wff/group",
+      "properties": {
+        "name": {
+          "type": "string",
+          "value": "adapt-cookies-2"
+        },
+        "x": {
+          "type": "int",
+          "value": 0
+        },
+        "y": {
+          "type": "int",
+          "value": 0
+        },
+        "width": {
+          "type": "int",
+          "value": 450
+        },
+        "height": {
+          "type": "int",
+          "value": 450
+        },
+        "pivotX": {
+          "type": "float",
+          "value": 0.5
+        },
+        "pivotY": {
+          "type": "float",
+          "value": 0.6667
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "content": [
+          "polygon-2",
+          "adapt-cookies-2-inset-bottom"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "adapt-cookies-2-inset-bottom": {
+      "id": "adapt-cookies-2-inset-bottom",
+      "componentId": "rc/state-variant",
+      "properties": {
+        "state": {
+          "type": "string",
+          "value": "inset.bottom"
+        },
+        "windowStart": {
+          "type": "float",
+          "value": 0.2
+        },
+        "y": {
+          "type": "int",
+          "value": -70
+        },
+        "scale": {
+          "type": "float",
+          "value": 0.85
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "adapt-cookies-3": {
+      "id": "adapt-cookies-3",
+      "componentId": "wff/group",
+      "properties": {
+        "name": {
+          "type": "string",
+          "value": "adapt-cookies-3"
+        },
+        "x": {
+          "type": "int",
+          "value": 0
+        },
+        "y": {
+          "type": "int",
+          "value": 0
+        },
+        "width": {
+          "type": "int",
+          "value": 450
+        },
+        "height": {
+          "type": "int",
+          "value": 450
+        },
+        "pivotX": {
+          "type": "float",
+          "value": 0.5
+        },
+        "pivotY": {
+          "type": "float",
+          "value": 0.6667
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "content": [
+          "polygon-3",
+          "adapt-cookies-3-inset-bottom"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "adapt-cookies-3-inset-bottom": {
+      "id": "adapt-cookies-3-inset-bottom",
       "componentId": "rc/state-variant",
       "properties": {
         "state": {
@@ -1220,8 +1354,8 @@
       "modifiers": [],
       "slots": {
         "content": [
-          "adapt-time",
           "adapt-date",
+          "adapt-time",
           "adapt-time-yields-complication-2-expanded"
         ]
       },
@@ -1292,6 +1426,132 @@
     },
     "adapt-cookies-yield-complication-2-expanded": {
       "id": "adapt-cookies-yield-complication-2-expanded",
+      "componentId": "rc/state-variant",
+      "properties": {
+        "state": {
+          "type": "string",
+          "value": "complication.2.expanded"
+        },
+        "windowEnd": {
+          "type": "float",
+          "value": 0.4
+        },
+        "alpha": {
+          "type": "int",
+          "value": 0
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "adapt-cookies-yield-2": {
+      "id": "adapt-cookies-yield-2",
+      "componentId": "wff/group",
+      "properties": {
+        "name": {
+          "type": "string",
+          "value": "adapt-cookies-yield-2"
+        },
+        "x": {
+          "type": "int",
+          "value": 0
+        },
+        "y": {
+          "type": "int",
+          "value": 0
+        },
+        "width": {
+          "type": "int",
+          "value": 450
+        },
+        "height": {
+          "type": "int",
+          "value": 450
+        },
+        "pivotX": {
+          "type": "float",
+          "value": 0.5
+        },
+        "pivotY": {
+          "type": "float",
+          "value": 0.5
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "content": [
+          "adapt-cookies-2",
+          "adapt-cookies-yield-2-complication-2-expanded"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "adapt-cookies-yield-2-complication-2-expanded": {
+      "id": "adapt-cookies-yield-2-complication-2-expanded",
+      "componentId": "rc/state-variant",
+      "properties": {
+        "state": {
+          "type": "string",
+          "value": "complication.2.expanded"
+        },
+        "windowEnd": {
+          "type": "float",
+          "value": 0.4
+        },
+        "alpha": {
+          "type": "int",
+          "value": 0
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "adapt-cookies-yield-3": {
+      "id": "adapt-cookies-yield-3",
+      "componentId": "wff/group",
+      "properties": {
+        "name": {
+          "type": "string",
+          "value": "adapt-cookies-yield-3"
+        },
+        "x": {
+          "type": "int",
+          "value": 0
+        },
+        "y": {
+          "type": "int",
+          "value": 0
+        },
+        "width": {
+          "type": "int",
+          "value": 450
+        },
+        "height": {
+          "type": "int",
+          "value": 450
+        },
+        "pivotX": {
+          "type": "float",
+          "value": 0.5
+        },
+        "pivotY": {
+          "type": "float",
+          "value": 0.5
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "content": [
+          "adapt-cookies-3",
+          "adapt-cookies-yield-3-complication-2-expanded"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "adapt-cookies-yield-3-complication-2-expanded": {
+      "id": "adapt-cookies-yield-3-complication-2-expanded",
       "componentId": "rc/state-variant",
       "properties": {
         "state": {
