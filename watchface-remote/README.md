@@ -43,7 +43,9 @@ val bytes: ByteArray = captureRemoteWatchFace {
 Every component draws in the face's own pixel space (450 x 450 unless `RemoteWatchFace` says
 otherwise), as WFF positions elements, and scales to whatever size the player gives the document.
 `WatchFaceGroup` moves, turns and scales its children, by constants or by expressions such as
-`WatchFaceTime.hourAngle()`.
+`WatchFaceTime.hourAngle()`. Its `RemoteFloat` overload takes the offset and scale as expressions
+too, so a named value the host sets (animated in the document, if wanted) moves or resizes
+everything inside the group.
 
 ## Playing a UI Builder design without WFF XML
 
