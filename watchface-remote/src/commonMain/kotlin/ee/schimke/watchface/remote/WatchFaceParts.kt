@@ -4,6 +4,7 @@ package ee.schimke.watchface.remote
 
 import androidx.compose.runtime.Composable
 import ee.schimke.composeai.rccreation.compose.layout.RemoteComposable
+import ee.schimke.composeai.rccreation.compose.layout.RemoteCornerRadius
 import ee.schimke.composeai.rccreation.compose.layout.RemoteDrawScope
 import ee.schimke.composeai.rccreation.compose.layout.RemoteOffset
 import ee.schimke.composeai.rccreation.compose.layout.RemoteSize
@@ -143,7 +144,7 @@ internal fun RemoteDrawScope.drawShape(
     WatchFaceShape.ELLIPSE -> drawOval(p, topLeft, size)
     WatchFaceShape.RECTANGLE -> drawRect(p, topLeft, size)
     WatchFaceShape.ROUND_RECTANGLE ->
-      drawRoundRect(p, topLeft, size, RemoteOffset(cornerRadiusX.rf, cornerRadiusY.rf))
+      drawRoundRect(p, topLeft, size, RemoteCornerRadius(cornerRadiusX.rf, cornerRadiusY.rf))
     // WFF measures from twelve o'clock, Canvas from three.
     WatchFaceShape.ARC -> drawArc(p, (startAngle - 90f).rf, sweep, false, topLeft, size)
     WatchFaceShape.LINE ->
@@ -371,7 +372,7 @@ public fun WatchFaceComplicationSlot(
         paint(backgroundColor),
         RemoteOffset(x.rf, y.rf),
         RemoteSize(w.rf, h.rf),
-        RemoteOffset(radius.rf, radius.rf),
+        RemoteCornerRadius(radius.rf, radius.rf),
       )
     }
     drawBoxText(text, x, y, w, h, size, textColor, WatchFaceTextAlign.CENTER)

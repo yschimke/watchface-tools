@@ -89,13 +89,13 @@ private fun RemoteDrawScope.hourIndex(
   val half = width / 2f
   when (style) {
     HourIndexStyle.BATON ->
-      drawRoundRect(fill(color), off(x - half, top), sz(width, length), off(half / 2, half / 2))
+      drawRoundRect(fill(color), off(x - half, top), sz(width, length), corner(half / 2, half / 2))
     HourIndexStyle.APPLIED -> {
       drawRoundRect(
         fill(0x66000000),
         off(x - half + 2f, top + 3f),
         sz(width, length),
-        off(half / 3, half / 3),
+        corner(half / 3, half / 3),
       )
       drawRoundRect(
         brushed(
@@ -107,7 +107,7 @@ private fun RemoteDrawScope.hourIndex(
         ),
         off(x - half, top),
         sz(width, length),
-        off(half / 3, half / 3),
+        corner(half / 3, half / 3),
       )
       // The polished ridge down the middle.
       drawLine(stroke(0xCCFFFFFF, 1.2f), off(x, top + 2f), off(x, top + length - 2f))
@@ -115,7 +115,7 @@ private fun RemoteDrawScope.hourIndex(
         stroke(shade(color, 0.4f), 1f),
         off(x - half, top),
         sz(width, length),
-        off(half / 3, half / 3),
+        corner(half / 3, half / 3),
       )
     }
     HourIndexStyle.DOT -> drawCircle(fill(color), (width * 0.75f).rf, off(x, top + width))

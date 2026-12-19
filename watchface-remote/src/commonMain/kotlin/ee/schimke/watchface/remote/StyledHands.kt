@@ -144,7 +144,7 @@ internal fun RemoteDrawScope.drawHand(
         fill(color),
         off(cx - half * 0.7f, tip),
         sz(width * 0.7f, length + width),
-        off(half * 0.7f, half * 0.7f),
+        corner(half * 0.7f, half * 0.7f),
       )
     HandStyle.LEAF -> {
       val leaf =
@@ -180,7 +180,7 @@ internal fun RemoteDrawScope.drawHand(
           width * 0.4f,
           length * 0.7f + width,
         ),
-        off(2f, 2f),
+        corner(2f, 2f),
       )
       drawPath(
         polygon(

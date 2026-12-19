@@ -57,7 +57,7 @@ public fun RemoteSegmentTime(
           panelWidth + gap * 2,
           digitHeight + gap * 2,
         ),
-        off(gap, gap),
+        corner(gap, gap),
       )
     }
     var dx = x

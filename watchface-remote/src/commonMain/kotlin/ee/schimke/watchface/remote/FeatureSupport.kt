@@ -2,6 +2,7 @@
 
 package ee.schimke.watchface.remote
 
+import ee.schimke.composeai.rccreation.compose.layout.RemoteCornerRadius
 import ee.schimke.composeai.rccreation.compose.layout.RemoteDrawScope
 import ee.schimke.composeai.rccreation.compose.layout.RemoteOffset
 import ee.schimke.composeai.rccreation.compose.layout.RemoteSize
@@ -30,6 +31,9 @@ internal fun polar(cx: Float, cy: Float, radius: Float, degrees: Float): Pair<Fl
   (cx + radius * sin(radians(degrees))) to (cy - radius * cos(radians(degrees)))
 
 internal fun off(x: Float, y: Float) = RemoteOffset(x.rf, y.rf)
+
+/** A rounded rectangle's corner radii, [x] by [y]. */
+internal fun corner(x: Float, y: Float = x) = RemoteCornerRadius(x.rf, y.rf)
 
 internal fun sz(w: Float, h: Float) = RemoteSize(w.rf, h.rf)
 

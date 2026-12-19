@@ -45,7 +45,7 @@ public fun RemoteBalanceWheel(
       fill(steelColor),
       off(centerX - aperture, centerY - radius * 0.12f),
       sz(aperture * 0.85f, radius * 0.24f),
-      off(4f, 4f),
+      corner(4f, 4f),
     )
     drawCircle(fill(0xFFB71C1C), (radius * 0.12f).rf, center)
     drawCircle(stroke(frameColor, 3f), aperture.rf, center)
@@ -99,7 +99,7 @@ public fun RemoteTourbillon(
       fill(cageColor),
       off(centerX - radius * 1.12f, centerY - radius * 0.08f),
       sz(radius * 0.9f, radius * 0.16f),
-      off(3f, 3f),
+      corner(3f, 3f),
     )
     drawCircle(fill(cageColor), (radius * 0.14f).rf, center)
     drawCircle(stroke(frameColor, 3f), (radius * 1.12f).rf, center)
