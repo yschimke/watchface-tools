@@ -6498,7 +6498,8 @@
           "complication-slot-3",
           "complication-slot-4",
           "complication-slot-5",
-          "complication-slot-6"
+          "complication-slot-6",
+          "adapt-dial-2"
         ]
       },
       "eventBindings": {}
@@ -6604,10 +6605,6 @@
           "part-text-2",
           "part-text-3",
           "part-text-4",
-          "group-61",
-          "group-62",
-          "group-63",
-          "part-draw-79",
           "adapt-dial-inset-bottom"
         ]
       },
@@ -6615,6 +6612,76 @@
     },
     "adapt-dial-inset-bottom": {
       "id": "adapt-dial-inset-bottom",
+      "componentId": "rc/state-variant",
+      "properties": {
+        "state": {
+          "type": "string",
+          "value": "inset.bottom"
+        },
+        "windowStart": {
+          "type": "float",
+          "value": 0.0
+        },
+        "windowEnd": {
+          "type": "float",
+          "value": 0.6
+        },
+        "scale": {
+          "type": "float",
+          "value": 0.64
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "adapt-dial-2": {
+      "id": "adapt-dial-2",
+      "componentId": "wff/group",
+      "properties": {
+        "name": {
+          "type": "string",
+          "value": "adapt-dial-2"
+        },
+        "x": {
+          "type": "int",
+          "value": 0
+        },
+        "y": {
+          "type": "int",
+          "value": 0
+        },
+        "width": {
+          "type": "int",
+          "value": 450
+        },
+        "height": {
+          "type": "int",
+          "value": 450
+        },
+        "pivotX": {
+          "type": "float",
+          "value": 0.5
+        },
+        "pivotY": {
+          "type": "float",
+          "value": 0.0444
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "content": [
+          "group-61",
+          "group-62",
+          "group-63",
+          "part-draw-79",
+          "adapt-dial-2-inset-bottom"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "adapt-dial-2-inset-bottom": {
+      "id": "adapt-dial-2-inset-bottom",
       "componentId": "rc/state-variant",
       "properties": {
         "state": {
