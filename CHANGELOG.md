@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.18.0](https://github.com/yschimke/watchface-tools/compare/v0.17.0...v0.18.0) (2026-12-19)
+
+
+### Features
+
+* close the Pixel Watch face gaps in the WFF catalog and Remote Compose player ([#151](https://github.com/yschimke/watchface-tools/issues/151)) ([d452f61](https://github.com/yschimke/watchface-tools/commit/d452f6118b4472a2b014cfa07b4ee7c0372c02ce))
+* curve text with DrawTextOnCircle, falling back per glyph ([#160](https://github.com/yschimke/watchface-tools/issues/160)) ([7f6f7d7](https://github.com/yschimke/watchface-tools/commit/7f6f7d78b5388438650bcd849f83ac1ab130bc09))
+* curved complication text in the WFF catalog and the Remote Compose player ([#163](https://github.com/yschimke/watchface-tools/issues/163)) ([61ad79b](https://github.com/yschimke/watchface-tools/commit/61ad79ba31761890207b6a34ccfabc3f57d71cfc))
+* fade a group into a layout state ([#155](https://github.com/yschimke/watchface-tools/issues/155)) ([0e6b42e](https://github.com/yschimke/watchface-tools/commit/0e6b42e3c6fa44abf48feef4f36b4d7d5f45f7fe))
+* gate layout states by priority and add the expanded-slot state ([#158](https://github.com/yschimke/watchface-tools/issues/158)) ([3206298](https://github.com/yschimke/watchface-tools/commit/32062980d9001ee9ecb1271ddca82735d5b29aa3))
+* grow an expandable complication slot into a card ([#161](https://github.com/yschimke/watchface-tools/issues/161)) ([6544eff](https://github.com/yschimke/watchface-tools/commit/6544effe94ebe0a4abb099832708de4d8b1d271d))
+* map a part-draw's thickness transform to its strokeWidth in the projection ([#154](https://github.com/yschimke/watchface-tools/issues/154)) ([98bd9e6](https://github.com/yschimke/watchface-tools/commit/98bd9e64b007bf72951f0fcecd34bd6c17247c8f))
+* publish a face's layout states to its host as adaptive.json ([#159](https://github.com/yschimke/watchface-tools/issues/159)) ([3a960e4](https://github.com/yschimke/watchface-tools/commit/3a960e406b68893dbfae82bdd071e58248ad7494))
+
+
+### Bug Fixes
+
+* a fillWith preset sets endAngle whatever target says, and a tinted image fades once ([#152](https://github.com/yschimke/watchface-tools/issues/152)) ([8354b06](https://github.com/yschimke/watchface-tools/commit/8354b062d35090a24922d4bae7aeaab0d3b096a3))
+* **deps:** update dependency ee.schimke.composeai:rc-players-bom to v4.17.0 ([#166](https://github.com/yschimke/watchface-tools/issues/166)) ([93f7bac](https://github.com/yschimke/watchface-tools/commit/93f7bacee65c525975b3560e3eb764e44ede5108))
+* draw an expandable slot's compact layout wherever its geometry puts it ([#164](https://github.com/yschimke/watchface-tools/issues/164)) ([0074e00](https://github.com/yschimke/watchface-tools/commit/0074e002ce7ff472159259d1cfad0c3317fdc137))
+
 ## [0.17.0](https://github.com/yschimke/watchface-tools/compare/v0.16.1...v0.17.0) (2026-12-19)
 
 
