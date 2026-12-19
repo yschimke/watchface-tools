@@ -871,6 +871,53 @@ class LiveTreeRenderTest {
     assertTrue(!play(scene(resource))[225, 225].isRed(), "the placeholder is red")
   }
 
+  /**
+   * A host swaps a named bitmap while the face runs: the photo is set as encoded bytes
+   * ([RcNamedValue.Image]) under its name, with no capture again, and draws in place of the
+   * placeholder; a hand or glyph bitmap the same way under its resource name.
+   */
+  @Test
+  fun aHostSetsAPhotoAndABitmapResourceByName() {
+    val png =
+      org.jetbrains.skia.Image.makeFromBitmap(
+          org.jetbrains.skia.Bitmap().apply {
+            allocN32Pixels(8, 8)
+            erase(org.jetbrains.skia.Color.RED)
+          }
+        )
+        .encodeToData(org.jetbrains.skia.EncodedImageFormat.PNG)!!
+        .bytes
+    val photo =
+      WatchFaceNode(
+        "img",
+        "wff/part-image",
+        mapOf("x" to "100", "y" to "100", "width" to "250", "height" to "250"),
+        mapOf(
+          "variants" to
+            listOf(WatchFaceNode("ph", "wff/photos", mapOf("source" to "[CONFIGURATION.album]")))
+        ),
+      )
+    assertTrue(!play(scene(photo))[225, 225].isRed(), "the photo placeholder is red")
+    val photos =
+      play(scene(photo), named = mapOf(WatchFaceData.photos("album") to RcNamedValue.Image(png)))
+    assertTrue(photos[225, 225].isRed(), "the host's photo was not drawn: ${photos[225, 225]}")
+    val resource =
+      WatchFaceNode(
+        "img",
+        "wff/part-image",
+        mapOf(
+          "x" to "100",
+          "y" to "100",
+          "width" to "250",
+          "height" to "250",
+          "resource" to "dial",
+        ),
+      )
+    val drawn =
+      play(scene(resource), named = mapOf(WatchFaceData.resource("dial") to RcNamedValue.Image(png)))
+    assertTrue(drawn[225, 225].isRed(), "the host's bitmap was not drawn: ${drawn[225, 225]}")
+  }
+
   @Test
   fun aHandBitmapIsANamedBitmapWithABarUntilSet() {
     val hand =
