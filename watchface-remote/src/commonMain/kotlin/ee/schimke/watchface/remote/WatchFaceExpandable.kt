@@ -33,7 +33,9 @@ public object WatchFaceExpandableDefaults {
  * going from [compactCornerRadius] to [cornerRadius]. The [compact] content (drawn in the parent's
  * coordinates, as the slot itself is) fades out first; the [expanded] content (drawn in the card's
  * own coordinates, at its full size) fades in once the box has nearly grown. Both are clipped to
- * the moving box, so nothing draws outside it mid-morph.
+ * the moving box, so nothing draws outside it mid-morph. [poses] are the slot's own (a slot that
+ * rises for an inset, say): the box starts from where they put the slot, scaled about its centre,
+ * so the compact slot is never clipped to its rest rect.
  *
  * Every part follows [state]'s gated progress, so a higher-priority state ([WatchFaceStates.
  * prioritized]) draws the card back to the slot as it arrives. WFF plays only [compact].
@@ -50,6 +52,7 @@ public fun WatchFaceExpandableSlot(
   cornerRadius: Float = WatchFaceExpandableDefaults.CORNER_RADIUS,
   compactCornerRadius: Float = minOf(width, height) / 2f,
   cardColor: Long = WatchFaceExpandableDefaults.CARD_COLOR,
+  poses: List<WatchFacePose> = emptyList(),
   compact: @Composable @RemoteComposable () -> Unit,
   expanded: @Composable @RemoteComposable () -> Unit,
 ) {
@@ -58,10 +61,14 @@ public fun WatchFaceExpandableSlot(
   val expandedShown = gatedStage(state, WatchFaceExpandableDefaults.EXPANDED_FADE)
   // The card's panel arrives as the compact content leaves, so the slot never reads as empty.
   val panel = gatedStage(state, WatchFaceExpandableDefaults.COMPACT_FADE)
-  val left = lerp(x, card.x, morph)
-  val top = lerp(y, card.y, morph)
-  val right = lerp(x + width, card.x + card.width, morph)
-  val bottom = lerp(y + height, card.y + card.height, morph)
+  // The slot's rect where its own poses put it, scaled about its centre as a slot scales.
+  val scale = posed(1f, poses) { it.scale }
+  val slotLeft = posed(x, poses) { it.x } + (scale * -1f + 1f) * (width / 2f)
+  val slotTop = posed(y, poses) { it.y } + (scale * -1f + 1f) * (height / 2f)
+  val left = lerp(slotLeft, card.x, morph)
+  val top = lerp(slotTop, card.y, morph)
+  val right = lerp(slotLeft + scale * width, card.x + card.width, morph)
+  val bottom = lerp(slotTop + scale * height, card.y + card.height, morph)
   val radius = lerp(compactCornerRadius, cornerRadius, morph)
   val frame = requireFrame("WatchFaceExpandableSlot")
 
@@ -129,3 +136,6 @@ internal fun gatedStage(
 
 private fun lerp(from: Float, to: Float, t: RemoteFloat): RemoteFloat =
   if (from == to) from.rf else t * (to - from) + from
+
+private fun lerp(from: RemoteFloat, to: Float, t: RemoteFloat): RemoteFloat =
+  from.constantValueOrNull?.let { lerp(it, to, t) } ?: ((from * -1f + to) * t + from)

@@ -1253,6 +1253,7 @@ private fun ExpandableSlot(node: WatchFaceNode, p: Props, context: TreeContext) 
     cornerRadius = p.float("cornerRadius") ?: WatchFaceExpandableDefaults.CORNER_RADIUS,
     compactCornerRadius = p.float("compactCornerRadius") ?: (minOf(width, height) / 2f),
     cardColor = p.color("cardColor") ?: WatchFaceExpandableDefaults.CARD_COLOR,
+    poses = poses(slot, context),
     compact = { for (child in compact) Node(child, context) },
     expanded = {
       // The card reads its slot's data, as the slot's own layouts do.

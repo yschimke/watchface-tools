@@ -106,6 +106,41 @@ class ExpandableSlotRenderTest {
   }
 
   @Test
+  fun aPosedSlotIsNotClippedToItsRestRect() {
+    // The slot rises from y 300 to 150 in the inset; with the slot not expanded, it draws there.
+    val bytes = capture {
+      val (inset, expand) =
+        WatchFaceStates.prioritized(WatchFaceStates.insetBottom(), WatchFaceStates.expanded(2))
+      val poses = listOf(WatchFacePose(inset, y = 150f))
+      WatchFaceExpandableSlot(
+        state = expand,
+        x = 100f,
+        y = 300f,
+        width = 50f,
+        height = 50f,
+        card = WatchFaceClipArea(50f, 100f, 350f, 200f),
+        cardColor = BLUE,
+        poses = poses,
+        compact = {
+          WatchFaceGroup(x = 100f, y = 300f, width = 50f, height = 50f, poses = poses) {
+            Square(0f, 0f, RED)
+          }
+        },
+        expanded = { Square(0f, 0f, GREEN) },
+      )
+    }
+    assertTrue(play(bytes).at(125, 325).isNear(RED), "at rest")
+    assertTrue(
+      play(bytes, inset).at(125, 175).isNear(RED),
+      "risen with its pose, inside the moved clip",
+    )
+    assertTrue(
+      play(bytes, inset + expanded).at(125, 175).isNear(RED),
+      "and there while the inset outranks the card",
+    )
+  }
+
+  @Test
   fun aDesignsExpandableSlotGrowsIntoItsCard() {
     val notes = mutableListOf<WatchFaceTreeNote>()
     val slot =
