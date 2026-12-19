@@ -71,7 +71,7 @@
           "ring",
           "title-group",
           "clock-group",
-          "steps-group"
+          "steps"
         ]
       },
       "eventBindings": {}
@@ -285,7 +285,8 @@
       "modifiers": [],
       "slots": {
         "variants": [
-          "steps-complication"
+          "steps-complication",
+          "steps-inset"
         ]
       },
       "eventBindings": {}
@@ -418,7 +419,12 @@
     "title-group": {
       "id": "title-group",
       "componentId": "wff/group",
-      "properties": {},
+      "properties": {
+        "name": {
+          "type": "string",
+          "value": "title-group"
+        }
+      },
       "modifiers": [],
       "slots": {
         "content": [
@@ -457,6 +463,10 @@
       "id": "clock-group",
       "componentId": "wff/group",
       "properties": {
+        "name": {
+          "type": "string",
+          "value": "clock-group"
+        },
         "x": {
           "type": "int",
           "value": 0
@@ -483,8 +493,8 @@
       },
       "eventBindings": {}
     },
-    "steps-group-inset": {
-      "id": "steps-group-inset",
+    "steps-inset": {
+      "id": "steps-inset",
       "componentId": "rc/state-variant",
       "properties": {
         "state": {
@@ -493,7 +503,7 @@
         },
         "y": {
           "type": "int",
-          "value": -96
+          "value": 222
         },
         "windowStart": {
           "type": "float",
@@ -502,19 +512,6 @@
       },
       "modifiers": [],
       "slots": {},
-      "eventBindings": {}
-    },
-    "steps-group": {
-      "id": "steps-group",
-      "componentId": "wff/group",
-      "properties": {},
-      "modifiers": [],
-      "slots": {
-        "content": [
-          "steps",
-          "steps-group-inset"
-        ]
-      },
       "eventBindings": {}
     },
     "states": {

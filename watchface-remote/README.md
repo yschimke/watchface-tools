@@ -139,7 +139,8 @@ The host sets `watchface.inset.bottom` once; the document animates the move (a 2
 default, shaped per group by its window and a smoothstep). A smaller inset moves content that share of the
 way. Earlier poses in a group's list hold later ones back, so a group never blends past its poses.
 In a design, `rc/layout-states` (in the scene's content) sets the authored strip height and the
-duration, and an `rc/state-variant` child of a `wff/group` is the group's pose; the
+duration, and an `rc/state-variant` child of a `wff/group` or `wff/complication-slot` (which
+WFF keeps out of groups) is its pose; the
 `adaptive-watch-face` template shows both. The WFF lane drops them and plays the face at rest.
 
 Named values for faces that move content out of the way (a reserved inset, an expanded

@@ -93,15 +93,15 @@ def adaptive():
     "WatchFacePose",
     [
       prop("state", "string", "The layout state this pose is for.", ["inset.bottom"]),
-      prop("x", "number", "The parent group's x in this state, px. Default: its own x."),
-      prop("y", "number", "The parent group's y in this state, px. Default: its own y."),
-      prop("scale", "number", "The parent group's scale in this state, about its pivot. Default: its own scale."),
+      prop("x", "number", "The parent's x in this state, px, as its own `x`. Default: its own x."),
+      prop("y", "number", "The parent's y in this state, px, as its own `y`. Default: its own y."),
+      prop("scale", "number", "The parent's scale in this state, about its pivot. Default: its own scale."),
       prop("windowStart", "number",
            "Where in the state's progress (0..1) the group starts moving, so content that makes room "
            "can move first. Default `0`."),
       prop("windowEnd", "number", "Where in the state's progress (0..1) the group arrives. Default `1`."),
     ],
-    "Where its parent group is in one layout state. Played on groups; WFF draws the group at rest.",
+    "Where its parent group or complication slot is in one layout state. WFF draws it at rest.",
   )
   for spec in (states, variant):
     spec["group"] = ADAPTIVE_GROUP
@@ -264,17 +264,21 @@ def adaptive_template(digital):
   nodes = design["nodes"]
   content = nodes["scene"]["slots"]["content"]
 
-  def wrap(child, group_id, pose, **group):
-    """[child] inside a group that moves into the inset by [pose]."""
-    variant_id = group_id + "-inset"
+  def variant(variant_id, **pose):
     nodes[variant_id] = node(variant_id, "rc/state-variant", state="inset.bottom", **pose)[1]
-    nodes[group_id] = node(group_id, "wff/group", {"content": [child, variant_id]}, **group)[1]
+    return variant_id
+
+  def wrap(child, group_id, pose, **group):
+    """[child] inside a group (WFF names every group) that moves into the inset by [pose]."""
+    inset = variant(group_id + "-inset", **pose)
+    nodes[group_id] = node(group_id, "wff/group", {"content": [child, inset]}, name=group_id, **group)[1]
     content[content.index(child)] = group_id
 
   wrap("title", "title-group", {"y": -30, "windowEnd": 0.7})
   wrap("clock", "clock-group", {"y": -60, "scale": 0.75, "windowEnd": 0.7},
        x=0, y=0, width=450, height=450)
-  wrap("steps", "steps-group", {"y": -96, "windowStart": 0.2})
+  # WFF keeps a complication slot out of groups, so the slot carries its own pose: y 318 -> 222.
+  nodes["steps"]["slots"]["variants"].append(variant("steps-inset", y=222, windowStart=0.2))
   _, states = node("states", "rc/layout-states", insetBottom=150, insetDurationMs=250)
   nodes["states"] = states
   content.insert(0, "states")
