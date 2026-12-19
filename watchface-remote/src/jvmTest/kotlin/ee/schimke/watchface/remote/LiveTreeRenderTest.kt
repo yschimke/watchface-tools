@@ -15,7 +15,9 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.unit.Density
+import ee.schimke.composeai.rcplayer.compose.LocalRcAnimationClock
 import ee.schimke.composeai.rcplayer.compose.LocalRcTimeSource
+import ee.schimke.composeai.rcplayer.compose.RcAnimationClock
 import ee.schimke.composeai.rcplayer.compose.RcComposePlayer
 import ee.schimke.composeai.rcplayer.runtime.RcNamedValue
 import ee.schimke.composeai.rcplayer.runtime.RcTimeSnapshot
@@ -57,13 +59,18 @@ class LiveTreeRenderTest {
     root: WatchFaceNode,
     named: Map<String, RcNamedValue> = emptyMap(),
     images: Map<String, ImageBitmap> = emptyMap(),
+    animationSeconds: Float? = null,
   ): PixelMap {
     val bytes = runBlocking { captureRemoteWatchFace(root, size, images = images) }
     lateinit var image: ImageBitmap
     runSkikoComposeUiTest(Size(size.toFloat(), size.toFloat()), Density(1f)) {
       setContent {
         val values = mutableStateMapOf<String, RcNamedValue>().apply { putAll(named) }
-        CompositionLocalProvider(LocalRcTimeSource provides clock) {
+        val animation = animationSeconds?.let { seconds -> RcAnimationClock { seconds } }
+        CompositionLocalProvider(
+          LocalRcTimeSource provides clock,
+          LocalRcAnimationClock provides animation,
+        ) {
           RcComposePlayer(bytes, Modifier.fillMaxSize(), namedValues = values)
         }
       }
@@ -664,6 +671,91 @@ class LiveTreeRenderTest {
     assertTrue(notesOf(scene(part)).none { "gradient" in it.message }, "a typed gradient was noted")
   }
 
+  /** A disc filled with a red-to-blue sweep from [start] to [end], centred on the face. */
+  private fun sweptDisc(start: String, end: String, direction: String = "CLOCKWISE") =
+    scene(
+      WatchFaceNode(
+        "disc",
+        "wff/part-draw",
+        mapOf("x" to "25", "y" to "25", "width" to "400", "height" to "400"),
+        mapOf(
+          "content" to
+            listOf(
+              WatchFaceNode(
+                "s",
+                "wff/shape",
+                mapOf("shape" to "ellipse"),
+                mapOf(
+                  "content" to
+                    listOf(
+                      WatchFaceNode(
+                        "f",
+                        "wff/fill",
+                        slots =
+                          mapOf(
+                            "content" to
+                              listOf(
+                                WatchFaceNode(
+                                  "sg",
+                                  "wff/sweep-gradient",
+                                  mapOf(
+                                    "centerX" to "200",
+                                    "centerY" to "200",
+                                    "startAngle" to start,
+                                    "endAngle" to end,
+                                    "direction" to direction,
+                                    "colors" to "#ffff0000 #ff00ff00 #ff0000ff",
+                                  ),
+                                ),
+                              ),
+                          ),
+                      ),
+                    ),
+                ),
+              ),
+            ),
+        ),
+      ),
+    )
+
+  /** The face's colours round a circle of radius 150, every 10°. */
+  private fun PixelMap.ring(): List<Color> =
+    (0 until 36).map { i ->
+      val a = Math.toRadians(i * 10.0 + 5.0)
+      this[(225 + 150 * kotlin.math.sin(a)).toInt(), (225 - 150 * kotlin.math.cos(a)).toInt()]
+    }
+
+  private fun assertSameRing(expected: List<Color>, actual: List<Color>, message: String) {
+    for ((i, pair) in expected.zip(actual).withIndex()) {
+      val (e, a) = pair
+      val close =
+        kotlin.math.abs(e.red - a.red) < 0.06f &&
+          kotlin.math.abs(e.green - a.green) < 0.06f &&
+          kotlin.math.abs(e.blue - a.blue) < 0.06f
+      assertTrue(close, "$message at ${i * 10 + 5}°: expected $e, drew $a")
+    }
+  }
+
+  @Test
+  fun aSweepGradientWithLiveAnglesTurnsAsTheyChange() {
+    // 96° and 276° at the frozen 10:08:32.
+    for (direction in listOf("CLOCKWISE", "COUNTER_CLOCKWISE")) {
+      val live = sweptDisc("[SECOND] * 3", "[SECOND] * 3 + 180", direction)
+      assertTrue(notesOf(live).none { "sweep" in it.message }, "${notesOf(live)}")
+      assertSameRing(
+        play(sweptDisc("96", "276", direction)).ring(),
+        play(live).ring(),
+        "$direction: the live sweep is not drawn from 96°",
+      )
+    }
+    // A live span: from 30° to 30° + 2 x 32 = 94°.
+    assertSameRing(
+      play(sweptDisc("30", "94")).ring(),
+      play(sweptDisc("30", "30 + [SECOND] * 2")).ring(),
+      "the live span is not drawn to 94°",
+    )
+  }
+
   @Test
   fun aGyroOffsetsAPartByTheWristsTilt() {
     val gyro = WatchFaceNode("g", "wff/gyro", mapOf("x" to "[ACCELEROMETER_ANGLE_X] * 5"))
@@ -877,26 +969,144 @@ class LiveTreeRenderTest {
     assertTrue(image[150, 225].isBlack(), "the glyphs are not centred")
   }
 
-  @Test
-  fun anAnimationEasesTheChangeAndNotesWhatItCannotPlay() {
-    val animation =
-      WatchFaceNode(
-        "anim",
-        "wff/animation",
-        mapOf("duration" to "0.5", "interpolation" to "EASE_IN_OUT", "repeat" to "2"),
-      )
-    val turn =
-      WatchFaceNode(
-        "t",
-        "wff/transform",
-        mapOf("target" to "x", "value" to "300"),
-        mapOf("content" to listOf(animation)),
-      )
-    val notes = notesOf(scene(rect("bar", variants = listOf(turn))))
-    assertTrue(
-      notes.any { it.nodeId == "anim" && "repeat" in it.message },
-      "repeat was not noted: $notes",
+  private fun animation(vararg props: Pair<String, String>) =
+    WatchFaceNode("anim", "wff/animation", mapOf("duration" to "1") + props)
+
+  /** The bar moved to x 300 by a transform that plays [animation]. */
+  private fun movedBar(animation: WatchFaceNode) =
+    scene(
+      rect(
+        "bar",
+        variants =
+          listOf(
+            WatchFaceNode(
+              "t",
+              "wff/transform",
+              mapOf("target" to "x", "value" to "300"),
+              mapOf("content" to listOf(animation)),
+            ),
+          ),
+      ),
     )
+
+  /** Where the 50 px bar's left edge is along y 225, to the nearest 10 px. */
+  private fun PixelMap.barX(): Int? = (0..440 step 10).firstOrNull { this[it + 5, 225].isRed() }
+
+  @Test
+  fun aRepeatingAnimationPlaysAgainFromTheStart() {
+    val repeating = movedBar(animation("repeat" to "-1"))
+    assertTrue(notesOf(repeating).none { it.nodeId == "anim" }, "${notesOf(repeating)}")
+    // Half way through the second play: back at x 150, not settled at 300.
+    assertEquals(150, play(repeating, animationSeconds = 1.5f).barX())
+    // Twice more after the first, then it settles at the end.
+    val twice = movedBar(animation("repeat" to "2"))
+    assertEquals(150, play(twice, animationSeconds = 2.5f).barX())
+    assertEquals(300, play(twice, animationSeconds = 3.5f).barX())
+  }
+
+  @Test
+  fun anAnimationAdvancesInFramesAtItsFps() {
+    val stepped = movedBar(animation("fps" to "2"))
+    assertTrue(notesOf(stepped).none { it.nodeId == "anim" }, "${notesOf(stepped)}")
+    // At two frames a second, 0.75 s in still shows the frame at 0.5 s.
+    assertEquals(150, play(stepped, animationSeconds = 0.75f).barX())
+    assertEquals(0, play(stepped, animationSeconds = 0.4f).barX())
+    assertEquals(300, play(stepped, animationSeconds = 1.2f).barX())
+  }
+
+  /** A stick from the centre to twelve o'clock, turned from 10° to 350° by [animation]. */
+  private fun turnedStick(animation: WatchFaceNode) =
+    scene(
+      WatchFaceNode(
+        "stick",
+        "wff/part-draw",
+        mapOf(
+          "x" to "200",
+          "y" to "25",
+          "width" to "50",
+          "height" to "200",
+          "pivotY" to "1",
+          "angle" to "10",
+          "shape" to "rectangle",
+          "fillColor" to "#ffff0000",
+        ),
+        mapOf(
+          "variants" to
+            listOf(
+              WatchFaceNode(
+                "t",
+                "wff/transform",
+                mapOf("target" to "angle", "value" to "350"),
+                mapOf("content" to listOf(animation)),
+              ),
+            ),
+        ),
+      ),
+    )
+
+  @Test
+  fun anAngleTurnsTheWayItsAnimationSays() {
+    val back = turnedStick(animation("angleDirection" to "COUNTER_CLOCKWISE"))
+    assertTrue(notesOf(back).none { it.nodeId == "anim" }, "${notesOf(back)}")
+    // Counter-clockwise from 10° to 350° is 20° back through twelve: half way it points up.
+    val half = play(back, animationSeconds = 0.5f)
+    assertTrue(half[225, 40].isRed(), "the stick did not turn back through twelve")
+    assertTrue(!half[225, 410].isRed(), "the stick went round by six")
+    // Clockwise it goes the long way, 340° forward: half way it points down.
+    val round =
+      play(turnedStick(animation("angleDirection" to "CLOCKWISE")), animationSeconds = 0.5f)
+    assertTrue(round[225, 410].isRed(), "the stick did not go round by six")
+    assertTrue(!round[225, 40].isRed(), "the stick went back through twelve")
+  }
+
+  /**
+   * Once a counter-clockwise play from 10° to 350° ends, the angle rests at -10°, where it turned
+   * to, as the reference renderer settles it, not at 350°: a transform after it starts from there.
+   */
+  @Test
+  fun aTurnedAngleSettlesWhereItTurnedTo() {
+    val back = turnedStick(animation("angleDirection" to "COUNTER_CLOCKWISE"))
+    val stick = back.slots.getValue("content").single()
+    val then =
+      WatchFaceNode(
+        "t2",
+        "wff/transform",
+        mapOf("target" to "angle", "value" to "180"),
+        mapOf(
+          "content" to
+            listOf(WatchFaceNode("anim2", "wff/animation", mapOf("duration" to "2", "fps" to "2"))),
+        ),
+      )
+    val chained =
+      scene(stick.copy(slots = mapOf("variants" to stick.slots.getValue("variants") + then)))
+    // One second in, the first play has ended and the second is half way from -10° to 180°: 85°,
+    // just above three o'clock. From 350° it would be half way to 265°, by nine.
+    val image = play(chained, animationSeconds = 1f)
+    assertTrue(image[380, 215].isRed(), "the second turn did not start from -10°")
+    assertTrue(!image[70, 240].isRed(), "the second turn started from 350°")
+  }
+
+  @Test
+  fun anAnimationOfALiveValueNotesWhatOnlyItsFirstPlayHas() {
+    val animation = animation("fps" to "2")
+    val notes =
+      notesOf(
+        scene(
+          rect(
+            "bar",
+            variants =
+              listOf(
+                WatchFaceNode(
+                  "t",
+                  "wff/transform",
+                  mapOf("target" to "x", "value" to "[SECOND] * 5"),
+                  mapOf("content" to listOf(animation)),
+                ),
+              ),
+          ),
+        ),
+      )
+    assertTrue(notes.any { it.nodeId == "anim" && "fps" in it.message }, "$notes")
   }
 
   @Test

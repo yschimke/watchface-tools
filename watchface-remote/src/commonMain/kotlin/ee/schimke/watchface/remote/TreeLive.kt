@@ -10,9 +10,17 @@ import ee.schimke.composeai.rccreation.compose.state.CUBIC_OVERSHOOT
 import ee.schimke.composeai.rccreation.compose.state.CUBIC_STANDARD
 import ee.schimke.composeai.rccreation.compose.state.RemoteColor
 import ee.schimke.composeai.rccreation.compose.state.RemoteFloat
+import ee.schimke.composeai.rccreation.compose.state.RemoteTimeVariables
+import ee.schimke.composeai.rccreation.compose.state.abs
 import ee.schimke.composeai.rccreation.compose.state.animateRemoteFloat
 import ee.schimke.composeai.rccreation.compose.state.clamp
+import ee.schimke.composeai.rccreation.compose.state.cubicEasing
+import ee.schimke.composeai.rccreation.compose.state.floor
+import ee.schimke.composeai.rccreation.compose.state.interpolateRemoteFloat
 import ee.schimke.composeai.rccreation.compose.state.rf
+import ee.schimke.composeai.rccreation.compose.state.selectIfGt
+import ee.schimke.composeai.rccreation.compose.state.selectIfLe
+import ee.schimke.composeai.rccreation.compose.state.selectIfLt
 
 /**
  * A node's attributes as Remote Compose plays them: each numeric attribute its literal or its
@@ -219,28 +227,83 @@ internal class LiveNode(
           CUBIC_LINEAR to null
         }
       }
-    val repeat = a.int("repeat") ?: 0
-    if (repeat != 0) {
-      context.note(animation, "repeat=$repeat is not played; the change eases once")
-    }
-    a["fps"]
-      ?.takeIf { it.isNotBlank() }
-      ?.let {
-        context.note(animation, "fps is not played; the change eases at the player's frame rate")
+    val repeat = (a.int("repeat") ?: 0).coerceAtLeast(-1)
+    val fps = a.int("fps")?.takeIf { it > 0 }
+    val direction =
+      a["angleDirection"]?.trim()?.uppercase()?.takeIf {
+        attribute == "angle" && (it == "CLOCKWISE" || it == "COUNTER_CLOCKWISE")
       }
-    val direction = a["angleDirection"]?.trim()?.uppercase()
-    if (
-      direction != null && direction != "NONE" && direction.isNotEmpty() && attribute == "angle"
-    ) {
-      context.note(animation, "angleDirection $direction is not played; the angle eases directly")
+    if (repeat == 0 && fps == null && direction == null) {
+      return animateRemoteFloat(
+        to,
+        duration,
+        type,
+        spec,
+        initialValue = from.constantValueOrNull ?: Float.NaN,
+      )
     }
-    return animateRemoteFloat(
-      to,
-      duration,
-      type,
-      spec,
-      initialValue = from.constantValueOrNull ?: Float.NaN,
-    )
+    if (to.constantValueOrNull == null && (fps != null || direction != null)) {
+      context.note(
+        animation,
+        "fps and angleDirection shape the play from load; a later change of the live value " +
+          "eases directly at the player's frame rate",
+      )
+    }
+    // Once the plays end, a later change of a live value eases as a transform without them does; a
+    // constant target rests where the last play ended ([played]'s turned end).
+    val settled =
+      if (to.constantValueOrNull != null) null else animateRemoteFloat(to, duration, type, spec)
+    return played(from, to, duration, type, spec, repeat, fps, direction, settled)
+  }
+
+  /**
+   * An `<Animation>` played on the document's own clock from load, as the Watch Face Format plays
+   * it: [repeat] more times after the first (`-1` for ever), each play starting again from [from];
+   * time advancing in whole frames at [fps]; an angle turning the way [direction] says. Once the
+   * last play ends it is [settled], the player's own ease of a live [to], which by then has reached
+   * it and eases any later change; with none, where the play ended: an angle turned the way
+   * [direction] says rests at that turned end (-10° after turning back from 10° to 350°), as the
+   * reference renderer settles it, so a transform after it starts from there.
+   */
+  private fun played(
+    from: RemoteFloat,
+    to: RemoteFloat,
+    duration: Float,
+    type: Int,
+    spec: FloatArray?,
+    repeat: Int,
+    fps: Int?,
+    direction: String?,
+    settled: RemoteFloat?,
+  ): RemoteFloat {
+    val end =
+      when (direction) {
+        "CLOCKWISE" -> from + turn(to - from)
+        "COUNTER_CLOCKWISE" -> from - turn(from - to)
+        else -> to
+      }
+    var time = RemoteTimeVariables.animationTime
+    if (fps != null) time = floor(time * fps.toFloat()) / fps.toFloat()
+    val plays = time / duration
+    val progress = if (repeat == 0) clamp(plays, 0f, 1f) else plays - floor(plays)
+    val value =
+      if (spec != null) {
+        from + (end - from) * cubicEasing(spec[0].rf, spec[1].rf, spec[2].rf, spec[3].rf, progress)
+      } else {
+        interpolateRemoteFloat(progress, from, end, type)
+      }
+    if (repeat < 0) return value
+    return selectIfLt(time, (duration * (repeat + 1)).rf, value, settled ?: end)
+  }
+
+  /**
+   * How far [delta] degrees turns going forward: into 0 until 360, a whole turn for a non-zero
+   * multiple of 360, as the reference does.
+   */
+  private fun turn(delta: RemoteFloat): RemoteFloat {
+    val forward = ((delta % 360f) + 360f) % 360f
+    return forward +
+      selectIfLe(forward, 0f.rf, selectIfGt(abs(delta), 0f.rf, 360f.rf, 0f.rf), 0f.rf)
   }
 
   companion object {

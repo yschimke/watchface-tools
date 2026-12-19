@@ -176,10 +176,11 @@ original Pixel-style recreation rendered before (at `main`) and after in
   - text functions (`numberFormat`, `icuText`, `subText`, `textLength`) and bitwise operators,
     which Remote Compose expressions have no form for, and `[UTC_TIMESTAMP]`, which a float cannot
     hold to the millisecond;
-  - an `<Animation>`'s `repeat`, `fps` and `angleDirection`: the change eases once, at the
-    player's frame rate, straight from its old value to its new one;
-  - a sweep gradient whose angles are expressions (drawn at their static angles), and gradients
-    held as raw XML;
+  - an `<Animation>`'s `fps` and `angleDirection` on a live value after its first play: the
+    play from load repeats, steps and turns as the animation says (`repeat` included), but a
+    later change of the value eases once, at the player's frame rate, straight to its new value,
+    because the document has no clock for when a value last changed;
+  - gradients held as raw XML;
   - `<Photos>` `change` events: the host sets `watchface.photos.<id>` to the photo to show;
   - `<Launch>`, and raw WFF.
 - Bitmap resources, hand bitmaps, glyph bitmaps and photos are named bitmaps the host supplies
