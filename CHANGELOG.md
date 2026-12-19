@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.17.0](https://github.com/yschimke/watchface-tools/compare/v0.16.1...v0.17.0) (2026-12-19)
+
+
+### Features
+
+* move groups out of a bottom inset the host claims ([#147](https://github.com/yschimke/watchface-tools/issues/147)) ([f8fcbf5](https://github.com/yschimke/watchface-tools/commit/f8fcbf5ddd9119bcde7566a04e0fd4ca605a24a7))
+* move, scale and clip a watch face group by expressions ([#140](https://github.com/yschimke/watchface-tools/issues/140)) ([5c42aa3](https://github.com/yschimke/watchface-tools/commit/5c42aa3644d897abec0e98c8c8d5c2c0dc9b65ab))
+
+
+### Bug Fixes
+
+* **deps:** build watchface-remote on rc-creation 4.15.0 ([#150](https://github.com/yschimke/watchface-tools/issues/150)) ([4eb5a6b](https://github.com/yschimke/watchface-tools/commit/4eb5a6babe94bab6e2c5c58e030a080828eacfd8))
+* **deps:** update dependency ee.schimke.composeai:preview-annotations to v3.30.5 ([#143](https://github.com/yschimke/watchface-tools/issues/143)) ([ad7dae1](https://github.com/yschimke/watchface-tools/commit/ad7dae102411671c7435bcae9d011b9cbd3df81e))
+* **deps:** update dependency ee.schimke.composeai:rc-players-bom to v4 ([#142](https://github.com/yschimke/watchface-tools/issues/142)) ([8d8b79e](https://github.com/yschimke/watchface-tools/commit/8d8b79e421c487854252ebc5b2ba4c0f3c1489e1))
+* **deps:** update dependency ee.schimke.composeai:rc-players-bom to v4.15.0 ([#144](https://github.com/yschimke/watchface-tools/issues/144)) ([40ba805](https://github.com/yschimke/watchface-tools/commit/40ba805036133d8ca6805accca1b7f3f5a419673))
+* pose complication slots directly so the adaptive template is valid WFF ([#149](https://github.com/yschimke/watchface-tools/issues/149)) ([3e4cdb1](https://github.com/yschimke/watchface-tools/commit/3e4cdb1b219d0b682789932a6321b34162a14c0b))
+
 ## [0.16.1](https://github.com/yschimke/watchface-tools/compare/v0.16.0...v0.16.1) (2026-12-18)
 
 
