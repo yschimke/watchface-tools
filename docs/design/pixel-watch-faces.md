@@ -29,6 +29,7 @@ Research note, 2026-12-18; updated 2026-12-19 with what this branch implemented 
     port, so treat it as a plausible description, not Google's spec.
   - **[S-c]**: the sources disagree.
   - **[I]**: inferred by me, not verified.
+  - **[U]**: read from a screenshot the user supplied; the image itself is not in the repository.
 - **Catalog facts.** These are verified from this repository: `ui-builder-catalog/ui-builder.json`,
   `ui-builder-catalog-remote/ui-builder.json` (its `wff/` builtins plus the `rc/` builtins),
   `watchface-remote/README.md`, `docs/design/watch-face-features.md`, and `watchface-remote/src/commonMain/`. The
@@ -121,13 +122,14 @@ named each time.
 | 38 | Weave | PW5 2026 (on PW4 from Oct 2026) | counter-rotating woven mesh; responds to wrist motion | 2 orbs [S-u] | **Buildable in wff†** (verbose) | — (was: glow gradients, gyro in rc); `rc/repeat` is the short form |
 | 39 | Chronograph | PW5 (on PW4) | analog; tachy/tele/pulsometer bezel; subdials [S-u] | 3 dials [S-u] | **rc-watchface only** | a working stopwatch: `stopwatch.*` and `rc/stopwatch-control`; WFF has no tap state to drive one |
 | 40 | Multicolor Modular / Reveal | PW5 (on PW4) | as Modular/Reveal, multicolour complications | as base | as base (Modular: **Buildable in wff**) | per-slot colour configurations, now live in rc too |
-| 41 | Stephen Curry Edition | PW5 | unknown | unknown | Not assessed | no design detail found |
+| 41 | Stephen Curry Edition | PW5 | analog with 12 numerals, inner seconds scale, digital date/time/temperature block [U] | 4 edge arcs: 3 ranged with icon and value, 1 curved text [U] | Partially | curved complication text: no typed `<TextCircular>` builtin, and `rc/curved-text` draws only fixed text |
 | 42 | AI "Create Watch Face" output | PW5, PW4 Oct 2026 | static generated pattern + time, no analog [S] | unknown | **Buildable in wff** (output only) | the generator is out of scope; rc draws the bitmap once the host supplies it |
 
 Totals over the 40 assessable faces, now: 19 buildable in WFF, 14 buildable in WFF with this branch's vocabulary (†:
 playable in Remote Compose today, exported once compose-ui-builder writes it), 3 need Remote Compose (Prime,
 Expedition's GMT hand, Chronograph's stopwatch), 3 partially buildable (all three for a bespoke typeface [I]), and 1
-not buildable as shipped. Rows 40 and 41 are not counted separately.
+not buildable as shipped. Rows 40 and 41 are not counted separately. Row 41 (Curry) is assessed from a screenshot
+since then: Partially, for curved complication text alone.
 
 At 869d990 the totals were 19 buildable in WFF, 0 needing Remote Compose alone, 20 partially buildable and 1 not
 buildable. Partially buildable was the largest group, almost always because the WFF lane had no typed data-bound arc
@@ -699,7 +701,43 @@ https://www.androidpolice.com/pixel-watch-5-exclusive-faces-are-coming-to-your-w
 
 - **Release:** exclusive to the Curry edition bundle [S]
   (https://9to5google.com/2026/08/12/google-pixel-watch-5-stephen-curry-edition/).
-- **Verdict:** not assessed; no design detail was found.
+- **Source:** a screenshot the user supplied [U]. The description below is read from that image. Google's artwork is
+  not reproduced here.
+- **Layout:** analog.
+  - **Outer edge:** a 60-tick minute track, with longer ticks every five minutes. Inside it, Arabic numerals 1–12,
+    upright, in white.
+  - **Inner ring:** a dashed seconds scale labelled every five seconds (10 … 50) in grey. The labels under the digital
+    block are hidden by it.
+  - **Hands:** white baton hour and minute hands with rounded ends. A thin orange seconds hand runs from an orange ring
+    cap at the centre.
+  - **Digital block:** above the centre, three orange lines: date (`08-24`), time with seconds and AM/PM
+    (`12:15:33 AM`), and temperature (`59°`).
+- **Slots (4, all on the rim) [U]:**
+  - Upper left, about 10 to 12 o'clock: a ranged-value arc (battery), orange fill over a dark track. A dot marks the
+    fill's end, and the value `83` and a battery icon sit at the arc's lower end.
+  - Lower left, about 7 to 10 o'clock: a ranged-value arc (heart rate), the same style, with `75` and a heart icon.
+  - Lower right, about 4 to 6 o'clock: a ranged-value arc at 0 (an activity value), track only, with `0` and an
+    activity icon.
+  - Upper right, about 12:30 to 3:30: a wide dark-brown band holding curved text, `☾ MON 61°`. That is a short- or
+    long-text complication (day and weather) written along the arc.
+- **Colours:** orange accent, dark-brown tracks, white numerals and hands, on black. Any colour options are
+  unconfirmed [I].
+- **Verdict: Partially buildable.**
+  - **WFF:**
+    - minute track, numerals and seconds scale: `wff/part-draw` and `wff/part-text` in rotated groups;
+    - hands: `wff/analog-clock` + `wff/clock-hand`;
+    - digital block: `wff/part-text` with `[MONTH_Z]-[DAY_Z]`, `[HOUR_1_12_Z]:[MINUTE_Z]:[SECOND_Z] [AMPM_STRING]` and
+      `[WEATHER.TEMPERATURE]`;
+    - three arc slots: `wff/complication-slot` with a part-draw arc and `wff/transform fillWith=ranged-value`, the
+      end dot in a `wff/group` turned by a custom `wff/transform` with the same fraction, and the value and icon from
+      `[COMPLICATION.TEXT]` and a small-image part.
+  - **Remote Compose:**
+    - `rc/tick-ring`, `rc/numeral-ring`, `rc/scale` + `rc/scale-labels`, `rc/styled-hands`;
+    - the arcs: `rc/arc value=complication.<slot>`, with a `rc/pointer` dot on the same value, plus `rc/value-text`
+      and `rc/slot-image`.
+  - **Missing: curved complication text.** WFF has `<TextCircular>` inside a `<PartText>` (since v1), but the catalog
+    has no typed builtin for it, so it is only reachable through `wff/raw`. In the Remote Compose lane,
+    `rc/curved-text` draws fixed text only, not a slot's `[COMPLICATION.TEXT]`.
 
 #### 42. AI "Create Watch Face" generator
 
@@ -800,13 +838,14 @@ have an answer, in three places:
 
 **Still open:**
 
-- **WFF export of the new vocabulary.** The `wff/` additions are typed in the catalog and played by the Remote Compose
-  lane, but the WFF exporter does not write them yet. That work is in progress in compose-ui-builder, as a generic
-  catalog-declared XML projection (the catalog says how a builtin projects to XML; compose-ui-builder carries no
-  watch-face knowledge). Until it lands, the † faces export only through `wff/raw`.
-- **Font uploads.** The server packs a font asset named by `family` into the bundle
-  (yschimke/compose-preview-server#2283, merged); the design asset store accepting TTF/OTF uploads is in progress in
-  compose-ui-builder.
+- **WFF export of the new vocabulary** has landed: compose-ui-builder interprets the catalog's
+  `statusSemantics.xmlProjection` generically (yschimke/compose-ui-builder#1561, merged). It reaches the hosted
+  editor once that release is picked up.
+- **Font uploads.** The server packs a font asset named by `family` (yschimke/compose-preview-server#2283), and the
+  design asset store accepts TTF/OTF uploads (yschimke/compose-ui-builder#1561), both merged. They work end to end
+  once the server picks up that compose-ui-builder release.
+- **Curved complication text** (Curry, row 41): a typed `<TextCircular>` builtin for `wff/part-text`, and an
+  `rc/curved-text` that reads a slot's text, as `rc/value-text` reads a value.
 - **Remote Compose limits**, from `watchface-remote/README.md` and `docs/design/watch-face-features.md`, each
   reported through `onNote` where it applies:
   - text functions (`numberFormat`, `icuText`, `subText`, `textLength`) and bitwise operators, and
