@@ -16,11 +16,19 @@ wff_dir = here.parent / "ui-builder-catalog"
 SYSTEM = "rc-watchface"
 
 
-def prop(name, json_type, notes, allowed=None):
+def prop(name, json_type, notes, allowed=None, editor=None):
   p = {"name": name, "jsonType": json_type, "required": False, "notes": notes}
   if allowed:
     p["allowedValues"] = allowed
+  if editor:
+    p["editor"] = editor
   return p
+
+
+def number(minimum, maximum, step):
+  """The editor bounds a builder needs to edit a number it has no name rule for: a pose's offsets,
+  scale, opacity and staging window, which the timeline lane and inspector write."""
+  return {"control": "number", "minimum": minimum, "maximum": maximum, "step": step}
 
 
 def element(display, composable, properties, description):
@@ -103,14 +111,19 @@ def adaptive():
            "The layout state this pose is for. While several are on, the higher one wins: the inset, "
            "then expanded slots by slot id.",
            ["inset.bottom"] + [f"complication.{slot}.expanded" for slot in range(8)]),
-      prop("x", "number", "The parent's x in this state, px, as its own `x`. Default: its own x."),
-      prop("y", "number", "The parent's y in this state, px, as its own `y`. Default: its own y."),
-      prop("scale", "number", "The parent's scale in this state, about its pivot. Default: its own scale."),
-      prop("alpha", "number", "The parent's opacity in this state, 0..255 as its own `alpha`. Default: opaque."),
+      prop("x", "number", "The parent's x in this state, px, as its own `x`. Default: its own x.",
+           editor=number(-450, 900, 1)),
+      prop("y", "number", "The parent's y in this state, px, as its own `y`. Default: its own y.",
+           editor=number(-450, 900, 1)),
+      prop("scale", "number", "The parent's scale in this state, about its pivot. Default: its own scale.",
+           editor=number(0, 4, 0.01)),
+      prop("alpha", "number", "The parent's opacity in this state, 0..255 as its own `alpha`. Default: opaque.",
+           editor=number(0, 255, 1)),
       prop("windowStart", "number",
            "Where in the state's progress (0..1) the group starts moving, so content that makes room "
-           "can move first. Default `0`."),
-      prop("windowEnd", "number", "Where in the state's progress (0..1) the group arrives. Default `1`."),
+           "can move first. Default `0`.", editor=number(0, 1, 0.01)),
+      prop("windowEnd", "number", "Where in the state's progress (0..1) the group arrives. Default `1`.",
+           editor=number(0, 1, 0.01)),
     ],
     "Where its parent group or complication slot is in one layout state. WFF draws it at rest.",
   )
