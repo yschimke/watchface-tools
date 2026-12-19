@@ -770,7 +770,8 @@ Checks:
   and the content cross-fade.
 - ~~The `complication.<slot>.expanded` channel and priority gating~~: done
   (`WatchFaceStates.expanded`, `WatchFaceStates.prioritized`; a design's states gate the inset
-  above expanded slots). `adaptive.json` remains.
+  above expanded slots). ~~`adaptive.json`~~: `WatchFaceAdaptive.of(design).toJson()`; the
+  `editing` entry arrives with phase 3.
 - The validator's sampled mid-transition checks, minimum text size and ordering hints; the timeline
   lane; the scrub preview variant.
 
