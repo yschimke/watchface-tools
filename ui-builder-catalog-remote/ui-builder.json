@@ -3564,6 +3564,12 @@
             "jsonType": "number",
             "required": false,
             "notes": "Degrees the ring turns per whole value; negative turns anticlockwise. Default `360`."
+          },
+          {
+            "name": "family",
+            "jsonType": "string",
+            "required": false,
+            "notes": "Font family: empty for the player's default, or a typeface name, such as a font asset the host loads (`res/font/<name>`)."
           }
         ],
         "remoteCompose": {
@@ -3813,6 +3819,12 @@
             "jsonType": "integer",
             "required": false,
             "notes": "Decimal places. Default `0`."
+          },
+          {
+            "name": "family",
+            "jsonType": "string",
+            "required": false,
+            "notes": "Font family: empty for the player's default, or a typeface name, such as a font asset the host loads (`res/font/<name>`)."
           }
         ],
         "remoteCompose": {
@@ -4216,6 +4228,12 @@
             "jsonType": "string",
             "required": false,
             "notes": "A UTC offset such as `+5:30` or `-8` for another zone; blank for local."
+          },
+          {
+            "name": "family",
+            "jsonType": "string",
+            "required": false,
+            "notes": "Font family: empty for the player's default, or a typeface name, such as a font asset the host loads (`res/font/<name>`)."
           }
         ],
         "remoteCompose": {
@@ -4627,6 +4645,12 @@
             "jsonType": "string",
             "required": false,
             "notes": "Shows a live string instead of `text`: `complication.<slot>.text` or `.title`, or any `rc/value-text` value (`words`, `steps`, `hour24@+5:30`, a value the host sets). Empty draws `text`."
+          },
+          {
+            "name": "family",
+            "jsonType": "string",
+            "required": false,
+            "notes": "Font family: empty for the player's default, or a typeface name, such as a font asset the host loads (`res/font/<name>`)."
           }
         ],
         "remoteCompose": {
@@ -5150,6 +5174,12 @@
             "jsonType": "string",
             "required": false,
             "notes": "Hours left out, `3` or `3,6`."
+          },
+          {
+            "name": "family",
+            "jsonType": "string",
+            "required": false,
+            "notes": "Font family: empty for the player's default, or a typeface name, such as a font asset the host loads (`res/font/<name>`)."
           }
         ],
         "remoteCompose": {
@@ -7655,6 +7685,12 @@
               "property": "rotationSweep",
               "value": "float",
               "default": "360"
+            },
+            {
+              "parameter": "family",
+              "property": "family",
+              "value": "string",
+              "default": ""
             }
           ]
         },
@@ -7868,6 +7904,12 @@
               "default": "0",
               "min": 0,
               "max": 4
+            },
+            {
+              "parameter": "family",
+              "property": "family",
+              "value": "string",
+              "default": ""
             }
           ]
         },
@@ -8241,6 +8283,12 @@
               "property": "zone",
               "value": "string",
               "default": ""
+            },
+            {
+              "parameter": "family",
+              "property": "family",
+              "value": "string",
+              "default": ""
             }
           ]
         },
@@ -8576,6 +8624,12 @@
             {
               "parameter": "source",
               "property": "source",
+              "value": "string",
+              "default": ""
+            },
+            {
+              "parameter": "family",
+              "property": "family",
               "value": "string",
               "default": ""
             }
@@ -9003,6 +9057,12 @@
               "parameter": "skip",
               "property": "skip",
               "value": "intSet",
+              "default": ""
+            },
+            {
+              "parameter": "family",
+              "property": "family",
+              "value": "string",
               "default": ""
             }
           ]

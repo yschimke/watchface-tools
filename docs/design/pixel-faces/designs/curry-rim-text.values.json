@@ -10,12 +10,12 @@
         "watchface.complication.2.text": "75",
         "watchface.complication.2.value": 75,
         "watchface.complication.2.min": 40,
-        "watchface.complication.2.max": 180,
+        "watchface.complication.2.max": 120,
         "watchface.complication.3.text": "0",
         "watchface.complication.3.value": 0,
         "watchface.complication.3.min": 0,
         "watchface.complication.3.max": 100,
-        "watchface.complication.4.text": "\u263e MON 61\u00b0"
+        "watchface.complication.4.text": "MON 61\u00b0"
       }
     }
   ]

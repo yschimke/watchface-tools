@@ -10,11 +10,13 @@ Run from anywhere: python3 docs/design/pixel-faces/make_designs.py
 The JSON it writes is the source of truth for the renders; edit this script, not the JSON.
 """
 
+import hashlib
 import json
 import math
 from pathlib import Path
 
 OUT = Path(__file__).resolve().parent / "designs"
+FONTS = Path(__file__).resolve().parent / "fonts"
 C = 225  # the face's centre
 
 ENVIRONMENT = {
@@ -43,6 +45,7 @@ class Design:
         self.remote = remote
         self.nodes = {}
         self.counts = {}
+        self.assets = {}
 
     def node(self, component, _id=None, slots=None, **props):
         if _id is None:
@@ -92,6 +95,8 @@ class Design:
             "roots": [root],
             "nodes": self.nodes,
         }
+        if self.assets:
+            doc["assets"] = self.assets
         OUT.mkdir(parents=True, exist_ok=True)
         (OUT / f"{self.doc_id}.json").write_text(json.dumps(doc, indent=2) + "\n")
 
@@ -611,7 +616,8 @@ def chronograph():
     ]
     d.write(d.scene(content, clock="ANALOG"))
     # A tap on the start pusher: the stopwatch runs (its ring lights) from the frozen clock.
-    values(d.doc_id, {"suffix": ""}, {"suffix": "-running", "clicks": [[343, 107]]})
+    values(d.doc_id, {"suffix": ""}, {"suffix": "-running", "clicks": [[343, 107]],
+                                          "elapse": 754000})
 
 
 def modular():
@@ -801,96 +807,122 @@ def polar(angle, r):
     return C + r * math.sin(a), C - r * math.cos(a)
 
 
+def font_asset(name):
+    """A design asset binding for fonts/<name>.ttf: what a `family` of that name packs."""
+    data = (FONTS / f"{name}.ttf").read_bytes()
+    digest = "sha256:" + hashlib.sha256(data).hexdigest()
+    return {"mediaType": "font/ttf", "contentDigest": digest,
+            "source": {"type": "uploaded", "storageKey": digest}}
+
+
 def curry():
-    """Curry-style: an analog dial, an orange digital block and four rim complications, one of
-    them a band whose text runs along the rim."""
+    """Curry-style: an analog dial in Google Sans Flex, a coral digital block and four rim
+    complications, one of them a band whose text runs along the rim."""
     d = Design("curry-rim-text", "Curry-style rim complications")
-    orange, track, brown = "#ffff8c1a", "#ff3a2316", "#ff2e1c12"
+    font = "google_sans_flex_500"
+    d.assets[font] = font_asset(font)
+    coral, brown, cream = "#fff27858", "#ff46241a", "#ffe6e1da"
+    numeral, minor = "#ffd6d1c8", "#ffc8c2bc"
     content = [d.disc(C, C, 225, fill="#ff000000")]
-    # The minute track: sixty ticks, every fifth longer and brighter.
+
+    def mark(r_out, length, width, color, angle):
+        bar = d.rect(C - width / 2, C - r_out, width, length, color, radius=width / 2)
+        return d.group([bar], angle=angle)
+
+    # The minute track: rounded dashes, longer bars at the hours.
     for i in range(60):
-        major = i % 5 == 0
-        mark = (d.rect(C - 2, 30, 4, 14, "#ffffffff", radius=2) if major
-                else d.rect(C - 1, 30, 2, 7, "#ff8a8a8a"))
-        content.append(d.group([mark], angle=i * 6))
-    # Numerals 1-12, upright.
+        if i % 5 == 0:
+            content.append(mark(195, 21.5, 3.8, cream, i * 6))
+        else:
+            content.append(mark(195, 6.5, 3.8, minor, i * 6))
+    # Numerals 1-12, upright, in medium Google Sans Flex.
     for hour in range(1, 13):
-        x, y = polar(hour * 30, 160)
-        content.append(d.text(round(x) - 24, round(y) - 18, 48, 36, str(hour), 30, "#ffffffff"))
-    # The inner seconds scale: a dashed ring, labelled every five seconds below the block.
-    for i in range(60):
-        dash = d.rect(C - 1, C - 128, 2, 6 if i % 5 else 9, "#ff5c5c5c")
-        content.append(d.group([dash], angle=i * 6))
-    for second in range(10, 55, 5):
-        x, y = polar(second * 6, 108)
-        content.append(d.text(round(x) - 16, round(y) - 10, 32, 20, f"{second:02d}", 13,
-                              "#ff8f8f8f"))
-    # The digital block: date, time with seconds, temperature.
+        x, y = polar(hour * 30, 159)
+        content.append(d.text(round(x) - 24, round(y) - 17, 48, 34, str(hour), 24, numeral,
+                              family=font))
+    # The inner seconds scale, from 10 to 50 (the digital block covers the rest): thick
+    # rounded dashes, longer and brighter every five seconds, labelled inside the ring.
+    for second in range(10, 51):
+        if second % 5 == 0:
+            content.append(mark(119, 14, 3.75, "#ff67635f", second * 6))
+            x, y = polar(second * 6, 89)
+            content.append(d.text(round(x) - 18, round(y) - 12, 36, 24, f"{second:02d}", 17,
+                                  "#ff6b6864", family=font))
+        else:
+            content.append(mark(119, 5.6, 3.75, "#ff3a3836", second * 6))
+    # The digital block: date, time with seconds and AM/PM, temperature.
     content += [
-        d.text(150, 118, 150, 26, "%s-%s", 22, orange, "[MONTH_Z]\n[DAY_Z]"),
-        d.time(110, 144, 230, 42, "hh:mm:ss", 36, orange),
-        d.text(150, 186, 150, 26, "%d°", 22, orange, "[WEATHER.TEMPERATURE]"),
+        d.text(110, 101, 230, 30, "%02d-%02d", 25.5, coral, "[MONTH]\n[DAY]", family=font),
+        d.text(90, 127, 270, 30, "%d:%02d:%02d %s", 25.5, coral,
+               "[HOUR_1_12]\n[MINUTE]\n[SECOND]\n[AMPM_STRING]", family=font),
+        d.text(110, 154, 230, 30, "%d°", 25.5, coral, "[WEATHER.TEMPERATURE]", family=font),
     ]
 
-    def rim_arc(slot_id, start, end, icon):
-        """A ranged-value arc on the rim, filled by the value, a dot at the fill's end, and the
-        value and an icon just before its start."""
+    def rim(start, end, color, r=211, width=10.5, fill_with=None):
+        """An arc on the rim with round ends, filled live when fill_with is set."""
+        stroke = d.node("wff/stroke", color=color, thickness=width, wffExtras='{"cap":"ROUND"}')
+        inner = [stroke]
+        if fill_with:
+            inner.append(d.node("wff/transform", fillWith=fill_with))
+        shape = d.node("wff/shape", None, {"content": inner}, shape="arc", centerX=C, centerY=C,
+                       width=2 * r, height=2 * r, startAngle=start, endAngle=end)
+        return d.node("wff/part-draw", None, {"content": [shape]}, shape="none", x=0, y=0,
+                      width=450, height=450)
+
+    def along(text, params, angle, size, color, clockwise=True, align="CENTER", end=None):
+        """Text written along the rim, centred on angle unless an end is given."""
+        r = 211 + (0.39 if clockwise else 0.58) * size
+        return d.node(
+            "wff/part-text", None, text=text, parameters=params, x=0, y=0, width=450,
+            height=450, fontSize=size, color=color, align=align, family=font,
+            circleStartAngle=angle, circleEndAngle=angle if end is None else end,
+            circleWidth=round(2 * r), circleHeight=round(2 * r),
+            circleDirection=None if clockwise else "COUNTER_CLOCKWISE")
+
+    def rim_arc(slot_id, start, end, track, value_at, icon, icon_at, clockwise=True):
+        """A ranged-value arc on the rim: the track, the coral fill, a dark dot at the fill's
+        end, and the value and an icon written along the rim past its start."""
         sweep = end - start
-        dot = d.disc(C, C - 216, 8, fill=orange)
+        dot = d.disc(C, C - 211, 3.2, fill="#ff000000")
         turn = d.node("wff/transform", target="angle", rotateWith="custom",
                       value=f"{start} + {sweep} * {RANGED_FRACTION}")
-        vx, vy = polar(start - 8, 214)
-        ix, iy = polar(start - 18, 214)
         body = [
-            d.arc(C, C, 216, start, end, track, 12),
-            d.arc(C, C, 216, start, end, orange, 12, fill_with="ranged-value"),
+            rim(start, end, track),
+            rim(start, end, coral, fill_with="ranged-value"),
             d.group([turn, dot]),
-            d.text(round(vx) - 20, round(vy) - 12, 40, 24, "%s", 18, "#ffffffff",
-                   "[COMPLICATION.TEXT]"),
-            d.text(round(ix) - 12, round(iy) - 12, 24, 24, icon, 16, orange),
+            along("%s", "[COMPLICATION.TEXT]", value_at, 19, "#ffffffff", clockwise),
+            along(icon, None, icon_at, 15, coral, clockwise),
         ]
         return d.slot(slot_id, 0, 0, 450, 450, "RANGED_VALUE",
                       [d.layout("RANGED_VALUE", body)], bounds="RECTANGLE")
 
     def rim_band(slot_id, start, end):
         """A short-text slot drawn as a dark band on the rim, its text written along it."""
-        band = d.arc(C, C, 212, start, end, brown, 26)
-        text = d.node(
-            "wff/part-text",
-            None,
-            text="%s",
-            parameters="[COMPLICATION.TEXT]",
-            x=0,
-            y=0,
-            width=450,
-            height=450,
-            fontSize=19,
-            color="#ffffd9b8",
-            align="CENTER",
-            circleStartAngle=start,
-            circleEndAngle=end,
-            circleWidth=432,
-            circleHeight=432,
-        )
-        return d.slot(slot_id, 0, 0, 450, 450, "SHORT_TEXT", [d.layout("SHORT_TEXT", [band, text])],
+        body = [
+            rim(start, end, brown, r=212, width=28),
+            along("☾", None, start + 19, 18, coral),
+            along("%s", "[COMPLICATION.TEXT]", start + 26, 23, "#fff2eeea", align="START",
+                  end=end),
+        ]
+        return d.slot(slot_id, 0, 0, 450, 450, "SHORT_TEXT", [d.layout("SHORT_TEXT", body)],
                       bounds="RECTANGLE")
 
     content += [
-        rim_arc(1, 316, 356, "⚡"),
-        rim_arc(2, 232, 290, "♥"),
-        rim_arc(3, 136, 182, "✦"),
-        rim_band(4, 18, 102),
-        d.hand("hour", 14, 102, "#fff4f4f4", tail=14, radius=7),
-        d.hand("minute", 10, 150, "#fff4f4f4", tail=14, radius=5),
-        d.hand("second-sweep", 3, 172, orange, tail=28),
-        d.disc(C, C, 8, fill="#ff000000", stroke=orange, width=3),
+        rim_arc(1, 302, 344, brown, 294, "▮", 286),
+        rim_arc(2, 210, 256, coral, 203, "♥\ufe0e", 195, clockwise=False),
+        rim_arc(3, 120, 164, brown, 113, "✦", 106),
+        rim_band(4, 12, 77),
+        d.hand("hour", 12, 120, cream, radius=6),
+        d.hand("minute", 7, 160, cream, radius=3.5),
+        d.hand("second-sweep", 3, 145, coral, tail=16),
+        d.disc(C, C, 5.5, fill="#ff000000", stroke=coral, width=2.5),
     ]
     d.write(d.scene(content, clock="ANALOG"))
     v = {"watchface.weather.temperature": 59}
     v.update(slot_values(1, "83", value=83, low=0, high=100))
-    v.update(slot_values(2, "75", value=75, low=40, high=180))
+    v.update(slot_values(2, "75", value=75, low=40, high=120))
     v.update(slot_values(3, "0", value=0, low=0, high=100))
-    v.update(slot_values(4, "☾ MON 61°"))
+    v.update(slot_values(4, "MON 61°"))
     values(d.doc_id, {"values": v})
 
 

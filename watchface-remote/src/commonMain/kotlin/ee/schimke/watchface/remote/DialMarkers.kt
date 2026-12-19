@@ -131,7 +131,8 @@ private fun RemoteDrawScope.hourIndex(
 
 /**
  * Hour numerals at [radius]: [style] Arabic or Roman ([fourAsIIII] writes the watchmaker's IIII),
- * on [set] hours, upright or turned to the rim ([radial]).
+ * on [set] hours, upright or turned to the rim ([radial]), in [family] (the player's default when
+ * empty).
  */
 @Composable
 @RemoteComposable
@@ -146,9 +147,10 @@ public fun RemoteNumeralRing(
   radial: Boolean = false,
   fourAsIIII: Boolean = true,
   skip: Set<Int> = emptySet(),
+  family: String = "",
 ) {
   WatchFaceCanvas {
-    val p = textPaint(color, fontSize)
+    val p = textPaint(color, fontSize, family)
     for (hour in 1..12) {
       if (hour in skip) continue
       if (set == NumeralSet.CARDINAL && hour % 3 != 0) continue

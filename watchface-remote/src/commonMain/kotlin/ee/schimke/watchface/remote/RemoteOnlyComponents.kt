@@ -164,12 +164,13 @@ public fun RemoteCurvedText(
   outside: Boolean = false,
   advance: Float = 0.62f,
   source: String = "",
+  family: String = "",
 ) {
   if (source.isNotBlank()) {
     val live = valueText(source.trim(), 0)
     val width = measuredTextWidth(live, fontSize.rf)
     WatchFaceCanvas {
-      val p = paint(color) { textSize = fontSize.rf }
+      val p = textPaint(color, fontSize, family)
       // Glyphs centred on the radius, as the fixed text's are: the baseline half a glyph inward
       // when they stand outward, half a glyph outward when they hang inward.
       val baseline =
@@ -190,7 +191,7 @@ public fun RemoteCurvedText(
   }
   if (text.isEmpty()) return
   WatchFaceCanvas {
-    val p = paint(color) { textSize = fontSize.rf }
+    val p = textPaint(color, fontSize, family)
     val stepDegrees = (fontSize * advance / radius) * (180f / kotlin.math.PI.toFloat())
     val first = angle - stepDegrees * (text.length - 1) / 2f
     text.forEachIndexed { index, glyph ->

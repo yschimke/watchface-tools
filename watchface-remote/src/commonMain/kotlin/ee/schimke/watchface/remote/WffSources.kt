@@ -45,6 +45,9 @@ internal fun wffSource(
     "HOUR_1_24_Z" -> n((t.hour24() + 23f) % 24f + 1f)
     "AMPM_STATE",
     "AMPM_POSITION" -> n(floor(t.hour24() / 12f))
+    "AMPM_STRING",
+    "AMPM_STRING_ENG" -> s(t.amPm())
+    "AMPM_STRING_SHORT" -> s(t.amPm(short = true))
     "DAY",
     "DAY_Z" -> n(t.dayOfMonth())
     "DAY_OF_WEEK" -> n(t.dayOfWeek())

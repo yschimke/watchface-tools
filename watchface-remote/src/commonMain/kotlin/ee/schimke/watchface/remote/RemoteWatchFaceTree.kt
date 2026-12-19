@@ -909,10 +909,7 @@ private val ALIGN =
   )
 
 /** The typeface a text's `family` names; null for the device's own (`SYNC_TO_DEVICE`). */
-private fun typeface(family: String?): RemoteTypeface? {
-  val name = family?.trim()?.takeIf { it.isNotEmpty() && it != "SYNC_TO_DEVICE" } ?: return null
-  return RemoteTypeface.create(name, RemoteTypeface.Style.Normal)
-}
+private fun typeface(family: String?): RemoteTypeface? = namedTypeface(family)
 
 @Composable
 private fun PartText(live: LiveNode, shown: Shown, context: TreeContext, box: LiveBox) {

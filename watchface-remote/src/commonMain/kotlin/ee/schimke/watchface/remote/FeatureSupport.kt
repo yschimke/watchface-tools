@@ -17,6 +17,7 @@ import ee.schimke.composeai.rccreation.compose.state.abs
 import ee.schimke.composeai.rccreation.compose.state.floor
 import ee.schimke.composeai.rccreation.compose.state.rf
 import ee.schimke.composeai.rccreation.compose.state.rs
+import ee.schimke.composeai.rccreation.compose.text.RemoteTypeface
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -46,7 +47,21 @@ internal fun stroke(color: Long, width: Float, round: Boolean = true): RemotePai
     strokeCap = if (round) RemoteStrokeCap.Round else RemoteStrokeCap.Butt
   }
 
-internal fun textPaint(color: Long, size: Float): RemotePaint = paint(color) { textSize = size.rf }
+internal fun textPaint(color: Long, size: Float, family: String = ""): RemotePaint =
+  paint(color) {
+    textSize = size.rf
+    namedTypeface(family)?.let { typeface = it }
+  }
+
+/**
+ * The typeface a text names by [family]: null (the player's default) when it is empty or WFF's
+ * `SYNC_TO_DEVICE`, else the named family, which the host's typeface loader resolves (a design's
+ * font asset, say).
+ */
+internal fun namedTypeface(family: String?): RemoteTypeface? {
+  val name = family?.trim()?.takeIf { it.isNotEmpty() && it != "SYNC_TO_DEVICE" } ?: return null
+  return RemoteTypeface.create(name, RemoteTypeface.Style.Normal)
+}
 
 /** [paint] filled by [brush] over the face. */
 internal fun RemoteDrawScope.brushed(

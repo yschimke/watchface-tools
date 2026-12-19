@@ -225,8 +225,9 @@ internal fun RemoteDrawScope.drawBoxText(
   fontSize: Float,
   color: Long,
   align: WatchFaceTextAlign,
+  family: String = "",
 ) {
-  val p = paint(color) { textSize = fontSize.rf }
+  val p = textPaint(color, fontSize, family)
   // drawAnchoredText puts the text's left edge at anchor - (1 + panX) * width / 2.
   val (anchorX, panX) =
     when (align) {

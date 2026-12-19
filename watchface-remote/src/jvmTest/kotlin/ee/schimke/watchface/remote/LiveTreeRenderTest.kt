@@ -983,4 +983,40 @@ class LiveTreeRenderTest {
       assertEquals(fixed[x, y], blank[x, y], "an empty source changed the fixed text at $x,$y")
     }
   }
+
+  @Test
+  fun amPmSourcesAreTextsAndNoNoteIsMade() {
+    fun text(params: String) =
+      WatchFaceNode(
+        "clock",
+        "wff/part-text",
+        mapOf("text" to "%s", "parameters" to params, "fontSize" to "40", "color" to "#ffff0000"),
+      )
+    for (source in listOf("[AMPM_STRING]", "[AMPM_STRING_ENG]", "[AMPM_STRING_SHORT]")) {
+      val root = scene(text(source))
+      assertEquals(emptyList(), notesOf(root), source)
+      assertTrue(play(root).reds(150..300, 190..260) > 20, "$source drew nothing")
+    }
+    // At 10:08 it is morning: "AM" and "A" differ in width.
+    assertTrue(
+      play(scene(text("[AMPM_STRING]"))).reds(0..449, 0..449) >
+        play(scene(text("[AMPM_STRING_SHORT]"))).reds(0..449, 0..449),
+    )
+  }
+
+  @Test
+  fun anRcTextComponentWithoutAFamilyDrawsAsBefore() {
+    fun value(vararg more: Pair<String, String>) =
+      WatchFaceNode(
+        "v",
+        "rc/value-text",
+        mapOf("value" to "steps", "fontSize" to "40", "color" to "#ffff0000") + more,
+      )
+    val before = play(scene(value()))
+    val empty = play(scene(value("family" to "")))
+    for (x in 0 until size step 3) for (y in 0 until size step 3) {
+      assertEquals(before[x, y], empty[x, y], "an empty family changed the text at $x,$y")
+    }
+    assertEquals(emptyList(), notesOf(scene(value("family" to "google_sans_flex_500"))))
+  }
 }

@@ -61,7 +61,8 @@ The tree plays a design live, not as a snapshot:
   %`, comparisons, `&& || !`, `?:`, the numeric functions (`round`, `floor`, `ceil`, `fract`,
   `abs`, `clamp`, `min`, `max`, `pow`, `sqrt`, `cbrt`, `exp`, `expm1`, `log`, `log2`, `log10`, the
   trigonometric ones, `deg`, `rad`, `rand`) and the data sources: the clock, battery, steps, heart
-  rate, the accelerometer, weather, notifications, `[COMPLICATION.*]` inside a complication and
+  rate, the accelerometer, weather, notifications, `[AMPM_STRING]` (`AM`/`PM`, `A`/`P` for
+  `_SHORT`), `[COMPLICATION.*]` inside a complication and
   `[CONFIGURATION.<id>]`.
 - A `<Transform>` drives any target (`angle`, `x`, `y`, `alpha`, `width`, `height`, `pivotX`,
   `pivotY`, `scaleX`, `scaleY`, an arc's `startAngle` / `endAngle`, a stroke's `thickness`), `TO`
@@ -75,7 +76,9 @@ The tree plays a design live, not as a snapshot:
   without capturing the face again. `[CONFIGURATION.<id>.<n>]` colours follow them in `wff/…`
   attributes and `rc/…` components' colours alike.
 - Linear, radial and sweep gradients paint fills and strokes; a font asset's `family` is passed to
-  the player; bitmaps, hand bitmaps, photos and bitmap font glyphs are named bitmaps the host
+  the player (as is the `family` of `rc/numeral-ring`, `rc/scale-labels`, `rc/value-text`,
+  `rc/curved-text` and `rc/time-words`, empty for the player's default), and a host resolves it
+  with its typeface loader; bitmaps, hand bitmaps, photos and bitmap font glyphs are named bitmaps the host
   supplies, drawn as placeholders until it does.
 - A part-text with `circleStartAngle` (WFF `<TextCircular>`) lays its live template along a circle
   between its start and end angles, by its `align` and `circleDirection`. The circle is a

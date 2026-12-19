@@ -17,7 +17,11 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.unit.Density
 import ee.schimke.composeai.rcplayer.compose.LocalRcTimeSource
+import ee.schimke.composeai.rcplayer.compose.RcBundledTypefaceLoader
 import ee.schimke.composeai.rcplayer.compose.RcComposePlayer
+import ee.schimke.composeai.rcplayer.compose.RcFontFace
+import ee.schimke.composeai.rcplayer.compose.RcFontFaces
+import ee.schimke.composeai.rcplayer.compose.RcTypefaceLoader
 import ee.schimke.composeai.rcplayer.runtime.RcNamedValue
 import ee.schimke.composeai.rcplayer.runtime.RcTimeSnapshot
 import ee.schimke.composeai.rcplayer.runtime.RcTimeSource
@@ -57,6 +61,9 @@ import org.jetbrains.skia.Image
  * shows time on its registers. With `-Pwatchface.pixel.renders=<dir>` each render is written as
  * `<name><suffix>.png`, with the tree's notes as `<name>.notes.txt`.
  *
+ * A design's font assets are `docs/design/pixel-faces/fonts/<family>.ttf`, loaded as the host's
+ * typefaces.
+ *
  * Only API the player has had from the start is used here, so the same harness renders the designs
  * on older revisions for the "before" images.
  */
@@ -69,6 +76,24 @@ class PixelRecreationRenderTest {
       ?: File("../docs/design/pixel-faces/designs").canonicalFile
 
   private val rendersDir: File? = System.getProperty("watchface.pixel.renders")?.let(::File)
+
+  /**
+   * The font assets the designs name as a `family`: `../fonts/<family>.ttf` beside the designs,
+   * handed to the player as a host would hand it a design's fonts. A family with no file is drawn
+   * with the player's default.
+   */
+  private val fonts: RcTypefaceLoader by lazy {
+    val dir = designsDir.resolveSibling("fonts")
+    val faces =
+      dir
+        .listFiles { f -> f.extension == "ttf" || f.extension == "otf" }
+        .orEmpty()
+        .associate { file ->
+          file.nameWithoutExtension to
+            RcFontFaces(RcFontFace(file.nameWithoutExtension, file.readBytes(), 400, false))
+        }
+    RcBundledTypefaceLoader(faces)
+  }
 
   /**
    * The frozen 10:08:32 of the other render tests, on 2025-12-18 UTC, until a render's `elapse`
@@ -160,7 +185,12 @@ class PixelRecreationRenderTest {
         if (stepped) repeat(SETTLE_FRAMES) { mainClock.advanceTimeByFrame() } else waitForIdle()
       setContent {
         CompositionLocalProvider(LocalRcTimeSource provides clock) {
-          RcComposePlayer(bytes, Modifier.fillMaxSize(), namedValues = values)
+          RcComposePlayer(
+            bytes,
+            Modifier.fillMaxSize(),
+            namedValues = values,
+            typefaces = fonts,
+          )
         }
       }
       settle()

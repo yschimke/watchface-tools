@@ -308,13 +308,14 @@ public fun RemoteScaleLabels(
   orientation: LabelOrientation = LabelOrientation.UPRIGHT,
   rotation: RemoteFloat? = null,
   rotationSweep: Float = 360f,
+  family: String = "",
 ) {
   val texts = labels.split(',').map { it.trim() }
   if (texts.isEmpty()) return
   val full = abs(sweepAngle) >= 360f
   val steps = if (full) texts.size else (texts.size - 1).coerceAtLeast(1)
   WatchFaceCanvas {
-    val paint = textPaint(color, fontSize)
+    val paint = textPaint(color, fontSize, family)
     texts.forEachIndexed { i, text ->
       if (text.isEmpty()) return@forEachIndexed
       val angle = startAngle + sweepAngle * i / steps
@@ -448,10 +449,11 @@ public fun RemoteValueText(
   prefix: String = "",
   suffix: String = "",
   decimals: Int = 0,
+  family: String = "",
 ) {
   val text = valueText(value, decimals.coerceIn(0, 4))
   val shown = if (prefix.isEmpty() && suffix.isEmpty()) text else prefix.rs + text + suffix
-  WatchFaceCanvas { drawBoxText(shown, x, y, width, height, fontSize, color, align) }
+  WatchFaceCanvas { drawBoxText(shown, x, y, width, height, fontSize, color, align, family) }
 }
 
 /** What [RemoteValueText] shows for [value]. */

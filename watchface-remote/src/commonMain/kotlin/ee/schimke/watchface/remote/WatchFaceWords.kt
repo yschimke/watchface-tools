@@ -187,13 +187,14 @@ public fun RemoteTimeWords(
   stacked: Boolean = true,
   case: WordCase = WordCase.LOWER,
   zone: String = "",
+  family: String = "",
 ) {
   val z = WatchFaceZone.parseOffset(zone)?.takeIf { zone.isNotBlank() }?.let(::WatchFaceZone)
   WatchFaceCanvas {
     if (stacked) {
       val line = height / 3f
       WatchFaceWords.lines(exact, z, case).forEachIndexed { i, text ->
-        drawBoxText(text, x, y + line * i, width, line, fontSize, color, align)
+        drawBoxText(text, x, y + line * i, width, line, fontSize, color, align, family)
       }
     } else {
       drawBoxText(
@@ -205,6 +206,7 @@ public fun RemoteTimeWords(
         fontSize,
         color,
         align,
+        family,
       )
     }
   }
