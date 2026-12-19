@@ -41,6 +41,12 @@ public object WatchFaceTime {
   /** `[SECOND]`. */
   public fun second(): RemoteFloat = time.Seconds() % 60f
 
+  /** `[SECOND_MILLISECOND]`: the second with its fraction, 0 to 59.999. */
+  public fun secondMillisecond(): RemoteFloat = time.ContinuousSec() % 60f
+
+  /** `[MILLISECOND]`: the millisecond of the second, 0 to 999. */
+  public fun millisecond(): RemoteFloat = floor((time.ContinuousSec() % 1f) * 1000f)
+
   /** `[DAY_OF_YEAR]`, 1 to 366. */
   public fun dayOfYear(): RemoteFloat = RemoteFloat(RemoteContext.FLOAT_DAY_OF_YEAR)
 
@@ -216,7 +222,38 @@ public object WatchFaceTime {
     }
   }
 
+  /** `[DAY_OF_WEEK_F]`: the day's full English name. */
+  public fun dayOfWeekName(): RemoteString = names(dayOfWeek(), DAY_NAMES)
+
+  /** `[MONTH_S]`: the month's short English name, `Jan` to `Dec`. */
+  public fun monthShort(): RemoteString = names(month(), MONTH_NAMES.map { it.take(3) })
+
+  /** `[MONTH_F]`: the month's full English name. */
+  public fun monthName(): RemoteString = names(month(), MONTH_NAMES)
+
+  private fun names(value: RemoteFloat, names: List<String>): RemoteString =
+    names.foldIndexed("".rs) { index, acc, name ->
+      value.isEqualTo((index + 1).toFloat().rf).select(name.rs, acc)
+    }
+
   private val DAY_NAMES_SHORT = listOf("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")
+  private val DAY_NAMES =
+    listOf("Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday")
+  private val MONTH_NAMES =
+    listOf(
+      "January",
+      "February",
+      "March",
+      "April",
+      "May",
+      "June",
+      "July",
+      "August",
+      "September",
+      "October",
+      "November",
+      "December",
+    )
 }
 
 /**

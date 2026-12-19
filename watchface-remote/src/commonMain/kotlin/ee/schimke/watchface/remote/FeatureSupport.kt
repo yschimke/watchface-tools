@@ -50,7 +50,7 @@ internal fun RemoteDrawScope.brushed(
   base: RemotePaint = fill(0xFFFFFFFF),
 ): RemotePaint = base.also { paint -> with(brush) { applyTo(paint, size) } }
 
-internal fun colors(vararg argb: Long): List<RemoteColor> = argb.map { RemoteColor(it.toInt()) }
+internal fun colors(vararg argb: Long): List<RemoteColor> = argb.map(ConfigurationColors::remote)
 
 /** [color] with its alpha replaced by [alpha] (0–255). */
 internal fun withAlpha(color: Long, alpha: Int): Long =

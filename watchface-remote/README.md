@@ -50,8 +50,31 @@ otherwise), as WFF positions elements, and scales to whatever size the player gi
 `RemoteWatchFaceTree` takes a `WatchFaceNode` tree — a design document's nodes, with each property
 the WFF attribute name the design already carries — and plays it with the composables above. Nothing
 writes or parses WFF XML on the way; `captureRemoteWatchFace(root)` returns the `.rc` bytes, in the
-browser as well as on a server. What Remote Compose cannot show (a bitmap resource, a gyro, a
-`Launch`, a custom transform expression) is reported through `onNote` rather than dropped silently.
+browser as well as on a server. What Remote Compose cannot show (a `Launch`, a text function such as
+`numberFormat`, an animation's repeats) is reported through `onNote` rather than dropped silently.
+
+The tree plays a design live, not as a snapshot:
+
+- WFF expressions compile to Remote Compose expressions (`WffExpressions.kt`): numbers, `+ - * /
+  %`, comparisons, `&& || !`, `?:`, the numeric functions (`round`, `floor`, `ceil`, `fract`,
+  `abs`, `clamp`, `min`, `max`, `pow`, `sqrt`, `cbrt`, `exp`, `expm1`, `log`, `log2`, `log10`, the
+  trigonometric ones, `deg`, `rad`, `rand`) and the data sources: the clock, battery, steps, heart
+  rate, the accelerometer, weather, notifications, `[COMPLICATION.*]` inside a complication and
+  `[CONFIGURATION.<id>]`.
+- A `<Transform>` drives any target (`angle`, `x`, `y`, `alpha`, `width`, `height`, `pivotX`,
+  `pivotY`, `scaleX`, `scaleY`, an arc's `startAngle` / `endAngle`, a stroke's `thickness`), `TO`
+  or `BY`, with its `rotateWith` and `fillWith` presets and its `<Animation>`'s easing. A numeric
+  attribute may itself be an expression, a `<Gyro>` offsets by the wrist's tilt, a `<Condition>`
+  draws its first true `<Compare>` (else its `<Default>`), and a template's parameters are
+  expressions too.
+- An AMBIENT `<Variant>` of any attribute (a colour, a size, a stroke's width, a dimming alpha)
+  blends to its ambient value on `watchface.ambient`.
+- User configurations are named values (below): a host switches a theme, a layout or a boolean
+  without capturing the face again. `[CONFIGURATION.<id>.<n>]` colours follow them in `wff/…`
+  attributes and `rc/…` components' colours alike.
+- Linear, radial and sweep gradients paint fills and strokes; a font asset's `family` is passed to
+  the player; bitmaps, hand bitmaps, photos and bitmap font glyphs are named bitmaps the host
+  supplies, drawn as placeholders until it does.
 
 | Analog template | Digital template | A Remote Compose-only face |
 | --- | --- | --- |
@@ -108,7 +131,7 @@ is the registry of every `rc/…` component, these thirty, the primitives and th
 
 | Named value | What it is |
 | --- | --- |
-| `watchface.ambient` (float) | 1 in ambient, 0 interactive. Hides `<Variant mode="AMBIENT" target="alpha" value="0">` parts and second hands. |
+| `watchface.ambient` (float) | 1 in ambient, 0 interactive. Plays every `<Variant mode="AMBIENT">`: hides or reveals parts, dims them, and switches colours and sizes. |
 | `watchface.complication.<slotId>.text` / `.title` (string) | A complication's text; `--` until set. WFF's `[COMPLICATION.TEXT]` / `[COMPLICATION.TITLE]`. |
 | `watchface.complication.<slotId>.value` / `.min` / `.max` / `.target` (float) | A ranged-value or goal complication; WFF's `[COMPLICATION.RANGED_VALUE_*]` and `[COMPLICATION.GOAL_PROGRESS_*]`. Previews as 62 of 0–100 until set. |
 | `watchface.complication.<slotId>.elementCount`, `.element.<i>.weight` (float) / `.color` (colour) | A weighted-elements complication, up to six elements; elements from `elementCount` on weigh nothing. |
@@ -116,6 +139,13 @@ is the registry of every `rc/…` component, these thirty, the primitives and th
 | any name an `rc/progress-ring` names | Its progress, 0–1. |
 | `watchface.battery` (0–100), `watchface.steps` / `.goal`, `watchface.activeMinutes` / `.goal`, `watchface.calories` / `.goal` | `WatchFaceData`: power reserve and activity rings. Preview defaults until set. |
 | `watchface.sunrise`, `watchface.sunset` (minutes after midnight) | `rc/daylight-dial`. |
+| `watchface.heartRate`, `watchface.battery.charging`, `watchface.is24Hour`, `watchface.notifications.unread` (float) | `[HEART_RATE]` (72), `[BATTERY_CHARGING_STATUS]` (0), `[IS_24_HOUR_MODE]` (1), `[UNREAD_NOTIFICATION_COUNT]` (3). |
+| `watchface.accelerometer.x` / `.y` / `.z` (m/s²), `.angleX` / `.angleY` / `.angleZ` (degrees) | `[ACCELEROMETER_*]`, what a `<Gyro>` tilts by. Previews as a watch held flat (z 9.81, the rest 0). |
+| `watchface.weather.<field>` (float), `watchface.weather.conditionName` (string) | `[WEATHER.<FIELD>]`, each segment in lower camel case: `[WEATHER.TEMPERATURE]` is `watchface.weather.temperature` (21), `[WEATHER.HOURS.1.TEMPERATURE]` `watchface.weather.hours.1.temperature`. Defaults in `WatchFaceData.defaults`. |
+| `watchface.config.<id>` (float) | A user configuration: a list's or colour configuration's selected option index (0 the first), a boolean's 1 or 0. Defaults to the declared default. Drives `[CONFIGURATION.<id>]`, scene list and boolean switches, and the colours below. A flavor is applied by setting its configurations. |
+| `watchface.config.<id>.<n>` (colour) | Colour `n` of colour configuration `<id>`'s selected option, `[CONFIGURATION.<id>.<n>]`. Follows `watchface.config.<id>` until the host sets it. |
+| `watchface.resource.<name>` (bitmap) | A design's bitmap resource: a `<PartImage>`'s, a `<ClockHand>`'s, a bitmap font glyph's. A faint frame (a white bar for a hand, tinted by its `tintColor`) until set. |
+| `watchface.photos.<id>` (bitmap) | The photo a `<Photos>` of photos configuration `<id>` shows; the host picks it and changes it. |
 
 ## Remote-Compose-only components
 

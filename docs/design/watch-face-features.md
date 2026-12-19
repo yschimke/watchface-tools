@@ -145,3 +145,20 @@ The survey also found two bugs in what was already there, both fixed here:
   these components plays through `RemoteWatchFaceTree`, but does not yet export to Kotlin source.
 - Southern-hemisphere moon orientation, per-city daylight saving on the world-time ring, and a
   rotating bezel driven by touch are left for later. The bezel's `rotation` is a constant today.
+- `RemoteWatchFaceTree` plays WFF expressions, transforms of every target (`fillWith` presets
+  included), `<Condition>`s, gyros, ambient variants of any attribute, gradients, live user
+  configurations, bitmaps and bitmap fonts. What it still cannot play is reported through `onNote`:
+  - text functions (`numberFormat`, `icuText`, `subText`, `textLength`) and bitwise operators,
+    which Remote Compose expressions have no form for, and `[UTC_TIMESTAMP]`, which a float cannot
+    hold to the millisecond;
+  - an `<Animation>`'s `repeat`, `fps` and `angleDirection`: the change eases once, at the
+    player's frame rate, straight from its old value to its new one;
+  - a sweep gradient whose angles are expressions (drawn at their static angles), and gradients
+    held as raw XML;
+  - `<Photos>` `change` events: the host sets `watchface.photos.<id>` to the photo to show;
+  - `<Launch>`, and raw WFF.
+- Bitmap resources, hand bitmaps, glyph bitmaps and photos are named bitmaps the host supplies
+  (`watchface.resource.<name>`, `watchface.photos.<id>`): the document does not carry the design's
+  assets, so until a host sets them a placeholder (a faint frame, a white bar for a hand) is drawn.
+  A font asset's `family` is passed to the player as a typeface name the host's typeface loader
+  resolves.

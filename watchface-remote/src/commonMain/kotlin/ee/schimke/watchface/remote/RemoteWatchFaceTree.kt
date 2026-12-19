@@ -3,10 +3,21 @@
 package ee.schimke.watchface.remote
 
 import androidx.compose.runtime.Composable
+import ee.schimke.composeai.rccreation.common.TextFromFloat
 import ee.schimke.composeai.rccreation.compose.layout.RemoteComposable
+import ee.schimke.composeai.rccreation.compose.shaders.RemoteShaderBrush
+import ee.schimke.composeai.rccreation.compose.state.RemoteBitmapFont
+import ee.schimke.composeai.rccreation.compose.state.RemoteBoolean
+import ee.schimke.composeai.rccreation.compose.state.RemoteColor
 import ee.schimke.composeai.rccreation.compose.state.RemoteFloat
+import ee.schimke.composeai.rccreation.compose.state.RemoteImageBitmap
 import ee.schimke.composeai.rccreation.compose.state.RemoteString
+import ee.schimke.composeai.rccreation.compose.state.createNamedRemoteImageBitmap
+import ee.schimke.composeai.rccreation.compose.state.rb
+import ee.schimke.composeai.rccreation.compose.state.rf
+import ee.schimke.composeai.rccreation.compose.state.round
 import ee.schimke.composeai.rccreation.compose.state.rs
+import ee.schimke.composeai.rccreation.compose.text.RemoteTypeface
 
 /**
  * A watch face as a tree of [WatchFaceComponents] nodes: the shape of a UI Builder design in the
@@ -28,12 +39,15 @@ public data class WatchFaceTreeNote(val nodeId: String, val component: String, v
 /**
  * Plays a [WatchFaceNode] tree as Remote Compose, directly: no WFF XML is written or parsed. Every
  * `wff/…` component is drawn with this library's composables, every `rc/…` component with its
- * Remote-Compose-only counterpart. What Remote Compose cannot show (a bitmap resource, a gyro, a
- * `Launch`) is skipped and reported through [onNote], never silently.
+ * Remote-Compose-only counterpart. What Remote Compose cannot show (a `Launch`, a text function, a
+ * source with no value) is reported through [onNote], never dropped silently.
  *
- * Colours written as `[CONFIGURATION.<id>.<n>]` take colour `n` of the configuration's default
- * option, and a configuration-driven container draws its default branch, as the editor's canvas
- * does before the user picks.
+ * Expressions are played live: a `<Transform>` of any target, an attribute written as an
+ * expression, a `<Gyro>`, a `<Condition>` and a template's parameters all become Remote Compose
+ * expressions of the clock and of named values a host sets ([WatchFaceData]). User configurations
+ * are named values too ([WatchFaceData.configuration]): a host switches a theme, a list option or a
+ * boolean without capturing the face again, and each `[CONFIGURATION.<id>.<n>]` colour, in a
+ * `wff/…` attribute or an `rc/…` component's colour, follows it.
  */
 @Composable
 @RemoteComposable
@@ -44,11 +58,18 @@ public fun RemoteWatchFaceTree(
   require(root.component == "wff/scene") {
     "the root of a watch face is wff/scene, not ${root.component}"
   }
-  val context = TreeContext(Configurations.from(root), onNote)
+  val heard = mutableSetOf<WatchFaceTreeNote>()
+  val context =
+    TreeContext(
+      Configurations.from(root),
+      onNote = { if (heard.add(it)) onNote(it) },
+      bitmapFonts = bitmapFonts(root),
+    )
   val props = context.props(root)
   RemoteWatchFace(
     width = props.int("width") ?: WatchFaceDefaults.SIZE,
     height = props.int("height") ?: WatchFaceDefaults.SIZE,
+    // A configuration colour arrives as a token, which the background paints live.
     backgroundColor = props.color("backgroundColor") ?: 0xFF000000,
     clipCircle = (props["clipShape"] ?: "CIRCLE").equals("CIRCLE", ignoreCase = true),
   ) {
@@ -56,48 +77,13 @@ public fun RemoteWatchFaceTree(
   }
 }
 
-/** The configuration defaults a tree's colours and switches read. */
-internal class Configurations(
-  private val colors: Map<String, List<Long>>,
-  private val defaults: Map<String, String>,
-) {
-  fun color(configuration: String, index: Int): Long? = colors[configuration]?.getOrNull(index)
-
-  fun default(configuration: String): String? = defaults[configuration]
-
-  companion object {
-    fun from(scene: WatchFaceNode): Configurations {
-      val colors = mutableMapOf<String, List<Long>>()
-      val defaults = mutableMapOf<String, String>()
-      fun visit(node: WatchFaceNode) {
-        val id = node.properties["id"]
-        // An omitted default is TRUE for a boolean and the first option for a list.
-        val default =
-          node.properties["defaultValue"]?.takeIf { it.isNotBlank() }
-            ?: when (node.component) {
-              "wff/boolean-configuration" -> "TRUE"
-              "wff/list-configuration" ->
-                node.slots["options"]
-                  .orEmpty()
-                  .firstOrNull { it.component == "wff/list-option" }
-                  ?.properties
-                  ?.get("id")
-              else -> null
-            }
-        if (id != null && default != null) defaults[id] = default
-        if (node.component == "wff/color-configuration" && id != null) {
-          val options = node.slots["options"].orEmpty()
-          val chosen =
-            options.firstOrNull { it.properties["id"] == default } ?: options.firstOrNull()
-          colors[id] =
-            chosen?.properties?.get("colors")?.split(' ')?.mapNotNull(::parseColor).orEmpty()
-        }
-        node.slots.values.flatten().forEach(::visit)
-      }
-      scene.slots.filterKeys { it != "content" }.values.flatten().forEach(::visit)
-      return Configurations(colors, defaults)
-    }
+/** The scene's `wff/bitmap-font`s by name. */
+private fun bitmapFonts(scene: WatchFaceNode): Map<String, WatchFaceNode> = buildMap {
+  fun visit(node: WatchFaceNode) {
+    if (node.component == "wff/bitmap-font") node.properties["name"]?.let { put(it, node) }
+    node.slots.values.flatten().forEach(::visit)
   }
+  scene.slots.filterKeys { it != "content" }.values.flatten().forEach(::visit)
 }
 
 internal class TreeContext(
@@ -107,10 +93,16 @@ internal class TreeContext(
   val inheritedAlpha: Float = 1f,
   /** The complication slot whose data `[COMPLICATION.*]` reads, inside a complication's drawing. */
   val complicationSlot: Int? = null,
+  val bitmapFonts: Map<String, WatchFaceNode> = emptyMap(),
 ) {
   /** This context inside a container drawn at [alpha] (already including [inheritedAlpha]). */
   fun within(alpha: Float = inheritedAlpha, complicationSlot: Int? = this.complicationSlot) =
-    TreeContext(configurations, onNote, alpha, complicationSlot)
+    TreeContext(configurations, onNote, alpha, complicationSlot, bitmapFonts)
+
+  /** Compiles WFF expressions against this context's sources. */
+  val compiler: WffExpressionCompiler by lazy {
+    WffExpressionCompiler { wffSource(it, complicationSlot, configurations) }
+  }
 
   fun props(node: WatchFaceNode): Props =
     // Imported extras are fallbacks: a property the design sets wins.
@@ -150,12 +142,40 @@ internal class Props(
   /** WFF's `alpha`, 0..255, as a fraction; opaque when unset. */
   fun alpha(): Float = ((float("alpha") ?: 255f) / 255f).coerceIn(0f, 1f)
 
+  /**
+   * Colour [name] as ARGB. A `[CONFIGURATION.<id>.<n>]` colour is its default option's, carried as
+   * a [ConfigurationColors] token so an `rc/…` component painting it follows the setting.
+   */
   fun color(name: String): Long? {
     val raw = values[name]?.trim() ?: return null
     CONFIGURATION_COLOR.matchEntire(raw)?.let { match ->
-      return configurations.color(match.groupValues[1], match.groupValues[2].toInt())
+      val id = match.groupValues[1]
+      val index = match.groupValues[2].toInt()
+      val default = configurations.color(id, index) ?: return null
+      val options = configurations[id]?.colors.orEmpty()
+      return ConfigurationColors.token(
+        "${WatchFaceData.configurationColor(id, index)}=$options",
+        default,
+      ) {
+        configurations.remoteColor(id, index) ?: RemoteColor(default.toInt())
+      }
     }
     return parseColor(raw)
+  }
+
+  /** Colour [name] as Remote Compose paints it: live when it names a configuration's colour. */
+  fun remoteColor(name: String): RemoteColor? = remoteColorOf(values[name])
+
+  /** A colour written as [raw] (`#rrggbb`, `#aarrggbb`, `[CONFIGURATION.<id>.<n>]`). */
+  fun remoteColorOf(raw: String?): RemoteColor? {
+    val text = raw?.trim() ?: return null
+    CONFIGURATION_COLOR.matchEntire(text)?.let { match ->
+      val id = match.groupValues[1]
+      val index = match.groupValues[2].toInt()
+      return configurations.remoteColor(id, index)
+        ?: configurations.color(id, index)?.let { RemoteColor(it.toInt()) }
+    }
+    return parseColor(text)?.let { RemoteColor(it.toInt()) }
   }
 }
 
@@ -180,327 +200,164 @@ internal fun extras(json: String?): Map<String, String> {
   }
 }
 
-/** The WFF attributes read as numbers; a design may author any of them as an expression. */
-private val NUMERIC_ATTRIBUTES =
-  listOf(
-    "x",
-    "y",
-    "width",
-    "height",
-    "angle",
-    "pivotX",
-    "pivotY",
-    "scaleX",
-    "scaleY",
-    "alpha",
-    "centerX",
-    "centerY",
-    "startAngle",
-    "endAngle",
-    "startX",
-    "startY",
-    "endX",
-    "endY",
-    "cornerRadiusX",
-    "cornerRadiusY",
-    "thickness",
-    "fontSize",
-  )
-
-/** Notes each numeric attribute of [node] written as an expression, which is not evaluated. */
-private fun expressions(node: WatchFaceNode, p: Props, context: TreeContext) {
-  if (!node.component.startsWith("wff/")) return
-  for (name in NUMERIC_ATTRIBUTES) {
-    val value = p[name]?.trim()?.takeIf { it.isNotEmpty() } ?: continue
-    if (value.toDoubleOrNull() == null) {
-      context.note(node, "`$name` is the expression `$value`, drawn at its default")
-    }
-  }
-}
-
 @Composable
 private fun Children(node: WatchFaceNode, context: TreeContext, vararg slots: String) {
   for (slot in slots) for (child in node.slots[slot].orEmpty()) Node(child, context)
 }
 
-/** How a node's `variants` and `wff/transform` children change the group it is drawn in. */
 /**
- * How a node moves and shows: its `<Transform>` rotation, and its opacity in ambient mode from an
- * AMBIENT alpha `<Variant>`, 0..1 ([ambientAlpha], null without one).
+ * Whether and how a node draws: WFF writes ambient-only content as `alpha="0"` with an ambient
+ * variant raising it, and hides content in ambient with a variant of 0; a variant that dims, an
+ * alpha expression, transform or gyro make the opacity [live] (0..1) instead. [alpha] is the static
+ * opacity (0..1, the enclosing groups' included) the node's colours are faded by.
  */
-private class Motion(
-  val rotation: RemoteFloat?,
-  val ambientAlpha: Float?,
-  /**
-   * Every transform has `mode="BY"`, adding to the static angle; any TO (the default) replaces it.
-   */
-  val rotationAddsToAngle: Boolean = false,
-) {
-  val hiddenInAmbient: Boolean
-    get() = ambientAlpha == 0f
+private class Shown(
+  val drawn: Boolean,
+  val alpha: Float,
+  val shownOnlyInAmbient: Boolean = false,
+  val hiddenInAmbient: Boolean = false,
+  val live: RemoteFloat? = null,
+)
 
-  /** The static angle drawn under [rotation]: kept with `mode="BY"`, replaced otherwise. */
-  fun angle(static: Float): Float = if (rotation != null && !rotationAddsToAngle) 0f else static
-}
-
-/**
- * Whether a node with [staticAlpha] (0..1) and [motion] draws at all, only in ambient mode, and at
- * what opacity: WFF writes ambient-only content as `alpha="0"` with an ambient variant raising it.
- */
-private class Visibility(val drawn: Boolean, val shownOnlyInAmbient: Boolean, val alpha: Float)
-
-private fun visibility(staticAlpha: Float, motion: Motion, context: TreeContext): Visibility {
-  val ambient = motion.ambientAlpha
+private fun shown(live: LiveNode, context: TreeContext): Shown {
   val inherited = context.inheritedAlpha
+  val own = live.number("alpha", 255f, withVariant = false)!!
+  val variant = live.variant("alpha")
+  val variantValue = variant?.let { context.props(it).float("value") }
+  val static = own.constantValueOrNull
+  if (static == null || (variant != null && variantValue == null)) {
+    // An expression, a transform or a gyro drives the opacity: drawn at it, live.
+    return Shown(true, inherited, live = live.number("alpha", 255f)!! / 255f)
+  }
+  val fraction = (static / 255f).coerceIn(0f, 1f)
+  val ambient = variantValue?.let { (it / 255f).coerceIn(0f, 1f) }
   return when {
-    staticAlpha == 0f && ambient != null && ambient > 0f ->
-      Visibility(true, true, ambient * inherited)
-    staticAlpha == 0f -> Visibility(false, false, 0f)
-    else -> Visibility(true, false, staticAlpha * inherited)
+    ambient == null -> Shown(fraction > 0f, fraction * inherited)
+    fraction == 0f && ambient > 0f -> Shown(true, ambient * inherited, shownOnlyInAmbient = true)
+    fraction == 0f -> Shown(false, 0f)
+    ambient == 0f -> Shown(true, fraction * inherited, hiddenInAmbient = true)
+    ambient == fraction -> Shown(true, fraction * inherited)
+    // A variant that dims: the interactive opacity, blended to the ambient one.
+    else -> Shown(true, inherited, live = ambientMix(fraction.rf, ambient.rf))
   }
 }
 
-private fun motion(node: WatchFaceNode, context: TreeContext): Motion {
-  var rotation: RemoteFloat? = null
-  var replacesAngle = false
-  var ambientAlpha: Float? = null
-  val staticAlpha = context.props(node).alpha()
-  for (child in node.slots.values.flatten()) {
-    val props = context.props(child)
-    when (child.component) {
-      "wff/transform" ->
-        if ((props["target"] ?: "angle") == "angle") {
-          val turn =
-            when (props["rotateWith"]) {
-              "hour" -> WatchFaceTime.hourAngle()
-              "minute" -> WatchFaceTime.minuteAngle()
-              "second-ticking" -> WatchFaceTime.secondAngleTicking()
-              "second-sweep" -> WatchFaceTime.secondAngleSweep()
-              else -> {
-                context.note(child, "a custom transform expression is drawn at its static value")
-                null
-              }
-            }
-          // In document order: BY adds to the rotation so far, TO replaces it and the angle.
-          if (turn != null) {
-            val by = props["mode"] == "BY"
-            rotation = if (by) rotation?.let { it + turn } ?: turn else turn
-            if (!by) replacesAngle = true
-          }
-        } else {
-          context.note(child, "a transform of `${props["target"]}` is drawn at its static value")
-        }
-      "wff/variant" -> {
-        val value = props.float("value")
-        if (
-          (props["mode"] ?: "AMBIENT") == "AMBIENT" && props["target"] == "alpha" && value != null
-        ) {
-          val fraction = (value / 255f).coerceIn(0f, 1f)
-          // Played when it hides (0) or reveals an element hidden otherwise (alpha 0);
-          // a variant that only dims is drawn at the interactive alpha.
-          if (fraction == 0f || staticAlpha == 0f) ambientAlpha = fraction
-          else context.note(child, "an ambient alpha of $value is drawn at the interactive alpha")
-        } else {
-          context.note(child, "only an ambient alpha variant is played")
-        }
-      }
-      "wff/gyro" -> context.note(child, "Remote Compose has no wrist tilt; drawn untilted")
-    }
+/**
+ * Draws [content] in [box] moved, turned, scaled and faded as [live] says, around its pivot
+ * (fractions of the box). Without anything to apply, [content] draws in [box] itself; otherwise at
+ * (0, 0) of a group placed at the box.
+ */
+@Composable
+private fun Placed(
+  live: LiveNode,
+  shown: Shown,
+  box: LiveBox,
+  staticWidth: Float,
+  staticHeight: Float,
+  angle: RemoteFloat? = live.number("angle", 0f),
+  scaled: Boolean = true,
+  clip: Boolean = false,
+  clipArea: WatchFaceClipArea? = null,
+  content: @Composable (LiveBox) -> Unit,
+) {
+  val scaleX = if (scaled) live.float("scaleX", 1f) else 1f.rf
+  val scaleY = if (scaled) live.float("scaleY", 1f) else 1f.rf
+  val plain =
+    (angle == null || angle.isConstant(0f)) &&
+      scaleX.isConstant(1f) &&
+      scaleY.isConstant(1f) &&
+      shown.live == null &&
+      !shown.hiddenInAmbient &&
+      !shown.shownOnlyInAmbient &&
+      !clip &&
+      clipArea == null
+  if (plain) {
+    content(box)
+    return
   }
-  return Motion(rotation, ambientAlpha, rotationAddsToAngle = !replacesAngle)
+  WatchFaceLiveGroup(
+    x = box.x,
+    y = box.y,
+    width = box.width,
+    height = box.height,
+    boxWidth = staticWidth,
+    boxHeight = staticHeight,
+    angle = angle,
+    pivotX = live.float("pivotX", 0.5f),
+    pivotY = live.float("pivotY", 0.5f),
+    scaleX = scaleX,
+    scaleY = scaleY,
+    alpha = shown.live,
+    hiddenInAmbient = shown.hiddenInAmbient,
+    shownOnlyInAmbient = shown.shownOnlyInAmbient,
+    clip = clip,
+    clipArea = clipArea,
+  ) {
+    content(LiveBox(0f.rf, 0f.rf, box.width, box.height))
+  }
 }
 
 /** A part's box in its parent's coordinates; a missing width or height is the enclosing box's. */
-private data class PartBox(val x: Float, val y: Float, val width: Float, val height: Float)
-
 @Composable
-private fun partBox(p: Props): PartBox {
+private fun partBox(live: LiveNode): Pair<LiveBox, Pair<Float, Float>> {
   val frame = LocalWatchFaceFrame.current!!
-  return PartBox(
-    p.float("x") ?: 0f,
-    p.float("y") ?: 0f,
-    p.float("width") ?: frame.boxWidth,
-    p.float("height") ?: frame.boxHeight,
-  )
+  val width = live.float("width", frame.boxWidth)
+  val height = live.float("height", frame.boxHeight)
+  return LiveBox(live.float("x", 0f), live.float("y", 0f), width, height) to
+    ((width.constantValueOrNull ?: frame.boxWidth) to
+      (height.constantValueOrNull ?: frame.boxHeight))
 }
 
 /**
- * A `<PartDraw>` / `<PartText>` with its own transforms: its static `angle`, `scaleX` / `scaleY`
- * and any `<Transform>` turn it around its own pivot (fractions of its box), as WFF does. [content]
- * draws the part in the box it is handed: the part's own when nothing transforms it, else (0, 0) of
- * a group placed at the part.
+ * A `<PartDraw>` / `<PartText>` / `<PartImage>` with its own transforms: its `angle`, `scaleX` /
+ * `scaleY` and any `<Transform>` turn it around its own pivot (fractions of its box), as WFF does.
+ * [content] draws the part in the box it is handed with the [Shown] it is drawn at.
  */
 @Composable
 private fun Part(
-  node: WatchFaceNode,
-  p: Props,
+  live: LiveNode,
   context: TreeContext,
-  content: @Composable (PartBox, Props) -> Unit,
+  content: @Composable (LiveBox, Shown) -> Unit,
 ) {
-  // A part at alpha 0 draws nothing unless an ambient variant shows it; partial alpha is applied
-  // to its colours (see [fade]) through the props [content] is handed.
-  val motion = motion(node, context)
-  val shown = visibility(p.alpha(), motion, context)
+  val shown = shown(live, context)
   if (!shown.drawn) return
-  val drawn = p.withAlpha(shown.alpha)
-  val box = partBox(p)
-  val angle = motion.angle(p.float("angle") ?: 0f)
-  val scaleX = p.float("scaleX") ?: 1f
-  val scaleY = p.float("scaleY") ?: 1f
-  if (
-    motion.rotation == null &&
-      !motion.hiddenInAmbient &&
-      !shown.shownOnlyInAmbient &&
-      angle == 0f &&
-      scaleX == 1f &&
-      scaleY == 1f
-  ) {
-    content(box, drawn)
-  } else {
-    WatchFaceGroup(
-      x = box.x,
-      y = box.y,
-      width = box.width,
-      height = box.height,
-      angle = angle,
-      rotation = motion.rotation,
-      pivotX = p.float("pivotX") ?: 0.5f,
-      pivotY = p.float("pivotY") ?: 0.5f,
-      scaleX = scaleX,
-      scaleY = scaleY,
-      hiddenInAmbient = motion.hiddenInAmbient,
-      shownOnlyInAmbient = shown.shownOnlyInAmbient,
-    ) {
-      content(PartBox(0f, 0f, box.width, box.height), drawn)
-    }
-  }
+  val (box, static) = partBox(live)
+  Placed(live, shown, box, static.first, static.second) { inner -> content(inner, shown) }
 }
 
 @Composable
 private fun Node(node: WatchFaceNode, context: TreeContext) {
   val p = context.props(node)
-  expressions(node, p, context)
   if (node.component.startsWith("rc/") && context.inheritedAlpha < 1f) {
     context.note(node, "an enclosing group's partial alpha is not applied to rc/ components")
   }
   when (node.component) {
     "wff/group",
     "wff/analog-clock",
-    "wff/digital-clock" -> {
-      val motion = motion(node, context)
-      val shown = visibility(p.alpha(), motion, context)
-      if (!shown.drawn) return
-      // Its children are drawn at the group's opacity.
-      val inner = context.within(alpha = shown.alpha)
-      WatchFaceGroup(
-        x = p.float("x") ?: 0f,
-        y = p.float("y") ?: 0f,
-        width = p.float("width") ?: Float.NaN,
-        height = p.float("height") ?: Float.NaN,
-        angle = motion.angle(p.float("angle") ?: 0f),
-        rotation = motion.rotation,
-        pivotX = p.float("pivotX") ?: 0.5f,
-        pivotY = p.float("pivotY") ?: 0.5f,
-        scaleX = p.float("scaleX") ?: 1f,
-        scaleY = p.float("scaleY") ?: 1f,
-        hiddenInAmbient = motion.hiddenInAmbient,
-        shownOnlyInAmbient = shown.shownOnlyInAmbient,
-      ) {
-        if (node.component == "wff/digital-clock") {
-          // The clock's own box as the group resolved it, its parent's when it names none.
-          val frame = LocalWatchFaceFrame.current!!
-          // The slot also holds the clock's own variants and launches, read through motion().
-          for (text in node.slots["texts"].orEmpty()) {
-            if (text.component == "wff/time-text") {
-              TimeText(text, inner, frame.boxWidth, frame.boxHeight)
-            } else {
-              Node(text, inner)
-            }
-          }
-        }
-        Children(node, inner, "content", "hands")
+    "wff/digital-clock" -> Group(node, LiveNode(node, p, context), context)
+    "wff/part-draw" ->
+      LiveNode(node, p, context, targets = mapOf("thickness" to "strokeWidth")).let { live ->
+        Part(live, context) { box, shown -> PartDraw(live, shown, context, box) }
       }
-    }
-    "wff/part-draw" -> Part(node, p, context) { box, drawn -> PartDraw(node, drawn, context, box) }
     "wff/part-text" ->
-      Part(node, p, context) { box, drawn ->
-        PartText(node, drawn, context, box, context.complicationSlot)
+      LiveNode(node, p, context).let { live ->
+        Part(live, context) { box, shown -> PartText(live, shown, context, box) }
       }
-    "wff/clock-hand" -> {
-      val hand =
-        when (p["type"]) {
-          "hour" -> WatchFaceHand.HOUR
-          "minute" -> WatchFaceHand.MINUTE
-          else -> WatchFaceHand.SECOND
-        }
-      val motion = motion(node, context)
-      val shown = visibility(p.alpha(), motion, context)
-      if (!shown.drawn) return
-      val w = p.float("width") ?: 12f
-      WatchFaceGroup(shownOnlyInAmbient = shown.shownOnlyInAmbient) {
-        WatchFaceClockHand(
-          hand,
-          p.float("x") ?: 0f,
-          p.float("y") ?: 0f,
-          w,
-          p.float("height") ?: 200f,
-          color = fade(p.color("tintColor") ?: 0xFFFFFFFF, shown.alpha),
-          cornerRadius = w / 2f,
-          pivotX = p.float("pivotX") ?: 0.5f,
-          pivotY = p.float("pivotY") ?: 0.5f,
-          hiddenInAmbient = motion.hiddenInAmbient,
-        )
-      }
-      context.note(node, "the hand's bitmap `${p["resource"]}` is drawn as a rounded bar")
-    }
+    "wff/clock-hand" -> ClockHand(LiveNode(node, p, context), context)
     "wff/complication-slot" -> ComplicationSlot(node, p, context)
-    "wff/part-image" -> {
-      val kind = SLOT_IMAGES[p["resource"]?.trim()]
-      val slot = context.complicationSlot
-      if (kind != null && slot != null) {
-        // A complication's image, from the provider through the slot's named image.
-        Part(node, p, context) { (x, y, w, h), drawn ->
-          RemoteSlotImage(slot, kind, x, y, w, h, alpha = drawn.alpha())
-        }
-        return
-      }
-      context.note(node, "bitmap `${p["resource"]}` is not carried; its bounds are outlined")
-      Part(node, p, context) { (x, y, w, h), _ ->
-        WatchFacePartDraw(
-          WatchFaceShape.RECTANGLE,
-          x,
-          y,
-          w,
-          h,
-          stroke = WatchFacePaint.stroke(0x66FFFFFF, 2f),
-        )
-      }
-    }
+    "wff/part-image" -> PartImage(LiveNode(node, p, context), context)
     "wff/scene-boolean-configuration",
-    "wff/scene-list-configuration" -> {
-      val options = node.slots["options"].orEmpty()
-      val default = p["id"]?.let(context.configurations::default)
-      // The declared configuration's default branch (an omitted default resolved from its
-      // declaration); for an undeclared one, the first. A default with no branch draws nothing.
-      val chosen =
-        if (default != null) options.firstOrNull { it.properties["id"] == default }
-        else options.firstOrNull()
-      if (chosen != null) Children(chosen, context, "content")
-    }
-    "wff/condition" -> {
-      context.note(node, "a condition draws its default branch")
-      val branch =
-        node.slots.values.flatten().firstOrNull { it.component == "wff/default" }
-          ?: node.slots.values.flatten().firstOrNull { it.component == "wff/compare" }
-      if (branch != null) Children(branch, context, "content")
-    }
+    "wff/scene-list-configuration" -> SceneConfiguration(node, p, context)
+    "wff/condition" -> Condition(node, context)
     "wff/launch" -> {
       context.note(node, "Launch is not played; its parts are drawn")
       Children(node, context, "content")
     }
     "wff/transform",
     "wff/variant",
-    "wff/gyro" -> Unit // read by the parent through motion()
+    "wff/gyro",
+    "wff/animation" -> Unit // read by the parent through LiveNode
+    "wff/photos" -> Unit // read by its part-image
     "wff/raw" -> context.note(node, "raw WFF is not played by Remote Compose")
     else -> {
       val feature = WatchFaceFeatures[node.component]
@@ -510,6 +367,151 @@ private fun Node(node: WatchFaceNode, context: TreeContext) {
         context.note(node, "unknown component; skipped")
       }
     }
+  }
+}
+
+@Composable
+private fun Group(node: WatchFaceNode, live: LiveNode, context: TreeContext) {
+  val shown = shown(live, context)
+  if (!shown.drawn) return
+  val frame = LocalWatchFaceFrame.current!!
+  val (box, static) = partBox(live)
+  // Its children are drawn at the group's opacity.
+  val inner = context.within(alpha = shown.alpha)
+  WatchFaceLiveGroup(
+    x = box.x,
+    y = box.y,
+    width = box.width,
+    height = box.height,
+    boxWidth = static.first,
+    boxHeight = static.second,
+    angle = live.number("angle", 0f),
+    pivotX = live.float("pivotX", 0.5f),
+    pivotY = live.float("pivotY", 0.5f),
+    scaleX = live.float("scaleX", 1f),
+    scaleY = live.float("scaleY", 1f),
+    alpha = shown.live,
+    hiddenInAmbient = shown.hiddenInAmbient,
+    shownOnlyInAmbient = shown.shownOnlyInAmbient,
+  ) {
+    if (node.component == "wff/digital-clock") {
+      // The clock's own box as the group resolved it, its parent's when it names none.
+      val clock = LocalWatchFaceFrame.current ?: frame
+      // The slot also holds the clock's own variants and launches, read through LiveNode.
+      for (text in node.slots["texts"].orEmpty()) {
+        if (text.component == "wff/time-text") {
+          TimeText(text, inner, clock.boxWidth, clock.boxHeight)
+        } else {
+          Node(text, inner)
+        }
+      }
+    }
+    Children(node, inner, "content", "hands")
+  }
+}
+
+/**
+ * A `<Condition>`: each `<Compare>` drawn while its expression holds and no earlier one does, the
+ * `<Default>` while none does. A compare whose expression cannot be played is noted and never
+ * taken.
+ */
+@Composable
+private fun Condition(node: WatchFaceNode, context: TreeContext) {
+  val all = node.slots.values.flatten()
+  // `<Compare expression="name">` names an `<Expression>` of the condition's `<Expressions>`,
+  // which the design holds raw; a name with no definition is the expression itself.
+  val named =
+    all
+      .filter { it.component == "wff/raw" }
+      .flatMap { namedExpressions(it.properties["xml"].orEmpty()) }
+      .toMap()
+  var earlier: RemoteBoolean = false.rb
+  for (branch in all) {
+    when (branch.component) {
+      "wff/compare" -> {
+        val reference = context.props(branch)["expression"].orEmpty().trim()
+        val condition =
+          try {
+            context.compiler.condition(named[reference] ?: reference)
+          } catch (e: WffExpressionException) {
+            context.note(branch, "the compare `$reference` is never taken: ${e.message}")
+            continue
+          }
+        val taken = earlier.not().and(condition)
+        ShownWhile(branch, taken, context)
+        earlier = earlier.or(condition)
+      }
+      "wff/default" -> {
+        ShownWhile(branch, earlier.not(), context)
+        return
+      }
+    }
+  }
+}
+
+/** [branch]'s parts, drawn only while [shown] holds (always, or never, when it is a constant). */
+@Composable
+private fun ShownWhile(branch: WatchFaceNode, shown: RemoteBoolean, context: TreeContext) {
+  when (shown.constantValueOrNull) {
+    false -> return
+    true -> Children(branch, context, "content")
+    null -> {
+      val frame = LocalWatchFaceFrame.current!!
+      WatchFaceLiveGroup(
+        x = 0f.rf,
+        y = 0f.rf,
+        width = frame.boxWidth.rf,
+        height = frame.boxHeight.rf,
+        boxWidth = frame.boxWidth,
+        boxHeight = frame.boxHeight,
+        shown = shown,
+      ) {
+        Children(branch, context, "content")
+      }
+    }
+  }
+}
+
+/** The `<Expression name="…">` definitions in a raw `<Expressions>` block. */
+internal fun namedExpressions(xml: String): List<Pair<String, String>> =
+  Regex(
+      """<Expression\s+name\s*=\s*["']([^"']+)["']\s*>\s*(?:<!\[CDATA\[(.*?)]]>|([^<]*))\s*</Expression>""",
+      RegexOption.DOT_MATCHES_ALL,
+    )
+    .findAll(xml)
+    .map { it.groupValues[1] to decodeXml(it.groupValues[2].ifEmpty { it.groupValues[3] }).trim() }
+    .toList()
+
+private fun decodeXml(text: String) =
+  text
+    .replace("&lt;", "<")
+    .replace("&gt;", ">")
+    .replace("&quot;", "\"")
+    .replace("&apos;", "'")
+    .replace("&amp;", "&")
+
+/**
+ * A `<ListConfiguration>` / `<BooleanConfiguration>` scene container: each option's branch drawn
+ * while the configuration's named value selects it, so a host switches layouts live. An undeclared
+ * configuration draws its first branch.
+ */
+@Composable
+private fun SceneConfiguration(node: WatchFaceNode, p: Props, context: TreeContext) {
+  val options = node.slots["options"].orEmpty()
+  val id = p["id"]
+  if (id == null || context.configurations[id] == null) {
+    context.note(node, "configuration `$id` is not declared; its first branch is drawn")
+    options.firstOrNull()?.let { Children(it, context, "content") }
+    return
+  }
+  for (option in options) {
+    val optionId = option.properties["id"] ?: continue
+    val selected = context.configurations.selected(id, optionId)
+    if (selected == null) {
+      context.note(option, "`$optionId` is not an option of `$id`; never drawn")
+      continue
+    }
+    ShownWhile(option, selected, context)
   }
 }
 
@@ -527,16 +529,6 @@ internal fun boundToSlot(value: String, slot: Int?): String {
     else -> value
   }
 }
-
-/** WFF's numeric complication sources, as the slot field each reads. */
-private val COMPLICATION_NUMBERS =
-  mapOf(
-    "[COMPLICATION.RANGED_VALUE_VALUE]" to WatchFaceComplicationData.VALUE,
-    "[COMPLICATION.RANGED_VALUE_MIN]" to WatchFaceComplicationData.MIN,
-    "[COMPLICATION.RANGED_VALUE_MAX]" to WatchFaceComplicationData.MAX,
-    "[COMPLICATION.GOAL_PROGRESS_VALUE]" to WatchFaceComplicationData.VALUE,
-    "[COMPLICATION.GOAL_PROGRESS_TARGET_VALUE]" to WatchFaceComplicationData.TARGET,
-  )
 
 /** WFF's complication image sources, as the slot image each names. */
 private val SLOT_IMAGES =
@@ -556,9 +548,13 @@ private val SHAPE_TYPES =
     "line" to WatchFaceShape.LINE,
   )
 
+/** The transform targets that drive a shape inside a part rather than the part itself. */
+private val SHAPE_TARGETS = setOf("startAngle", "endAngle", "thickness")
+
 @Composable
-private fun PartDraw(node: WatchFaceNode, p: Props, context: TreeContext, box: PartBox) {
-  val (x, y, w, h) = box
+private fun PartDraw(live: LiveNode, shown: Shown, context: TreeContext, box: LiveBox) {
+  val node = live.node
+  val p = live.props
   val shapes = node.slots["content"].orEmpty().filter { it.component == "wff/shape" }
   if (shapes.isEmpty()) {
     // `none` draws nothing: paints left behind by a shape change in the editor stay unused.
@@ -566,110 +562,234 @@ private fun PartDraw(node: WatchFaceNode, p: Props, context: TreeContext, box: P
     // The shorthand: one inline shape from the part's own properties. An arc may carry its own
     // box, `shapeWidth` x `shapeHeight` around (`centerX`, `centerY`) inside the part.
     val shape = SHAPE_TYPES[p["shape"] ?: "ellipse"] ?: WatchFaceShape.ELLIPSE
-    val arcW = p.float("shapeWidth")
-    val arcH = p.float("shapeHeight")
-    val (sx, sy, sw, sh) =
+    val arcW = live.number("shapeWidth", null)
+    val arcH = live.number("shapeHeight", null)
+    val drawn =
       if (shape == WatchFaceShape.ARC && arcW != null && arcH != null) {
-        listOf(
-          x + (p.float("centerX") ?: 0f) - arcW / 2f,
-          y + (p.float("centerY") ?: 0f) - arcH / 2f,
+        LiveBox(
+          box.x + live.float("centerX", 0f) - arcW / 2f,
+          box.y + live.float("centerY", 0f) - arcH / 2f,
           arcW,
           arcH,
         )
       } else {
-        listOf(x, y, w, h)
+        box
       }
-    WatchFacePartDraw(
-      shape,
-      sx,
-      sy,
-      sw,
-      sh,
-      fill = p.color("fillColor")?.let { WatchFacePaint.fill(fade(it, p.alpha())) },
-      stroke =
-        p.color("strokeColor")?.let {
-          WatchFacePaint.stroke(fade(it, p.alpha()), p.float("strokeWidth") ?: 1f)
-        },
-      cornerRadiusX = p.float("cornerRadiusX") ?: 0f,
-      cornerRadiusY = p.float("cornerRadiusY") ?: p.float("cornerRadiusX") ?: 0f,
-      startAngle = p.float("startAngle") ?: 0f,
-      endAngle = p.float("endAngle") ?: 360f,
-      startX = p.float("startX") ?: 0f,
-      startY = p.float("startY") ?: 0f,
-      endX = p.float("endX") ?: w,
-      endY = p.float("endY") ?: h,
-      clockwise = p["direction"] != "COUNTER_CLOCKWISE",
-    )
+    val fill = live.color("fillColor")?.let { LivePaint(fade(it, shown.alpha)) }
+    val stroke =
+      live.color("strokeColor")?.let {
+        LivePaint(fade(it, shown.alpha), live.float("strokeWidth", 1f))
+      }
+    val start = live.float("startAngle", 0f)
+    val sweep =
+      liveArcSweep(start, live.float("endAngle", 360f), p["direction"] != "COUNTER_CLOCKWISE")
+    val rx = live.float("cornerRadiusX", 0f)
+    val ry = live.number("cornerRadiusY", null) ?: rx
+    val lineStart = live.float("startX", 0f) to live.float("startY", 0f)
+    val lineEnd =
+      live.float("endX", Float.NaN).orIf(box.width) to
+        live.float("endY", Float.NaN).orIf(box.height)
+    WatchFaceCanvas {
+      for (paint in listOfNotNull(fill, stroke)) {
+        drawLiveShape(shape, drawn, paint, rx, ry, start, sweep, lineStart, lineEnd)
+      }
+    }
     return
   }
-  WatchFaceGroup(x = x, y = y, width = w, height = h) {
+  // Transforms of an arc's angles or a stroke's thickness on the part reach its shapes.
+  val inherited =
+    LiveNode.ownModifiers(node).filter {
+      it.component == "wff/transform" && LiveNode.targetOf(context.props(it)) in SHAPE_TARGETS
+    }
+  WatchFaceLiveGroup(
+    x = box.x,
+    y = box.y,
+    width = box.width,
+    height = box.height,
+    boxWidth = box.width.constantValueOrNull ?: LocalWatchFaceFrame.current!!.boxWidth,
+    boxHeight = box.height.constantValueOrNull ?: LocalWatchFaceFrame.current!!.boxHeight,
+  ) {
     for (shapeNode in shapes) {
-      val s = context.props(shapeNode)
-      // An unset shape is an ellipse, as for the shorthand form.
-      val shape = SHAPE_TYPES[s["shape"] ?: "ellipse"] ?: continue
-      val paints = shapeNode.slots["content"].orEmpty()
-      expressions(shapeNode, s, context)
-      paints.forEach { expressions(it, context.props(it), context) }
-      // A shape's own transforms (an arc's `endAngle` following the time, say) are not played.
-      for (other in shapeNode.slots.values.flatten()) {
-        if (other.component != "wff/fill" && other.component != "wff/stroke") {
-          context.note(other, "a ${other.component} inside a shape is not played; drawn static")
+      Shape(shapeNode, inherited, shown, context, box.width, box.height)
+    }
+  }
+}
+
+/** NaN for "unset": [fallback] then. */
+private fun RemoteFloat.orIf(fallback: RemoteFloat): RemoteFloat =
+  if (constantValueOrNull?.isNaN() == true) fallback else this
+
+@Composable
+private fun Shape(
+  shapeNode: WatchFaceNode,
+  inherited: List<WatchFaceNode>,
+  shown: Shown,
+  context: TreeContext,
+  w: RemoteFloat,
+  h: RemoteFloat,
+) {
+  val s = context.props(shapeNode)
+  // An unset shape is an ellipse, as for the shorthand form.
+  val shape = SHAPE_TYPES[s["shape"] ?: "ellipse"] ?: return
+  val own = LiveNode.ownModifiers(shapeNode)
+  val live = LiveNode(shapeNode, s, context, inherited + own)
+  val paints =
+    shapeNode.slots["content"].orEmpty().filter {
+      it.component == "wff/fill" || it.component == "wff/stroke"
+    }
+  for (other in shapeNode.slots.values.flatten()) {
+    if (
+      other.component !in
+        setOf("wff/fill", "wff/stroke", "wff/transform", "wff/variant", "wff/gyro")
+    ) {
+      context.note(other, "a ${other.component} inside a shape is not played; drawn static")
+    }
+  }
+  val thicknessTransforms =
+    (inherited + own).filter { LiveNode.targetOf(context.props(it)) == "thickness" }
+  fun paintOf(component: String): LivePaint? {
+    val paintNode = paints.firstOrNull { it.component == component } ?: return null
+    val pp = context.props(paintNode)
+    val paintLive =
+      LiveNode(paintNode, pp, context, thicknessTransforms + LiveNode.ownModifiers(paintNode))
+    val brush = gradient(paintNode, shown.alpha, context)
+    val color = paintLive.color("color")
+    if (color == null && brush == null) return null
+    for (other in paintNode.slots.values.flatten()) {
+      if (other.component == "wff/raw") {
+        context.note(
+          other,
+          "raw XML in a paint (a gradient, say) is not played; drawn with its flat colour",
+        )
+      }
+    }
+    return LivePaint(
+      color = if (brush != null) RemoteColor(0xFFFFFFFF.toInt()) else fade(color!!, shown.alpha),
+      strokeWidth = if (component == "wff/stroke") paintLive.float("thickness", 1f) else null,
+      roundCap = pp["cap"] == "ROUND",
+      brush = brush,
+    )
+  }
+  val fill = paintOf("wff/fill")
+  val stroke = paintOf("wff/stroke")
+  val box =
+    if (shape == WatchFaceShape.ARC) {
+      val cw = live.number("width", null) ?: w
+      val ch = live.number("height", null) ?: h
+      LiveBox(
+        (live.number("centerX", null) ?: (w / 2f)) - cw / 2f,
+        (live.number("centerY", null) ?: (h / 2f)) - ch / 2f,
+        cw,
+        ch,
+      )
+    } else {
+      LiveBox(
+        live.float("x", 0f),
+        live.float("y", 0f),
+        live.number("width", null) ?: w,
+        live.number("height", null) ?: h,
+      )
+    }
+  val start = live.float("startAngle", 0f)
+  val sweep =
+    liveArcSweep(start, live.float("endAngle", 360f), s["direction"] != "COUNTER_CLOCKWISE")
+  val rx = live.float("cornerRadiusX", 0f)
+  val ry = live.number("cornerRadiusY", null) ?: rx
+  val lineStart = live.float("startX", 0f) to live.float("startY", 0f)
+  val lineEnd =
+    (live.number("endX", null) ?: box.width) to (live.number("endY", null) ?: box.height)
+  WatchFaceCanvas {
+    for (paint in listOfNotNull(fill, stroke)) {
+      drawLiveShape(shape, box, paint, rx, ry, start, sweep, lineStart, lineEnd)
+    }
+  }
+}
+
+/**
+ * The `wff/linear-gradient`, `wff/radial-gradient` or `wff/sweep-gradient` a fill or stroke holds,
+ * as a brush in the part's pixels with its colours faded by [alpha]; null without one.
+ */
+private fun gradient(paint: WatchFaceNode, alpha: Float, context: TreeContext): RemoteShaderBrush? {
+  val node = paint.slots.values.flatten().firstOrNull { it.component in GRADIENTS } ?: return null
+  val p = context.props(node)
+  val live = LiveNode(node, p, context)
+  val colors =
+    p["colors"]
+      ?.trim()
+      ?.split(Regex("\\s+"))
+      ?.filter { it.isNotEmpty() }
+      ?.mapNotNull { raw ->
+        p.remoteColorOf(raw).also {
+          if (it == null) context.note(node, "colour `$raw` is not a colour")
         }
       }
-      for (paint in paints) {
-        if (paint.slots.values.any { it.isNotEmpty() }) {
-          context.note(paint, "a gradient in this paint is not played; drawn with its flat colour")
-        }
+      .orEmpty()
+  if (colors.isEmpty()) {
+    context.note(node, "a gradient without colours is drawn with its paint's flat colour")
+    return null
+  }
+  val drawn = (if (colors.size == 1) colors + colors else colors).map { fade(it, alpha) }
+  val stated =
+    p["positions"]
+      ?.trim()
+      ?.split(Regex("\\s+"))
+      ?.filter { it.isNotEmpty() }
+      ?.map {
+        it.toFloatOrNull()?.coerceIn(0f, 1f)
       }
-      val fill =
-        paints.firstOrNull { it.component == "wff/fill" }?.let { context.props(it).color("color") }
-      val strokeNode = paints.firstOrNull { it.component == "wff/stroke" }?.let(context::props)
-      val (sx, sy, sw, sh) =
-        if (shape == WatchFaceShape.ARC) {
-          val cw = s.float("width") ?: w
-          val ch = s.float("height") ?: h
-          listOf(
-            (s.float("centerX") ?: (w / 2f)) - cw / 2f,
-            (s.float("centerY") ?: (h / 2f)) - ch / 2f,
-            cw,
-            ch,
-          )
-        } else {
-          listOf(
-            s.float("x") ?: 0f,
-            s.float("y") ?: 0f,
-            s.float("width") ?: w,
-            s.float("height") ?: h,
-          )
-        }
-      WatchFacePartDraw(
-        shape,
-        sx,
-        sy,
-        sw,
-        sh,
-        fill = fill?.let { WatchFacePaint.fill(fade(it, p.alpha())) },
-        stroke =
-          strokeNode?.color("color")?.let {
-            WatchFacePaint.stroke(
-              fade(it, p.alpha()),
-              strokeNode.float("thickness") ?: 1f,
-              strokeNode["cap"] == "ROUND",
+  val positions =
+    stated
+      ?.takeIf { list ->
+        list.size == drawn.size &&
+          list.all { it != null } &&
+          list.filterNotNull().zipWithNext().all { (a, b) -> a <= b }
+      }
+      ?.filterNotNull()
+      ?: drawn.indices
+        .map { it / (drawn.size - 1).toFloat() }
+        .also {
+          if (stated != null)
+            context.note(
+              node,
+              "positions `${p["positions"]}` do not fit its colours; spread evenly",
             )
-          },
-        cornerRadiusX = s.float("cornerRadiusX") ?: 0f,
-        cornerRadiusY = s.float("cornerRadiusY") ?: s.float("cornerRadiusX") ?: 0f,
-        startAngle = s.float("startAngle") ?: 0f,
-        endAngle = s.float("endAngle") ?: 360f,
-        startX = s.float("startX") ?: 0f,
-        startY = s.float("startY") ?: 0f,
-        endX = s.float("endX") ?: sw,
-        endY = s.float("endY") ?: sh,
-        clockwise = s["direction"] != "COUNTER_CLOCKWISE",
+        }
+  val stops = LiveStops(positions, drawn)
+  return when (node.component) {
+    "wff/linear-gradient" ->
+      linearBrush(
+        stops,
+        live.float("startX", 0f),
+        live.float("startY", 0f),
+        live.float("endX", 0f),
+        live.float("endY", 0f),
+      )
+    "wff/radial-gradient" ->
+      radialBrush(
+        stops,
+        live.float("centerX", 0f),
+        live.float("centerY", 0f),
+        live.float("radius", 0f),
+      )
+    else -> {
+      val start = live.constant("startAngle", 0f)
+      val end = live.constant("endAngle", 360f)
+      if (start == null || end == null) {
+        context.note(node, "a sweep gradient's angles are drawn at their static values")
+      }
+      sweepBrush(
+        stops,
+        live.float("centerX", 0f),
+        live.float("centerY", 0f),
+        start ?: p.float("startAngle") ?: 0f,
+        end ?: p.float("endAngle") ?: 360f,
+        p["direction"] != "COUNTER_CLOCKWISE",
       )
     }
   }
 }
+
+private val GRADIENTS = setOf("wff/linear-gradient", "wff/radial-gradient", "wff/sweep-gradient")
 
 private val ALIGN =
   mapOf(
@@ -678,34 +798,85 @@ private val ALIGN =
     "END" to WatchFaceTextAlign.END,
   )
 
-@Composable
-private fun PartText(
-  node: WatchFaceNode,
-  p: Props,
-  context: TreeContext,
-  box: PartBox,
-  complicationSlot: Int?,
-) {
-  // A part with parameters and no text shows its first parameter, as the canvas does.
-  val raw = p["text"].orEmpty().ifEmpty { if (p["parameters"].isNullOrBlank()) "" else "%s" }
-  val text = template(raw, p["parameters"], complicationSlot) { context.note(node, it) }
-  WatchFaceText(
-    text,
-    box.x,
-    box.y,
-    box.width,
-    box.height,
-    fontSize = p.float("fontSize") ?: 32f,
-    color = fade(p.color("color") ?: 0xFFFFFFFF, p.alpha()),
-    align = ALIGN[p["align"]?.uppercase()] ?: WatchFaceTextAlign.CENTER,
-  )
+/** The typeface a text's `family` names; null for the device's own (`SYNC_TO_DEVICE`). */
+private fun typeface(family: String?): RemoteTypeface? {
+  val name = family?.trim()?.takeIf { it.isNotEmpty() && it != "SYNC_TO_DEVICE" } ?: return null
+  return RemoteTypeface.create(name, RemoteTypeface.Style.Normal)
 }
 
-/** [color] with its alpha scaled by [alpha], 0..1: how a part's own `alpha` reaches its paint. */
-internal fun fade(color: Long, alpha: Float): Long {
-  if (alpha >= 1f) return color
-  val a = ((color ushr 24) and 0xFF).toFloat() * alpha
-  return (a.toLong().coerceIn(0L, 255L) shl 24) or (color and 0xFFFFFFL)
+@Composable
+private fun PartText(live: LiveNode, shown: Shown, context: TreeContext, box: LiveBox) {
+  val node = live.node
+  val p = live.props
+  // A part with parameters and no text shows its first parameter, as the canvas does.
+  val raw = p["text"].orEmpty().ifEmpty { if (p["parameters"].isNullOrBlank()) "" else "%s" }
+  val text =
+    template(raw, p["parameters"], context.complicationSlot, context.compiler) {
+      context.note(node, it)
+    }
+  TreeText(live, shown, context, box, text, 32f)
+}
+
+/** Text drawn with its live size, colour and family, or with its bitmap font. */
+@Composable
+private fun TreeText(
+  live: LiveNode,
+  shown: Shown,
+  context: TreeContext,
+  box: LiveBox,
+  text: RemoteString,
+  defaultSize: Float,
+) {
+  val p = live.props
+  val color = fade(live.color("color") ?: RemoteColor(0xFFFFFFFF.toInt()), shown.alpha)
+  val align = ALIGN[p["align"]?.uppercase()] ?: WatchFaceTextAlign.CENTER
+  val fontName = p["bitmapFont"]?.trim()?.takeIf { it.isNotEmpty() }
+  if (fontName != null) {
+    val font = context.bitmapFonts[fontName]?.let { bitmapFont(it, context) }
+    if (font != null) {
+      WatchFaceCanvas { drawBitmapFontText(text, font, box, color, align) }
+      return
+    }
+    context.note(live.node, "bitmap font `$fontName` is not declared; drawn with the default font")
+  }
+  val fontSize = live.float("fontSize", defaultSize)
+  val face = typeface(p["family"])
+  WatchFaceCanvas { drawLiveBoxText(text, box, fontSize, color, align, face) }
+}
+
+/**
+ * A `wff/bitmap-font` as Remote Compose draws one: each `<Character>` and `<Word>` a glyph whose
+ * bitmap is the named bitmap of its resource, a faint box of the glyph's size until the host sets
+ * it.
+ */
+private fun bitmapFont(node: WatchFaceNode, context: TreeContext): RemoteBitmapFont? {
+  val glyphs =
+    node.slots.values.flatten().mapNotNull { glyph ->
+      if (glyph.component != "wff/bitmap-character" && glyph.component != "wff/bitmap-word") {
+        return@mapNotNull null
+      }
+      val g = context.props(glyph)
+      val name = g["name"]?.takeIf { it.isNotEmpty() } ?: return@mapNotNull null
+      val resource = g["resource"]?.takeIf { it.isNotBlank() }
+      val width = g.int("width") ?: 0
+      val height = g.int("height") ?: 0
+      if (resource == null || width <= 0 || height <= 0) {
+        context.note(glyph, "a glyph needs a resource, a width and a height; left out")
+        return@mapNotNull null
+      }
+      RemoteBitmapFont.Glyph(
+        name,
+        resourceImage(resource, Placeholders.frame(width, height)),
+        (g.int("marginLeft") ?: 0).toShort(),
+        (g.int("marginTop") ?: 0).toShort(),
+        (g.int("marginRight") ?: 0).toShort(),
+        (g.int("marginBottom") ?: 0).toShort(),
+        width.toShort(),
+        height.toShort(),
+      )
+    }
+  if (glyphs.isEmpty()) return null
+  return RemoteBitmapFont(glyphs, emptyMap())
 }
 
 @Composable
@@ -715,35 +886,137 @@ private fun TimeText(
   clockWidth: Float,
   clockHeight: Float,
 ) {
-  val p = context.props(node)
-  val motion = motion(node, context)
-  val shown = visibility(p.alpha(), motion, context)
+  val live = LiveNode(node, context.props(node), context)
+  val shown = shown(live, context)
   if (!shown.drawn) return
-  WatchFaceGroup(
-    hiddenInAmbient = motion.hiddenInAmbient,
-    shownOnlyInAmbient = shown.shownOnlyInAmbient,
-  ) {
-    WatchFaceTimeText(
-      format = WatchFaceTime.withHourFormat(p["format"] ?: "hh:mm", p["hourFormat"]),
-      x = p.float("x") ?: 0f,
-      y = p.float("y") ?: 0f,
-      width = p.float("width") ?: clockWidth,
-      height = p.float("height") ?: clockHeight,
-      fontSize = p.float("fontSize") ?: 48f,
-      color = fade(p.color("color") ?: 0xFFFFFFFF, shown.alpha),
-      align = ALIGN[p["align"]?.uppercase()] ?: WatchFaceTextAlign.CENTER,
+  val box =
+    LiveBox(
+      live.float("x", 0f),
+      live.float("y", 0f),
+      live.float("width", clockWidth),
+      live.float("height", clockHeight),
     )
+  val text =
+    WatchFaceTime.format(
+      WatchFaceTime.withHourFormat(live.props["format"] ?: "hh:mm", live.props["hourFormat"]),
+    )
+  Placed(live, shown, box, clockWidth, clockHeight, angle = null, scaled = false) { inner ->
+    TreeText(live, shown, context, inner, text, 48f)
+  }
+}
+
+@Composable
+private fun ClockHand(live: LiveNode, context: TreeContext) {
+  val p = live.props
+  val hand =
+    when (p["type"]) {
+      "hour" -> WatchFaceHand.HOUR
+      "minute" -> WatchFaceHand.MINUTE
+      else -> WatchFaceHand.SECOND
+    }
+  val shown = shown(live, context)
+  if (!shown.drawn) return
+  val w = live.constant("width", 12f) ?: 12f
+  val h = live.constant("height", 200f) ?: 200f
+  val tint = live.color("tintColor")
+  val resource = p["resource"]?.trim()?.takeIf { it.isNotEmpty() }
+  val box =
+    LiveBox(
+      live.float("x", 0f),
+      live.float("y", 0f),
+      live.float("width", 12f),
+      live.float("height", 200f),
+    )
+  // The hand turns with its clock value, plus its own angle.
+  val angle = hand.angle() + live.float("angle", 0f)
+  Placed(live, shown, box, w, h, angle = angle, scaled = false) { inner ->
+    if (resource == null) {
+      WatchFaceCanvas {
+        drawLiveShape(
+          WatchFaceShape.ROUND_RECTANGLE,
+          inner,
+          LivePaint(fade(tint ?: RemoteColor(0xFFFFFFFF.toInt()), shown.alpha)),
+          (w / 2f).rf,
+          (w / 2f).rf,
+          0f.rf,
+          0f.rf,
+          0f.rf to 0f.rf,
+          0f.rf to 0f.rf,
+        )
+      }
+    } else {
+      // The hand's bitmap from the host; a white bar, tinted, until it is set.
+      val image = resourceImage(resource, Placeholders.hand(w, h))
+      WatchFaceCanvas { drawLiveImage(image, inner, shown.alpha, tint) }
+    }
+  }
+}
+
+@Composable
+private fun PartImage(live: LiveNode, context: TreeContext) {
+  val node = live.node
+  val p = live.props
+  val kind = SLOT_IMAGES[p["resource"]?.trim()]
+  val slot = context.complicationSlot
+  if (kind != null) {
+    if (slot == null) {
+      context.note(node, "${p["resource"]} outside a complication is not drawn")
+      return
+    }
+    // A complication's image, from the provider through the slot's named image.
+    Part(live, context) { box, shown ->
+      val image = WatchFaceComplicationData.image(slot, kind.field)
+      WatchFaceCanvas { drawLiveImage(image, box, shown.alpha) }
+    }
+    return
+  }
+  val photos = node.slots.values.flatten().firstOrNull { it.component == "wff/photos" }
+  val image: RemoteImageBitmap =
+    if (photos != null) {
+      val source = context.props(photos)["source"]?.trim().orEmpty()
+      val id = Regex("""\[CONFIGURATION\.([^\]]+)]""").matchEntire(source)?.groupValues?.get(1)
+      if (id == null) {
+        context.note(
+          photos,
+          "photos with source `$source` name no configuration; drawn as the placeholder",
+        )
+      }
+      context
+        .props(photos)["change"]
+        ?.takeIf { it.isNotBlank() }
+        ?.let {
+          context.note(
+            photos,
+            "photos change on `$it` is not played; the host sets the photo shown",
+          )
+        }
+      RemoteImageBitmap.createNamedRemoteImageBitmap(
+        WatchFaceData.photos(id ?: "photos"),
+        Placeholders.frame(),
+      )
+    } else {
+      val resource = p["resource"]?.trim()?.takeIf { it.isNotEmpty() }
+      if (resource == null) {
+        context.note(node, "a part image without a resource draws nothing")
+        return
+      }
+      resourceImage(resource, Placeholders.frame())
+    }
+  val tint = live.color("tintColor")
+  Part(live, context) { box, shown ->
+    WatchFaceCanvas { drawLiveImage(image, box, shown.alpha, tint) }
   }
 }
 
 @Composable
 private fun ComplicationSlot(node: WatchFaceNode, p: Props, context: TreeContext) {
   val slotId = p.int("slotId") ?: 0
-  val (x, y, w, h) = partBox(p)
+  val live = LiveNode(node, p, context)
   // The slot's own alpha and ambient variants hide or fade everything it draws.
-  val motion = motion(node, context)
-  val shown = visibility(p.alpha(), motion, context)
+  val shown = shown(live, context)
   if (!shown.drawn) return
+  val (box, static) = partBox(live)
+  val (w, h) = static
   // The layout for the slot's default data type, as the watch shows it before the user picks.
   val type =
     p["defaultSystemProviderType"]?.takeIf { it.isNotBlank() }
@@ -756,16 +1029,18 @@ private fun ComplicationSlot(node: WatchFaceNode, p: Props, context: TreeContext
   if (body == null && layouts.isNotEmpty()) {
     context.note(node, "no layout for the default type $type; the host-filled slot is drawn")
   }
-  WatchFaceGroup(
-    x = x,
-    y = y,
-    width = w,
-    height = h,
-    angle = motion.angle(p.float("angle") ?: 0f),
-    rotation = motion.rotation,
-    pivotX = p.float("pivotX") ?: 0.5f,
-    pivotY = p.float("pivotY") ?: 0.5f,
-    hiddenInAmbient = motion.hiddenInAmbient,
+  WatchFaceLiveGroup(
+    x = box.x,
+    y = box.y,
+    width = box.width,
+    height = box.height,
+    boxWidth = w,
+    boxHeight = h,
+    angle = live.number("angle", 0f),
+    pivotX = live.float("pivotX", 0.5f),
+    pivotY = live.float("pivotY", 0.5f),
+    alpha = shown.live,
+    hiddenInAmbient = shown.hiddenInAmbient,
     shownOnlyInAmbient = shown.shownOnlyInAmbient,
     // A complication's drawing stays inside its slot, or the bounding box it states.
     clip = true,
@@ -811,16 +1086,26 @@ private fun boundingArea(p: Props, width: Float, height: Float): WatchFaceClipAr
   return area.takeIf { it != WatchFaceClipArea(0f, 0f, width, height) }
 }
 
+/** [color] with its alpha scaled by [alpha], 0..1: how a part's own `alpha` reaches its paint. */
+internal fun fade(color: Long, alpha: Float): Long {
+  if (alpha >= 1f) return color
+  val a = ((color ushr 24) and 0xFF).toFloat() * alpha
+  return (a.toLong().coerceIn(0L, 255L) shl 24) or (color and 0xFFFFFFL)
+}
+
 /**
  * A `<Template>`: [text] with each `%s` / `%d` / `%f` specifier replaced by the next parameter and
  * `%%` by a percent sign. Clock sources become expressions, zero-padded to a specifier's width
  * (`%02d`); a complication's `[COMPLICATION.TEXT]` / `[COMPLICATION.TITLE]` the named string the
- * host fills for [complicationSlot]; anything else is reported and shown as `--`.
+ * host fills for [complicationSlot]; any other parameter is compiled by [compiler] as an
+ * expression, a number printed whole for `%d` and with its precision for `%f`; what cannot be
+ * played is reported and shown as `--`.
  */
 internal fun template(
   text: String,
   parameters: String?,
   complicationSlot: Int?,
+  compiler: WffExpressionCompiler? = null,
   note: (String) -> Unit,
 ): RemoteString {
   val params = parameters?.split('\n')?.map { it.trim() }?.filter { it.isNotEmpty() }.orEmpty()
@@ -841,7 +1126,7 @@ internal fun template(
     }
     if (literal.isNotEmpty()) add(literal.toString().rs)
     literal = StringBuilder()
-    add(source(params.getOrNull(next++), spec, complicationSlot, note))
+    add(source(params.getOrNull(next++), spec, complicationSlot, compiler, note))
   }
   literal.append(text, last, text.length)
   if (literal.isNotEmpty() || result == null) add(literal.toString().rs)
@@ -877,63 +1162,67 @@ internal class TemplateSpecifier(
   }
 }
 
+/** The plain clock sources whose own text is zero-padded to two digits. */
+private val PADDED_SOURCES =
+  setOf(
+    "[HOUR_0_11_Z]",
+    "[HOUR_1_12_Z]",
+    "[HOUR_0_23_Z]",
+    "[HOUR_1_24_Z]",
+    "[MINUTE_Z]",
+    "[SECOND_Z]",
+    "[DAY_Z]",
+    "[MONTH_Z]",
+    "[YEAR_S]",
+  )
+
 private fun source(
   expression: String?,
   spec: TemplateSpecifier,
   complicationSlot: Int?,
+  compiler: WffExpressionCompiler?,
   note: (String) -> Unit,
 ): RemoteString {
-  fun number(value: RemoteFloat, natural: Int) =
-    WatchFaceTime.digits(value, spec.pad(natural, note))
+  if (expression == null) return "".rs
   fun text(value: RemoteString): RemoteString {
     if (spec.width > 0 || spec.precision != null) {
       note("a width or precision on text source $expression is not played")
     }
     return value
   }
-  return when (expression) {
-    // Plain sources are unpadded numbers; the _Z sources are two digits, as the canvas reads them.
-    "[HOUR_0_23]" -> number(WatchFaceTime.hour24(), 1)
-    "[HOUR_0_23_Z]" -> number(WatchFaceTime.hour24(), 2)
-    "[HOUR_1_12]" -> number(WatchFaceTime.hour12(), 1)
-    "[HOUR_1_12_Z]" -> number(WatchFaceTime.hour12(), 2)
-    "[MINUTE]" -> number(WatchFaceTime.minute(), 1)
-    "[MINUTE_Z]" -> number(WatchFaceTime.minute(), 2)
-    "[SECOND]" -> number(WatchFaceTime.second(), 1)
-    "[SECOND_Z]" -> number(WatchFaceTime.second(), 2)
-    "[DAY]" -> number(WatchFaceTime.dayOfMonth(), 1)
-    "[DAY_OF_WEEK_S]" -> text(WatchFaceTime.dayOfWeekShort())
-    in COMPLICATION_NUMBERS ->
-      if (complicationSlot != null) {
-        number(
-          WatchFaceComplicationData.number(
-            complicationSlot,
-            COMPLICATION_NUMBERS.getValue(expression!!),
-          ),
-          1,
-        )
-      } else {
-        note("$expression outside a complication is shown as --")
-        "--".rs
-      }
-    "[COMPLICATION.TEXT]",
-    "[COMPLICATION.TITLE]" ->
-      if (complicationSlot != null) {
-        val suffix = if (expression == "[COMPLICATION.TEXT]") "text" else "title"
-        text(
-          RemoteString.createNamedRemoteString(
-            "watchface.complication.$complicationSlot.$suffix",
-            "--",
-          ),
-        )
-      } else {
-        note("$expression outside a complication is shown as --")
-        "--".rs
-      }
-    null -> "".rs
+  if (expression.startsWith("[COMPLICATION.") && complicationSlot == null) {
+    note("$expression outside a complication is shown as --")
+    return "--".rs
+  }
+  val compile =
+    compiler
+      ?: WffExpressionCompiler { wffSource(it, complicationSlot, Configurations(emptyMap())) }
+  val value =
+    try {
+      compile.value(expression)
+    } catch (e: WffExpressionException) {
+      note("parameter $expression is shown as --: ${e.message}")
+      return "--".rs
+    }
+  return when (value) {
+    is WffLive.Text -> text(value.value)
     else -> {
-      note("source $expression is not played by Remote Compose; shown as --")
-      "--".rs
+      val number = compile.number(value)
+      if (spec.kind == 'f') {
+        val decimals = spec.precision ?: 6
+        number.toRemoteStringWithPadding(
+          WatchFaceTime.UNPADDED_WIDTH.toShort(),
+          decimals.toShort(),
+          TextFromFloat.PAD_PRE_NONE or TextFromFloat.PAD_AFTER_ZERO,
+        )
+      } else {
+        // A whole number: `%d` rounds, `%s` prints a clock value as its digits.
+        val natural = if (expression.trim() in PADDED_SOURCES) 2 else 1
+        WatchFaceTime.digits(
+          if (spec.kind == 'd') round(number) else number,
+          spec.pad(natural, note),
+        )
+      }
     }
   }
 }

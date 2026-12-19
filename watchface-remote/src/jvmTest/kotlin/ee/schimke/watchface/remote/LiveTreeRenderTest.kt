@@ -1,0 +1,771 @@
+package ee.schimke.watchface.remote
+
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.PixelMap
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.runSkikoComposeUiTest
+import androidx.compose.ui.unit.Density
+import ee.schimke.composeai.rcplayer.compose.LocalRcTimeSource
+import ee.schimke.composeai.rcplayer.compose.RcComposePlayer
+import ee.schimke.composeai.rcplayer.runtime.RcNamedValue
+import ee.schimke.composeai.rcplayer.runtime.RcTimeSnapshot
+import ee.schimke.composeai.rcplayer.runtime.RcTimeSource
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlinx.coroutines.runBlocking
+
+/**
+ * What the tree plays live: transforms of every target and their presets, expressions, gyros,
+ * conditions, user configurations, ambient variants beyond alpha, gradients, bitmaps and bitmap
+ * fonts. Each face is played at a frozen 10:08:32 with the named values a host would set.
+ */
+@OptIn(ExperimentalTestApi::class)
+class LiveTreeRenderTest {
+  private val size = 450
+
+  private val clock =
+    object : RcTimeSource {
+      override fun currentTimeMillis(): Long = 1_766_052_512_000L
+
+      override fun snapshot(epochMillis: Long): RcTimeSnapshot =
+        RcTimeSnapshot(
+          epochMillis = epochMillis,
+          year = 2025,
+          month = 12,
+          dayOfMonth = 18,
+          dayOfYear = 352,
+          hour = 10,
+          minute = 8,
+          second = 32,
+          isoDayOfWeek = 4,
+          offsetSeconds = 0,
+        )
+    }
+
+  private fun play(root: WatchFaceNode, named: Map<String, RcNamedValue> = emptyMap()): PixelMap {
+    val bytes = runBlocking { captureRemoteWatchFace(root, size) }
+    lateinit var image: ImageBitmap
+    runSkikoComposeUiTest(Size(size.toFloat(), size.toFloat()), Density(1f)) {
+      setContent {
+        val values = mutableStateMapOf<String, RcNamedValue>().apply { putAll(named) }
+        CompositionLocalProvider(LocalRcTimeSource provides clock) {
+          RcComposePlayer(bytes, Modifier.fillMaxSize(), namedValues = values)
+        }
+      }
+      waitForIdle()
+      image = onRoot().captureToImage()
+    }
+    return image.toPixelMap()
+  }
+
+  private fun notesOf(root: WatchFaceNode): List<WatchFaceTreeNote> {
+    val notes = mutableListOf<WatchFaceTreeNote>()
+    runBlocking { captureRemoteWatchFace(root, size) { notes += it } }
+    return notes
+  }
+
+  private fun float(value: Float) = RcNamedValue.FloatValue(value)
+
+  private fun Color.isRed() = red > 0.8f && green < 0.2f && blue < 0.2f
+
+  private fun Color.isGreen() = green > 0.8f && red < 0.2f && blue < 0.2f
+
+  private fun Color.isBlue() = blue > 0.8f && red < 0.2f && green < 0.2f
+
+  private fun Color.isBlack() = red < 0.05f && green < 0.05f && blue < 0.05f
+
+  private fun scene(vararg content: WatchFaceNode, face: List<WatchFaceNode> = emptyList()) =
+    WatchFaceNode(
+      "scene",
+      "wff/scene",
+      mapOf("width" to "450", "height" to "450", "clipShape" to "NONE"),
+      mapOf("content" to content.toList(), "face" to face),
+    )
+
+  private fun rect(
+    id: String,
+    props: Map<String, String> = emptyMap(),
+    variants: List<WatchFaceNode> = emptyList(),
+  ) =
+    WatchFaceNode(
+      id,
+      "wff/part-draw",
+      mapOf(
+        "x" to "0",
+        "y" to "200",
+        "width" to "50",
+        "height" to "50",
+        "shape" to "rectangle",
+        "fillColor" to "#ffff0000",
+      ) + props,
+      mapOf("variants" to variants),
+    )
+
+  private fun transform(
+    target: String,
+    value: String,
+    mode: String? = null,
+    vararg more: Pair<String, String>,
+  ) =
+    WatchFaceNode(
+      "t-$target",
+      "wff/transform",
+      buildMap {
+        put("target", target)
+        put("value", value)
+        mode?.let { put("mode", it) }
+        putAll(more)
+      },
+    )
+
+  @Test
+  fun aTransformMovesAPartByAnExpression() {
+    // x follows [SECOND] * 10: 320 at the frozen 10:08:32.
+    val image = play(scene(rect("bar", variants = listOf(transform("x", "[SECOND] * 10")))))
+    assertTrue(image[340, 225].isRed(), "the bar did not move to x 320: ${image[340, 225]}")
+    assertTrue(image[25, 225].isBlack(), "the bar stayed at x 0")
+  }
+
+  @Test
+  fun aByTransformAddsToTheStaticValue() {
+    val image = play(scene(rect("bar", mapOf("x" to "100"), listOf(transform("x", "50", "BY")))))
+    assertTrue(image[175, 225].isRed(), "BY did not add 50 to x 100: ${image[175, 225]}")
+    assertTrue(image[110, 225].isBlack(), "the bar stayed at x 100")
+  }
+
+  @Test
+  fun widthAndAlphaTransformsAndExpressionAttributesPlay() {
+    val wide = play(scene(rect("bar", variants = listOf(transform("width", "[MINUTE] * 50")))))
+    assertTrue(wide[380, 225].isRed(), "width [MINUTE] * 50 is 400 at 10:08: ${wide[380, 225]}")
+    val faded = play(scene(rect("bar", variants = listOf(transform("alpha", "128")))))
+    assertTrue(faded[25, 225].red in 0.35f..0.65f, "alpha 128 was not applied: ${faded[25, 225]}")
+    // An attribute written as an expression.
+    val expressed = play(scene(rect("bar", mapOf("y" to "[HOUR_0_23] * 30"))))
+    assertTrue(expressed[25, 325].isRed(), "y [HOUR_0_23] * 30 is 300: ${expressed[25, 325]}")
+  }
+
+  /** A ring arc round the whole face, from twelve o'clock, filled by [transforms]. */
+  private fun arc(vararg transforms: WatchFaceNode) =
+    WatchFaceNode(
+      "ring",
+      "wff/part-draw",
+      mapOf(
+        "x" to "25",
+        "y" to "25",
+        "width" to "400",
+        "height" to "400",
+        "shape" to "arc",
+        "startAngle" to "0",
+        "endAngle" to "360",
+        "strokeColor" to "#ffff0000",
+        "strokeWidth" to "20",
+      ),
+      mapOf("variants" to transforms.toList()),
+    )
+
+  @Test
+  fun fillWithBatterySweepsAnArcLive() {
+    val battery = WatchFaceNode("fill", "wff/transform", mapOf("fillWith" to "battery"))
+    // The preview battery is 76%: the arc reaches past nine o'clock (270) but not 300.
+    val full = play(scene(arc(battery)))
+    assertTrue(full[35, 225].isRed(), "a 76% arc should pass nine o'clock: ${full[35, 225]}")
+    assertTrue(!full[51, 125].isRed(), "a 76% arc should stop before 300 degrees")
+    // At 20% it ends before three o'clock.
+    val low = play(scene(arc(battery)), mapOf(WatchFaceData.BATTERY to float(20f)))
+    assertTrue(low[225, 35].isRed(), "the arc starts at twelve")
+    assertTrue(!low[415, 225].isRed(), "a 20% arc should stop before three o'clock")
+  }
+
+  @Test
+  fun startAndEndAngleTransformsDriveAnArc() {
+    // endAngle follows the second hand: 192 degrees at 32 seconds, so past six o'clock only.
+    val image = play(scene(arc(transform("endAngle", "[SECOND] * 6"))))
+    assertTrue(image[225, 415].isRed(), "the arc should reach six o'clock: ${image[225, 415]}")
+    assertTrue(!image[35, 225].isRed(), "the arc should stop before nine o'clock")
+    // startAngle at 90 with the end at 360: nothing at one o'clock, something at nine.
+    val started = play(scene(arc(transform("startAngle", "90"))))
+    assertTrue(!started[320, 60].isRed(), "the arc should begin at three o'clock")
+    assertTrue(started[35, 225].isRed(), "the arc should still pass nine o'clock")
+  }
+
+  @Test
+  fun aThicknessTransformWidensAStroke() {
+    val stroke =
+      WatchFaceNode(
+        "stroke",
+        "wff/stroke",
+        mapOf("color" to "#ffff0000", "thickness" to "2"),
+        mapOf("content" to listOf(transform("thickness", "[MINUTE] * 10"))),
+      )
+    val shape =
+      WatchFaceNode(
+        "circle",
+        "wff/shape",
+        mapOf("shape" to "ellipse"),
+        mapOf("content" to listOf(stroke)),
+      )
+    val part =
+      WatchFaceNode(
+        "ring",
+        "wff/part-draw",
+        mapOf("x" to "25", "y" to "25", "width" to "400", "height" to "400"),
+        mapOf("content" to listOf(shape)),
+      )
+    // 80 px thick at 10:08: the stroke reaches 60 px in from the edge.
+    val image = play(scene(part))
+    assertTrue(image[225, 90].isRed(), "the stroke did not thicken: ${image[225, 90]}")
+  }
+
+  @Test
+  fun aConditionDrawsTheFirstBranchThatHolds() {
+    fun branch(id: String, component: String, color: String, expression: String? = null) =
+      WatchFaceNode(
+        id,
+        component,
+        expression?.let { mapOf("expression" to it) } ?: emptyMap(),
+        mapOf("content" to listOf(rect("$id-r", mapOf("fillColor" to color)))),
+      )
+    val condition =
+      WatchFaceNode(
+        "c",
+        "wff/condition",
+        slots =
+          mapOf(
+            "branches" to
+              listOf(
+                branch("low", "wff/compare", "#ff00ff00", "[BATTERY_PERCENT] < 50"),
+                branch("late", "wff/compare", "#ffff0000", "[SECOND] > 30"),
+                branch("else", "wff/default", "#ff0000ff"),
+              ),
+          ),
+      )
+    assertTrue(play(scene(condition))[25, 225].isRed(), "[SECOND] > 30 holds at 10:08:32")
+    val low = play(scene(condition), mapOf(WatchFaceData.BATTERY to float(20f)))
+    assertTrue(low[25, 225].isGreen(), "the first true compare wins: ${low[25, 225]}")
+    val named =
+      WatchFaceNode(
+        "c2",
+        "wff/condition",
+        slots =
+          mapOf(
+            "branches" to
+              listOf(
+                WatchFaceNode(
+                  "exprs",
+                  "wff/raw",
+                  mapOf(
+                    "xml" to
+                      "<Expressions><Expression name=\"early\"><![CDATA[[SECOND] < 10]]></Expression></Expressions>",
+                  ),
+                ),
+                branch("e", "wff/compare", "#ffff0000", "early"),
+                branch("d", "wff/default", "#ff0000ff"),
+              ),
+          ),
+      )
+    // The compare names an expression of the condition's raw <Expressions>: false at 32 seconds.
+    val image = play(scene(named))
+    assertTrue(image[25, 225].isBlue(), "the default should draw: ${image[25, 225]}")
+  }
+
+  @Test
+  fun aNamedConditionExpressionIsRead() {
+    assertEquals(
+      listOf("late" to "[SECOND] > 30"),
+      namedExpressions(
+        "<Expressions><Expression name=\"late\"><![CDATA[[SECOND] > 30]]></Expression></Expressions>",
+      ),
+    )
+    assertEquals(
+      listOf("lo" to "[BATTERY_PERCENT] < 20"),
+      namedExpressions(
+        "<Expressions><Expression name=\"lo\">[BATTERY_PERCENT] &lt; 20</Expression></Expressions>",
+      ),
+    )
+  }
+
+  private val themes =
+    WatchFaceNode(
+      "configs",
+      "wff/user-configurations",
+      slots =
+        mapOf(
+          "content" to
+            listOf(
+              WatchFaceNode(
+                "theme",
+                "wff/color-configuration",
+                mapOf("id" to "theme", "defaultValue" to "red"),
+                mapOf(
+                  "options" to
+                    listOf(
+                      WatchFaceNode(
+                        "r",
+                        "wff/color-option",
+                        mapOf("id" to "red", "colors" to "#ff0000 #0000ff"),
+                      ),
+                      WatchFaceNode(
+                        "g",
+                        "wff/color-option",
+                        mapOf("id" to "green", "colors" to "#00ff00 #ff0000"),
+                      ),
+                    ),
+                ),
+              ),
+              WatchFaceNode(
+                "layout",
+                "wff/list-configuration",
+                mapOf("id" to "layout"),
+                mapOf(
+                  "options" to
+                    listOf(
+                      WatchFaceNode("a", "wff/list-option", mapOf("id" to "plain")),
+                      WatchFaceNode("b", "wff/list-option", mapOf("id" to "busy")),
+                    ),
+                ),
+              ),
+              WatchFaceNode(
+                "seconds",
+                "wff/boolean-configuration",
+                mapOf("id" to "seconds", "defaultValue" to "FALSE"),
+              ),
+            ),
+        ),
+    )
+
+  @Test
+  fun aColourConfigurationIsLive() {
+    val part = rect("bar", mapOf("fillColor" to "[CONFIGURATION.theme.0]"))
+    assertTrue(
+      play(scene(part, face = listOf(themes)))[25, 225].isRed(),
+      "the default theme is red",
+    )
+    val green =
+      play(
+        scene(part, face = listOf(themes)),
+        mapOf(WatchFaceData.configuration("theme") to float(1f)),
+      )
+    assertTrue(
+      green[25, 225].isGreen(),
+      "choosing the second option did not recolour: ${green[25, 225]}",
+    )
+    val set =
+      play(
+        scene(part, face = listOf(themes)),
+        mapOf(
+          WatchFaceData.configurationColor("theme", 0) to RcNamedValue.Color(0xFF0000FF.toInt()),
+        ),
+      )
+    assertTrue(set[25, 225].isBlue(), "a host-set colour did not win: ${set[25, 225]}")
+  }
+
+  @Test
+  fun anRcComponentFollowsAConfigurationColour() {
+    val sector =
+      WatchFaceNode(
+        "sector",
+        "rc/sector",
+        mapOf(
+          "innerRadius" to "0",
+          "outerRadius" to "200",
+          "startAngle" to "0",
+          "sweepAngle" to "360",
+          "color" to "[CONFIGURATION.theme.1]",
+        ),
+      )
+    assertTrue(
+      play(scene(sector, face = listOf(themes)))[225, 100].isBlue(),
+      "the default's colour 1 is blue",
+    )
+    val chosen =
+      play(
+        scene(sector, face = listOf(themes)),
+        mapOf(WatchFaceData.configuration("theme") to float(1f)),
+      )
+    assertTrue(
+      chosen[225, 100].isRed(),
+      "the rc/ sector did not follow the theme: ${chosen[225, 100]}",
+    )
+  }
+
+  @Test
+  fun listAndBooleanScenesFollowTheirConfiguration() {
+    fun option(id: String, component: String, color: String) =
+      WatchFaceNode(
+        id,
+        component,
+        mapOf("id" to id),
+        mapOf("content" to listOf(rect("$id-r", mapOf("fillColor" to color)))),
+      )
+    val list =
+      WatchFaceNode(
+        "switch",
+        "wff/scene-list-configuration",
+        mapOf("id" to "layout"),
+        mapOf(
+          "options" to
+            listOf(
+              option("plain", "wff/scene-list-option", "#ffff0000"),
+              option("busy", "wff/scene-list-option", "#ff0000ff"),
+            ),
+        ),
+      )
+    assertTrue(
+      play(scene(list, face = listOf(themes)))[25, 225].isRed(),
+      "the first option is the default",
+    )
+    val busy =
+      play(
+        scene(list, face = listOf(themes)),
+        mapOf(WatchFaceData.configuration("layout") to float(1f)),
+      )
+    assertTrue(busy[25, 225].isBlue(), "the busy layout did not show: ${busy[25, 225]}")
+    val bool =
+      WatchFaceNode(
+        "toggle",
+        "wff/scene-boolean-configuration",
+        mapOf("id" to "seconds"),
+        mapOf("options" to listOf(option("TRUE", "wff/scene-boolean-option", "#ff00ff00"))),
+      )
+    assertTrue(play(scene(bool, face = listOf(themes)))[25, 225].isBlack(), "FALSE by default")
+    val on =
+      play(
+        scene(bool, face = listOf(themes)),
+        mapOf(WatchFaceData.configuration("seconds") to float(1f)),
+      )
+    assertTrue(
+      on[25, 225].isGreen(),
+      "switching the boolean on did not show its part: ${on[25, 225]}",
+    )
+  }
+
+  private fun ambient(target: String, value: String) =
+    WatchFaceNode(
+      "v-$target",
+      "wff/variant",
+      mapOf("mode" to "AMBIENT", "target" to target, "value" to value),
+    )
+
+  @Test
+  fun ambientVariantsRecolourResizeAndDim() {
+    val part =
+      rect(
+        "bar",
+        variants = listOf(ambient("fillColor", "#ff0000ff"), ambient("width", "200")),
+      )
+    val interactive = play(scene(part))
+    assertTrue(
+      interactive[25, 225].isRed() && interactive[150, 225].isBlack(),
+      "interactive is a small red bar",
+    )
+    val ambientMode = play(scene(part), mapOf(WatchFaceAmbient.NAMED_VALUE to float(1f)))
+    assertTrue(
+      ambientMode[150, 225].isBlue(),
+      "ambient should be a wide blue bar: ${ambientMode[150, 225]}",
+    )
+    val dimmed = rect("dim", variants = listOf(ambient("alpha", "128")))
+    assertTrue(play(scene(dimmed))[25, 225].isRed(), "a dimming variant leaves interactive opaque")
+    val dim = play(scene(dimmed), mapOf(WatchFaceAmbient.NAMED_VALUE to float(1f)))[25, 225]
+    assertTrue(dim.red in 0.35f..0.65f, "the ambient alpha 128 was not applied: $dim")
+  }
+
+  @Test
+  fun ambientTextVariantsChangeColourAndSize() {
+    val text =
+      WatchFaceNode(
+        "label",
+        "wff/part-text",
+        mapOf(
+          "x" to "0",
+          "y" to "150",
+          "width" to "450",
+          "height" to "150",
+          "text" to "WWW",
+          "fontSize" to "20",
+          "color" to "#ffff0000",
+        ),
+        mapOf("variants" to listOf(ambient("color", "#ff0000ff"), ambient("fontSize", "120"))),
+      )
+    val ambientMode = play(scene(text), mapOf(WatchFaceAmbient.NAMED_VALUE to float(1f)))
+    val blue =
+      (0 until 450 step 2)
+        .flatMap { x -> (150 until 300 step 2).map { y -> ambientMode[x, y] } }
+        .count { it.isBlue() }
+    assertTrue(blue > 400, "ambient text should be large and blue: $blue blue pixels")
+  }
+
+  @Test
+  fun aGradientPaintsAcrossItsShape() {
+    val gradient =
+      WatchFaceNode(
+        "lg",
+        "wff/linear-gradient",
+        mapOf(
+          "startX" to "0",
+          "startY" to "0",
+          "endX" to "400",
+          "endY" to "0",
+          "colors" to "#ffff0000 #ff0000ff",
+          "positions" to "0 1",
+        ),
+      )
+    val fill = WatchFaceNode("f", "wff/fill", slots = mapOf("content" to listOf(gradient)))
+    val shape =
+      WatchFaceNode(
+        "s",
+        "wff/shape",
+        mapOf("shape" to "rectangle"),
+        mapOf("content" to listOf(fill)),
+      )
+    val part =
+      WatchFaceNode(
+        "p",
+        "wff/part-draw",
+        mapOf("x" to "25", "y" to "200", "width" to "400", "height" to "50"),
+        mapOf("content" to listOf(shape)),
+      )
+    val image = play(scene(part))
+    val left = image[30, 225]
+    val right = image[420, 225]
+    assertTrue(left.red > 0.8f && left.blue < 0.2f, "the gradient should start red: $left")
+    assertTrue(right.blue > 0.8f && right.red < 0.2f, "the gradient should end blue: $right")
+    val sweep =
+      WatchFaceNode(
+        "sg",
+        "wff/sweep-gradient",
+        mapOf(
+          "centerX" to "200",
+          "centerY" to "200",
+          "startAngle" to "0",
+          "endAngle" to "180",
+          "colors" to "#ffff0000 #ff0000ff",
+        ),
+      )
+    val sweepPart =
+      WatchFaceNode(
+        "p2",
+        "wff/part-draw",
+        mapOf("x" to "25", "y" to "25", "width" to "400", "height" to "400"),
+        mapOf(
+          "content" to
+            listOf(
+              WatchFaceNode(
+                "s2",
+                "wff/shape",
+                mapOf("shape" to "ellipse"),
+                mapOf(
+                  "content" to
+                    listOf(
+                      WatchFaceNode("f2", "wff/fill", slots = mapOf("content" to listOf(sweep))),
+                    ),
+                ),
+              ),
+            ),
+        ),
+      )
+    val swept = play(scene(sweepPart))
+    // Just clockwise of twelve is still red; just before six it is blue, and it holds blue after.
+    assertTrue(swept[235, 60].red > 0.7f, "the sweep should start red at twelve: ${swept[235, 60]}")
+    assertTrue(swept[215, 390].blue > 0.7f, "the sweep should be blue past six: ${swept[215, 390]}")
+    assertTrue(notesOf(scene(part)).none { "gradient" in it.message }, "a typed gradient was noted")
+  }
+
+  @Test
+  fun aGyroOffsetsAPartByTheWristsTilt() {
+    val gyro = WatchFaceNode("g", "wff/gyro", mapOf("x" to "[ACCELEROMETER_ANGLE_X] * 5"))
+    val part = rect("bar", variants = listOf(gyro))
+    assertTrue(play(scene(part))[25, 225].isRed(), "a flat watch leaves the part in place")
+    val tilted = play(scene(part), mapOf(WatchFaceData.accelerometer("angleX") to float(40f)))
+    assertTrue(
+      tilted[225, 225].isRed() && !tilted[25, 225].isRed(),
+      "a 40 degree tilt moves it 200",
+    )
+  }
+
+  @Test
+  fun templateParametersAreExpressionsAndHostValues() {
+    fun label(text: String, parameters: String? = null) =
+      WatchFaceNode(
+        "label",
+        "wff/part-text",
+        buildMap {
+          put("x", "50")
+          put("y", "200")
+          put("width", "350")
+          put("height", "60")
+          put("fontSize", "40")
+          put("text", text)
+          parameters?.let { put("parameters", it) }
+        },
+      )
+    fun pixels(node: WatchFaceNode) =
+      play(scene(node)).let { map ->
+        (0 until size step 3).flatMap { x -> (200 until 260 step 3).map { y -> map[x, y] } }
+      }
+    assertEquals(
+      pixels(label("64")),
+      pixels(label("%d", "[SECOND] * 2")),
+      "an expression parameter",
+    )
+    assertEquals(pixels(label("21 C")), pixels(label("%d C", "[WEATHER.TEMPERATURE]")), "weather")
+    assertEquals(pixels(label("72 bpm")), pixels(label("%d bpm", "[HEART_RATE]")), "heart rate")
+    assertEquals(pixels(label("2.50")), pixels(label("%.2f", "5 / 2")), "a %f precision")
+    assertEquals(pixels(label("Thursday")), pixels(label("%s", "[DAY_OF_WEEK_F]")), "a day name")
+    assertEquals(pixels(label("Dec")), pixels(label("%s", "[MONTH_S]")), "a month name")
+  }
+
+  @Test
+  fun bitmapsAreNamedHostBitmaps() {
+    val image =
+      WatchFaceNode(
+        "img",
+        "wff/part-image",
+        mapOf(
+          "x" to "100",
+          "y" to "100",
+          "width" to "250",
+          "height" to "250",
+          "resource" to "dial",
+        ),
+      )
+    val notes = notesOf(scene(image))
+    assertTrue(notes.isEmpty(), "a bitmap resource is played: $notes")
+    // The placeholder frames the image's bounds until the host sets watchface.resource.dial.
+    val drawn = play(scene(image))
+    assertTrue(!drawn[225, 225].isBlack(), "the placeholder did not draw: ${drawn[225, 225]}")
+    assertTrue(drawn[50, 50].isBlack(), "the placeholder overflowed")
+    val photos =
+      WatchFaceNode(
+        "img2",
+        "wff/part-image",
+        mapOf("x" to "100", "y" to "100", "width" to "250", "height" to "250"),
+        mapOf(
+          "variants" to
+            listOf(WatchFaceNode("ph", "wff/photos", mapOf("source" to "[CONFIGURATION.album]"))),
+        ),
+      )
+    assertTrue(notesOf(scene(photos)).isEmpty(), "photos are played")
+    assertTrue(!play(scene(photos))[225, 225].isBlack(), "the photo placeholder did not draw")
+  }
+
+  @Test
+  fun aHandBitmapIsANamedBitmapWithABarUntilSet() {
+    val hand =
+      WatchFaceNode(
+        "h",
+        "wff/clock-hand",
+        mapOf(
+          "type" to "hour",
+          "x" to "215",
+          "y" to "75",
+          "width" to "20",
+          "height" to "150",
+          "pivotX" to "0.5",
+          "pivotY" to "1",
+          "resource" to "hour_hand",
+          "tintColor" to "#ffff0000",
+        ),
+      )
+    val clock = WatchFaceNode("clock", "wff/analog-clock", slots = mapOf("hands" to listOf(hand)))
+    assertTrue(notesOf(scene(clock)).isEmpty(), "a hand bitmap is played")
+    // The hour hand at 10:08 points to about 304 degrees: up and to the left of the centre.
+    val image = play(scene(clock))
+    assertTrue(
+      image[160, 185].isRed(),
+      "the tinted hand bar is not at ten past ten: ${image[160, 185]}",
+    )
+  }
+
+  @Test
+  fun bitmapFontTextDrawsItsGlyphs() {
+    fun glyph(name: String) =
+      WatchFaceNode(
+        "g$name",
+        "wff/bitmap-character",
+        mapOf("name" to name, "resource" to "digit_$name", "width" to "40", "height" to "60"),
+      )
+    val font =
+      WatchFaceNode(
+        "fonts",
+        "wff/bitmap-fonts",
+        slots =
+          mapOf(
+            "content" to
+              listOf(
+                WatchFaceNode(
+                  "font",
+                  "wff/bitmap-font",
+                  mapOf("name" to "digits"),
+                  mapOf("content" to (0..9).map { glyph("$it") }),
+                ),
+              ),
+          ),
+      )
+    val text =
+      WatchFaceNode(
+        "t",
+        "wff/part-text",
+        mapOf(
+          "x" to "0",
+          "y" to "150",
+          "width" to "450",
+          "height" to "150",
+          "text" to "%02d",
+          "parameters" to "[MINUTE]",
+          "bitmapFont" to "digits",
+        ),
+      )
+    val face = scene(text, face = listOf(font))
+    assertTrue(notesOf(face).isEmpty(), "a bitmap font is played: ${notesOf(face)}")
+    val image = play(face)
+    // "08": two 40 px glyph placeholders centred on the face.
+    assertTrue(!image[205, 225].isBlack(), "the first glyph did not draw: ${image[205, 225]}")
+    assertTrue(!image[245, 225].isBlack(), "the second glyph did not draw: ${image[245, 225]}")
+    assertTrue(image[150, 225].isBlack(), "the glyphs are not centred")
+  }
+
+  @Test
+  fun anAnimationEasesTheChangeAndNotesWhatItCannotPlay() {
+    val animation =
+      WatchFaceNode(
+        "anim",
+        "wff/animation",
+        mapOf("duration" to "0.5", "interpolation" to "EASE_IN_OUT", "repeat" to "2"),
+      )
+    val turn =
+      WatchFaceNode(
+        "t",
+        "wff/transform",
+        mapOf("target" to "x", "value" to "300"),
+        mapOf("content" to listOf(animation)),
+      )
+    val notes = notesOf(scene(rect("bar", variants = listOf(turn))))
+    assertTrue(
+      notes.any { it.nodeId == "anim" && "repeat" in it.message },
+      "repeat was not noted: $notes",
+    )
+  }
+
+  @Test
+  fun whatCannotBePlayedIsNoted() {
+    val notes =
+      notesOf(
+        scene(
+          rect("a", variants = listOf(transform("x", "[UTC_TIMESTAMP] % 450"))),
+          rect("b", mapOf("y" to "numberFormat([SECOND], 2)")),
+        ),
+      )
+    assertTrue(notes.any { it.nodeId == "t-x" && "UTC_TIMESTAMP" in it.message }, "$notes")
+    assertTrue(notes.any { it.nodeId == "b" && "numberformat" in it.message }, "$notes")
+  }
+}

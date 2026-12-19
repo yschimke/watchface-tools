@@ -12,12 +12,14 @@ import ee.schimke.composeai.rccreation.compose.layout.RemoteDrawScope
 import ee.schimke.composeai.rccreation.compose.layout.RemoteOffset
 import ee.schimke.composeai.rccreation.compose.layout.RemoteSize
 import ee.schimke.composeai.rccreation.compose.modifier.RemoteModifier
+import ee.schimke.composeai.rccreation.compose.modifier.alpha
 import ee.schimke.composeai.rccreation.compose.modifier.clip
 import ee.schimke.composeai.rccreation.compose.modifier.fillMaxSize
 import ee.schimke.composeai.rccreation.compose.shapes.RemoteCircleShape
-import ee.schimke.composeai.rccreation.compose.state.RemoteColor
+import ee.schimke.composeai.rccreation.compose.state.RemoteBoolean
 import ee.schimke.composeai.rccreation.compose.state.RemoteFloat
 import ee.schimke.composeai.rccreation.compose.state.RemotePaint
+import ee.schimke.composeai.rccreation.compose.state.clamp
 import ee.schimke.composeai.rccreation.compose.state.rf
 
 /**
@@ -39,30 +41,52 @@ internal constructor(
   internal val transforms: List<WatchFaceTransform>,
   public val boxWidth: Float = width.toFloat(),
   public val boxHeight: Float = height.toFloat(),
+  /**
+   * The opacity (0..1) an expression, a transform or an ambient dimming gives the groups around a
+   * component, multiplied together; null when nothing makes it vary. Every canvas inside is drawn
+   * at it.
+   */
+  internal val alpha: RemoteFloat? = null,
 ) {
   internal fun plus(
     more: List<WatchFaceTransform>,
     boxWidth: Float = this.boxWidth,
     boxHeight: Float = this.boxHeight,
-  ): WatchFaceFrame = WatchFaceFrame(width, height, transforms + more, boxWidth, boxHeight)
+    alpha: RemoteFloat? = null,
+  ): WatchFaceFrame =
+    WatchFaceFrame(
+      width,
+      height,
+      transforms + more,
+      boxWidth,
+      boxHeight,
+      when {
+        alpha == null -> this.alpha
+        this.alpha == null -> alpha
+        else -> this.alpha * alpha
+      },
+    )
 }
 
 /** One transform a [WatchFaceGroup] applies to everything inside it, in face pixels. */
 internal sealed interface WatchFaceTransform {
-  data class Translate(val x: Float, val y: Float) : WatchFaceTransform
+  data class Translate(val x: RemoteFloat, val y: RemoteFloat) : WatchFaceTransform
 
-  data class Rotate(val degrees: RemoteFloat, val pivotX: Float, val pivotY: Float) :
+  data class Rotate(val degrees: RemoteFloat, val pivotX: RemoteFloat, val pivotY: RemoteFloat) :
     WatchFaceTransform
 
   data class Scale(
     val scaleX: RemoteFloat,
     val scaleY: RemoteFloat,
-    val pivotX: Float,
-    val pivotY: Float,
+    val pivotX: RemoteFloat,
+    val pivotY: RemoteFloat,
   ) : WatchFaceTransform
 
   /** Clips to the [area] in the coordinates the earlier transforms set up. */
   data class Clip(val area: WatchFaceClipArea) : WatchFaceTransform
+
+  /** Draws what follows only while [shown] holds: a `<Condition>` branch, a configuration's. */
+  data class Visible(val shown: RemoteBoolean) : WatchFaceTransform
 }
 
 /** The frame of the face being authored; components outside a [RemoteWatchFace] refuse to draw. */
@@ -134,36 +158,97 @@ public fun WatchFaceGroup(
   val frame = requireFrame("WatchFaceGroup")
   val w = if (width.isNaN()) frame.boxWidth else width
   val h = if (height.isNaN()) frame.boxHeight else height
-  val px = pivotX * w
-  val py = pivotY * h
-  val added = buildList {
-    if (x != 0f || y != 0f) add(WatchFaceTransform.Translate(x, y))
-    val degrees =
+  WatchFaceLiveGroup(
+    x = x.rf,
+    y = y.rf,
+    width = w.rf,
+    height = h.rf,
+    boxWidth = w,
+    boxHeight = h,
+    angle =
       when {
         rotation != null && angle != 0f -> rotation + angle
         rotation != null -> rotation
         angle != 0f -> angle.rf
         else -> null
-      }
-    if (degrees != null) add(WatchFaceTransform.Rotate(degrees, px, py))
-    if (scaleX != 1f || scaleY != 1f) {
-      add(WatchFaceTransform.Scale(scaleX.rf, scaleY.rf, px, py))
+      },
+    pivotX = pivotX.rf,
+    pivotY = pivotY.rf,
+    scaleX = scaleX.rf,
+    scaleY = scaleY.rf,
+    hiddenInAmbient = hiddenInAmbient,
+    shownOnlyInAmbient = shownOnlyInAmbient,
+    clip = clip,
+    clipArea = clipArea,
+    content = content,
+  )
+}
+
+/**
+ * [WatchFaceGroup] with every number an expression: what `RemoteWatchFaceTree` draws a group or a
+ * part with when a `<Transform>`, an expression, a `<Gyro>` or an ambient `<Variant>` moves it.
+ * [boxWidth] x [boxHeight] is the box its children take a missing size from (the static size, as a
+ * child's own layout cannot follow an expression). [alpha] (0..1) fades everything inside; [shown]
+ * draws it only while it holds.
+ */
+@Composable
+@RemoteComposable
+internal fun WatchFaceLiveGroup(
+  x: RemoteFloat,
+  y: RemoteFloat,
+  width: RemoteFloat,
+  height: RemoteFloat,
+  boxWidth: Float,
+  boxHeight: Float,
+  angle: RemoteFloat? = null,
+  pivotX: RemoteFloat = 0.5f.rf,
+  pivotY: RemoteFloat = 0.5f.rf,
+  scaleX: RemoteFloat = 1f.rf,
+  scaleY: RemoteFloat = 1f.rf,
+  alpha: RemoteFloat? = null,
+  shown: RemoteBoolean? = null,
+  hiddenInAmbient: Boolean = false,
+  shownOnlyInAmbient: Boolean = false,
+  clip: Boolean = false,
+  clipArea: WatchFaceClipArea? = null,
+  content: @Composable @RemoteComposable () -> Unit,
+) {
+  val frame = requireFrame("WatchFaceGroup")
+  val px = folded(pivotX * width)
+  val py = folded(pivotY * height)
+  val added = buildList {
+    if (shown != null && shown.constantValueOrNull != true) add(WatchFaceTransform.Visible(shown))
+    if (!x.isConstant(0f) || !y.isConstant(0f)) add(WatchFaceTransform.Translate(x, y))
+    if (angle != null && !angle.isConstant(0f)) add(WatchFaceTransform.Rotate(angle, px, py))
+    if (!scaleX.isConstant(1f) || !scaleY.isConstant(1f)) {
+      add(WatchFaceTransform.Scale(scaleX, scaleY, px, py))
     }
     if (hiddenInAmbient) {
-      val shown = WatchFaceAmbient.isAmbient() * -1f + 1f
-      add(WatchFaceTransform.Scale(shown, shown, px, py))
+      val visible = WatchFaceAmbient.isAmbient() * -1f + 1f
+      add(WatchFaceTransform.Scale(visible, visible, px, py))
     }
     if (shownOnlyInAmbient) {
-      val shown = WatchFaceAmbient.isAmbient()
-      add(WatchFaceTransform.Scale(shown, shown, px, py))
+      val visible = WatchFaceAmbient.isAmbient()
+      add(WatchFaceTransform.Scale(visible, visible, px, py))
     }
     when {
       clipArea != null -> add(WatchFaceTransform.Clip(clipArea))
-      clip -> add(WatchFaceTransform.Clip(WatchFaceClipArea(0f, 0f, w, h)))
+      clip -> add(WatchFaceTransform.Clip(WatchFaceClipArea(0f, 0f, boxWidth, boxHeight)))
     }
   }
-  CompositionLocalProvider(LocalWatchFaceFrame provides frame.plus(added, w, h)) { content() }
+  val fade = alpha?.takeUnless { it.isConstant(1f) }
+  CompositionLocalProvider(
+    LocalWatchFaceFrame provides frame.plus(added, boxWidth, boxHeight, fade),
+  ) {
+    content()
+  }
 }
+
+/** Whether this is the constant [value]. */
+internal fun RemoteFloat.isConstant(value: Float): Boolean = constantValueOrNull == value
+
+/** [value] as a constant when it is one, so a static pivot stays a literal in the document. */
+private fun folded(value: RemoteFloat): RemoteFloat = value.constantValueOrNull?.rf ?: value
 
 /** A rectangle at ([x], [y]), [width] x [height], that a [WatchFaceGroup] clips its children to. */
 public data class WatchFaceClipArea(
@@ -188,7 +273,9 @@ public object WatchFaceDefaults {
 @RemoteComposable
 public fun WatchFaceCanvas(draw: RemoteDrawScope.() -> Unit) {
   val frame = requireFrame("WatchFaceCanvas")
-  RemoteCanvas(modifier = RemoteModifier.fillMaxSize()) {
+  var modifier = RemoteModifier.fillMaxSize()
+  frame.alpha?.let { modifier = modifier.alpha(clamp(it, 0f, 1f)) }
+  RemoteCanvas(modifier = modifier) {
     val scaleX = width / frame.width.toFloat()
     val scaleY = height / frame.height.toFloat()
     withTransform({ scale(scaleX, scaleY, RemoteOffset.Zero) }) {
@@ -208,18 +295,19 @@ private fun RemoteDrawScope.applyTransforms(
   }
   val next: RemoteDrawScope.() -> Unit = { applyTransforms(transforms, index + 1, draw) }
   when (val transform = transforms[index]) {
-    is WatchFaceTransform.Translate -> translate(transform.x.rf, transform.y.rf, next)
+    is WatchFaceTransform.Translate -> translate(transform.x, transform.y, next)
     is WatchFaceTransform.Rotate ->
-      rotate(transform.degrees, RemoteOffset(transform.pivotX.rf, transform.pivotY.rf), next)
+      rotate(transform.degrees, RemoteOffset(transform.pivotX, transform.pivotY), next)
     is WatchFaceTransform.Scale ->
       scale(
         transform.scaleX,
         transform.scaleY,
-        RemoteOffset(transform.pivotX.rf, transform.pivotY.rf),
+        RemoteOffset(transform.pivotX, transform.pivotY),
         next,
       )
     is WatchFaceTransform.Clip ->
       with(transform.area) { clipRect(x.rf, y.rf, (x + width).rf, (y + height).rf, next) }
+    is WatchFaceTransform.Visible -> drawConditionally(transform.shown, next)
   }
 }
 
@@ -228,7 +316,8 @@ internal fun requireFrame(component: String): WatchFaceFrame =
   checkNotNull(LocalWatchFaceFrame.current) { "$component must be inside a RemoteWatchFace" }
 
 internal fun paint(color: Long, init: RemotePaint.() -> Unit = {}): RemotePaint = RemotePaint {
-  this.color = RemoteColor(color.toInt())
+  // A colour that names a user configuration's colour ([ConfigurationColors]) follows it live.
+  this.color = ConfigurationColors.remote(color)
   init()
 }
 
