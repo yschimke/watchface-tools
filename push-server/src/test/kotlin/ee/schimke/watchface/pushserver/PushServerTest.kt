@@ -22,7 +22,9 @@ import java.util.zip.ZipOutputStream
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class PushServerTest {
@@ -202,44 +204,124 @@ class PushServerTest {
 
     val fakeApk = byteArrayOf(0x50, 0x4B, 0x03, 0x04, 0x01, 0x02)
     val engine = FakePackagerEngine(sdkReady = true, packApk = fakeApk, validationToken = "tok-123")
-    PushServer(host = "127.0.0.1", port = 0, signing = configured, engine = engine).use { server ->
-      server.start()
-      val base = "http://127.0.0.1:${server.boundPort}"
-      val zip = zipOf(minimalBundle())
-
-      // 1. Watch Face Push signed build
-      val pushResp =
-        client.send(
-          HttpRequest.newBuilder(
-              URI(
-                "$base/v1/pack?pushMarketplace=ee.schimke.watchface.push&faceName=sunset&versionCode=3&signWithEnv=true",
-              ),
-            )
-            .POST(HttpRequest.BodyPublishers.ofByteArray(zip))
-            .build(),
-          HttpResponse.BodyHandlers.ofByteArray(),
-        )
-      assertEquals(200, pushResp.statusCode())
-      assertContentEquals(fakeApk, pushResp.body())
-      assertEquals("tok-123", pushResp.headers().firstValue("X-Validation-Token").orElse(null))
-      assertEquals(
-        "ee.schimke.watchface.push.watchfacepush.sunset",
-        pushResp.headers().firstValue("X-Package-Name").orElse(null),
+    PushServer(
+        host = "127.0.0.1",
+        port = 0,
+        signing = configured,
+        engine = engine,
+        authToken = "signing-secret",
       )
-      assertEquals("3", pushResp.headers().firstValue("X-Version-Code").orElse(null))
-      assertIs<SigningConfig.InMemoryKeystore>(engine.lastPackOptions!!.signing)
+      .use { server ->
+        server.start()
+        val base = "http://127.0.0.1:${server.boundPort}"
+        val zip = zipOf(minimalBundle())
 
-      // 2. Sideload debug build
-      val debugResp =
-        client.send(
-          HttpRequest.newBuilder(URI("$base/v1/pack?package=com.example.preview&versionCode=1"))
-            .POST(HttpRequest.BodyPublishers.ofByteArray(zip))
-            .build(),
-          HttpResponse.BodyHandlers.ofByteArray(),
+        // 1. Watch Face Push signed build
+        val pushResp =
+          client.send(
+            HttpRequest.newBuilder(
+                URI(
+                  "$base/v1/pack?pushMarketplace=ee.schimke.watchface.push&faceName=sunset&versionCode=3&signWithEnv=true",
+                ),
+              )
+              .header("Authorization", "Bearer signing-secret")
+              .POST(HttpRequest.BodyPublishers.ofByteArray(zip))
+              .build(),
+            HttpResponse.BodyHandlers.ofByteArray(),
+          )
+        assertEquals(200, pushResp.statusCode())
+        assertContentEquals(fakeApk, pushResp.body())
+        assertEquals("tok-123", pushResp.headers().firstValue("X-Validation-Token").orElse(null))
+        assertEquals(
+          "ee.schimke.watchface.push.watchfacepush.sunset",
+          pushResp.headers().firstValue("X-Package-Name").orElse(null),
         )
-      assertEquals(200, debugResp.statusCode())
-      assertIs<SigningConfig.GeneratedDebugKey>(engine.lastPackOptions!!.signing)
+        assertEquals("3", pushResp.headers().firstValue("X-Version-Code").orElse(null))
+        assertIs<SigningConfig.InMemoryKeystore>(engine.lastPackOptions!!.signing)
+
+        // 2. Sideload debug build
+        val debugResp =
+          client.send(
+            HttpRequest.newBuilder(URI("$base/v1/pack?package=com.example.preview&versionCode=1"))
+              .header("Authorization", "Bearer signing-secret")
+              .POST(HttpRequest.BodyPublishers.ofByteArray(zip))
+              .build(),
+            HttpResponse.BodyHandlers.ofByteArray(),
+          )
+        assertEquals(200, debugResp.statusCode())
+        assertIs<SigningConfig.GeneratedDebugKey>(engine.lastPackOptions!!.signing)
+      }
+  }
+
+  @Test
+  fun packRefusesSignWithEnvWhenAuthTokenIsMissingOrBlank() {
+    val keystore = generateTestKeystore()
+    val configured =
+      assertIs<PushServerSigning.Configured>(
+        PushServerSigning.fromEnvironment(
+          mapOf(
+            PushServerSigning.ENV_KEYSTORE_B64 to
+              Base64.getEncoder().encodeToString(keystore.readBytes()),
+            PushServerSigning.ENV_KEYSTORE_PASSWORD to "changeit",
+          ),
+        ),
+      )
+
+    for (token in listOf(null, "", "   ")) {
+      val engine = FakePackagerEngine(sdkReady = true)
+      PushServer(
+          host = "127.0.0.1",
+          port = 0,
+          signing = configured,
+          engine = engine,
+          authToken = token,
+        )
+        .use { server ->
+          server.start()
+          val base = "http://127.0.0.1:${server.boundPort}"
+          val zip = zipOf(minimalBundle())
+
+          val resp =
+            client.send(
+              HttpRequest.newBuilder(
+                  URI(
+                    "$base/v1/pack?pushMarketplace=ee.schimke.watchface.push&faceName=sunset&versionCode=3&signWithEnv=true",
+                  ),
+                )
+                .POST(HttpRequest.BodyPublishers.ofByteArray(zip))
+                .build(),
+              HttpResponse.BodyHandlers.ofString(),
+            )
+          assertEquals(503, resp.statusCode())
+          assertTrue(resp.body().contains("signing_auth_required"))
+          assertNull(engine.lastPackOptions)
+        }
     }
+  }
+
+  @Test
+  fun startupRefusesConfiguredSigningWithoutAuthToken() {
+    val keystore = generateTestKeystore()
+    val configured =
+      assertIs<PushServerSigning.Configured>(
+        PushServerSigning.fromEnvironment(
+          mapOf(
+            PushServerSigning.ENV_KEYSTORE_B64 to
+              Base64.getEncoder().encodeToString(keystore.readBytes()),
+            PushServerSigning.ENV_KEYSTORE_PASSWORD to "changeit",
+          ),
+        ),
+      )
+
+    assertFailsWith<IllegalStateException> { requireAuthWhenSigningConfigured(configured, null) }
+    assertFailsWith<IllegalStateException> { requireAuthWhenSigningConfigured(configured, "") }
+    assertFailsWith<IllegalStateException> { requireAuthWhenSigningConfigured(configured, "   ") }
+
+    // Configured signing with a non-blank token and unconfigured/invalid signing without a token
+    // are allowed to start.
+    requireAuthWhenSigningConfigured(configured, "s3cret")
+    requireAuthWhenSigningConfigured(PushServerSigning.Unconfigured("none"), null)
+    requireAuthWhenSigningConfigured(PushServerSigning.Invalid("bad"), null)
   }
 
   @Test
