@@ -52,15 +52,18 @@ everything inside the group.
 `RemoteWatchFaceTree` takes a `WatchFaceNode` tree — a design document's nodes, with each property
 the WFF attribute name the design already carries — and plays it with the composables above. Nothing
 writes or parses WFF XML on the way; `captureRemoteWatchFace(root)` returns the `.rc` bytes, in the
-browser as well as on a server. What Remote Compose cannot show (a `Launch`, a text function such as
-`numberFormat`, raw WFF) is reported through `onNote` rather than dropped silently.
+browser as well as on a server. What Remote Compose cannot show (a `Launch`, `[UTC_TIMESTAMP]`, raw
+WFF) is reported through `onNote` rather than dropped silently.
 
 The tree plays a design live, not as a snapshot:
 
 - WFF expressions compile to Remote Compose expressions (`WffExpressions.kt`): numbers, `+ - * /
   %`, comparisons, `&& || !`, `?:`, the numeric functions (`round`, `floor`, `ceil`, `fract`,
   `abs`, `clamp`, `min`, `max`, `pow`, `sqrt`, `cbrt`, `exp`, `expm1`, `log`, `log2`, `log10`, the
-  trigonometric ones, `deg`, `rad`, `rand`) and the data sources: the clock, battery, steps, heart
+  trigonometric ones, `deg`, `rad`, `rand`), the bitwise `& | ^ ~ << >>` on whole numbers, the text
+  functions (`subText`, `textLength`, `numberFormat` with `DecimalFormat`'s digits, grouping,
+  decimals, literal text, negative subpatterns, `%` and `‰`, `icuText` with the common ICU date letters, `icuBestText` with English
+  formats; `WffTextFunctions.kt`) and the data sources: the clock, battery, steps, heart
   rate, the accelerometer, weather, notifications, `[AMPM_STRING]` (`AM`/`PM`, `A`/`P` for
   `_SHORT`), `[COMPLICATION.*]` inside a complication and
   `[CONFIGURATION.<id>]`.

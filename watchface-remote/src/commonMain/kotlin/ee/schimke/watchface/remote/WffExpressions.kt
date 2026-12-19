@@ -4,6 +4,7 @@ package ee.schimke.watchface.remote
 
 import ee.schimke.composeai.rccreation.compose.state.RemoteBoolean
 import ee.schimke.composeai.rccreation.compose.state.RemoteFloat
+import ee.schimke.composeai.rccreation.compose.state.RemoteInt
 import ee.schimke.composeai.rccreation.compose.state.RemoteString
 import ee.schimke.composeai.rccreation.compose.state.abs
 import ee.schimke.composeai.rccreation.compose.state.acos
@@ -60,7 +61,8 @@ internal class WffExpressionException(message: String) : Exception(message)
 /**
  * Parses WFF's expression grammar: numbers, `'text'` / `"text"`, `[SOURCE]`s, `true` / `false`,
  * function calls, parentheses, unary `-` `+` `!` `~`, and the binary operators from loosest to
- * tightest: `?:`, `||`, `&&`, `|`, `^`, `&`, `==` `!=`, `<` `<=` `>` `>=`, `+` `-`, `*` `/` `%`.
+ * tightest: `?:`, `||`, `&&`, `|`, `^`, `&`, `==` `!=`, `<` `<=` `>` `>=`, `<<` `>>`, `+` `-`, `*`
+ * `/` `%`.
  */
 internal object WffExpressionParser {
   fun parse(text: String): WffExpr = Parser(text).parseAll()
@@ -129,12 +131,14 @@ internal object WffExpressionParser {
 
     private fun relation() =
       binaryLevel(
-        ::sum,
+        ::shift,
         "<=" to emptyArray(),
         ">=" to emptyArray(),
-        "<" to emptyArray(),
-        ">" to emptyArray(),
+        "<" to arrayOf("<<"),
+        ">" to arrayOf(">>"),
       )
+
+    private fun shift() = binaryLevel(::sum, "<<" to emptyArray(), ">>" to emptyArray())
 
     private fun sum() = binaryLevel(::product, "+" to emptyArray(), "-" to emptyArray())
 
@@ -282,7 +286,8 @@ internal class WffExpressionCompiler(private val sources: (String) -> WffLive?) 
     return when (expr.op) {
       "-" -> WffLive.Num(-number(operand))
       "!" -> WffLive.Bool(bool(operand).not())
-      else -> throw WffExpressionException("bitwise `${expr.op}` is not played by Remote Compose")
+      "~" -> WffLive.Num(number(operand).toRemoteInt().inv().toRemoteFloat())
+      else -> throw WffExpressionException("`${expr.op}` is not an operator Remote Compose plays")
     }
   }
 
@@ -312,9 +317,22 @@ internal class WffExpressionCompiler(private val sources: (String) -> WffLive?) 
       "!=" -> WffLive.Bool(equal(left, right).not())
       "&&" -> WffLive.Bool(bool(left).and(bool(right)))
       "||" -> WffLive.Bool(bool(left).or(bool(right)))
-      else -> throw WffExpressionException("bitwise `${expr.op}` is not played by Remote Compose")
+      // Bitwise on the operands' whole parts, as WFF's integers.
+      "&" -> bitwise(left, right) { a, b -> a and b }
+      "|" -> bitwise(left, right) { a, b -> a or b }
+      "^" -> bitwise(left, right) { a, b -> a xor b }
+      "<<" -> bitwise(left, right) { a, b -> a shl b }
+      ">>" -> bitwise(left, right) { a, b -> a shr b }
+      else -> throw WffExpressionException("`${expr.op}` is not an operator Remote Compose plays")
     }
   }
+
+  private fun bitwise(
+    left: WffLive,
+    right: WffLive,
+    op: (RemoteInt, RemoteInt) -> RemoteInt,
+  ): WffLive =
+    WffLive.Num(op(number(left).toRemoteInt(), number(right).toRemoteInt()).toRemoteFloat())
 
   /**
    * Equal as numbers; a list configuration against an option id by that option's index; anything
@@ -371,7 +389,7 @@ internal class WffExpressionCompiler(private val sources: (String) -> WffLive?) 
           ?.rb ?: throw WffExpressionException("text is not a condition Remote Compose can play")
     }
 
-  private fun asText(value: WffLive): WffLive.Text =
+  fun asText(value: WffLive): WffLive.Text =
     when (value) {
       is WffLive.Text -> value
       else -> {
@@ -384,12 +402,9 @@ internal class WffExpressionCompiler(private val sources: (String) -> WffLive?) 
 
   private fun call(expr: WffExpr.Call): WffLive {
     val name = expr.name.lowercase()
+    if (name in TEXT_FUNCTIONS) return textCall(name, expr.args)
     val arity =
-      ARITY[name]
-        ?: throw WffExpressionException(
-          if (name in TEXT_FUNCTIONS) "$name() formats text, which Remote Compose does not play"
-          else "$name() is not a function Remote Compose plays",
-        )
+      ARITY[name] ?: throw WffExpressionException("$name() is not a function Remote Compose plays")
     if (expr.args.size != arity) {
       throw WffExpressionException("$name() takes $arity argument(s), not ${expr.args.size}")
     }
@@ -428,12 +443,67 @@ internal class WffExpressionCompiler(private val sources: (String) -> WffLive?) 
     return WffLive.Num(result)
   }
 
+  /** WFF's text functions: text the player computes, or `textLength`'s number. */
+  private fun textCall(name: String, args: List<WffExpr>): WffLive {
+    fun arity(n: Int) {
+      if (args.size != n) {
+        throw WffExpressionException("$name() takes $n argument(s), not ${args.size}")
+      }
+    }
+    fun pattern(index: Int): String =
+      (compile(args[index]) as? WffLive.Text)?.constant
+        ?: throw WffExpressionException("$name() needs a literal text pattern to be played")
+    return when (name) {
+      "subtext" -> {
+        arity(3)
+        val text = asText(compile(args[0]))
+        val start = number(compile(args[1]))
+        val end = number(compile(args[2]))
+        val constant = text.constant
+        val s = start.constantValueOrNull
+        val e = end.constantValueOrNull
+        if (constant != null && s != null && e != null) {
+          val from = s.toInt().coerceIn(0, constant.length)
+          text(constant.substring(from, e.toInt().coerceIn(from, constant.length)))
+        } else {
+          // Kept within the text, as the player cannot throw.
+          val length = text.value.length.toRemoteFloat()
+          val from = clamp(start, 0f.rf, length)
+          val to = clamp(end, from, length)
+          WffLive.Text(text.value.substring(from.toRemoteInt(), to.toRemoteInt()))
+        }
+      }
+      "textlength" -> {
+        arity(1)
+        val text = asText(compile(args[0]))
+        WffLive.Num(
+          text.constant?.length?.toFloat()?.rf ?: text.value.length.toRemoteFloat(),
+        )
+      }
+      "numberformat" -> {
+        arity(2)
+        WffLive.Text(wffNumberFormat(pattern(0), number(compile(args[1]))))
+      }
+      "icutext",
+      "icubesttext" -> {
+        if (args.size == 2) {
+          throw WffExpressionException(
+            "$name() of a timestamp is not played: Remote Compose has no epoch time in milliseconds",
+          )
+        }
+        arity(1)
+        val pattern = pattern(0)
+        WffLive.Text(if (name == "icutext") wffIcuText(pattern) else wffIcuBestText(pattern))
+      }
+      else -> throw WffExpressionException("$name() is not a WFF function Remote Compose plays")
+    }
+  }
+
   companion object {
     private const val LN_2 = 0.6931472f
     private const val LN_10 = 2.3025851f
 
-    /** WFF's text functions, which a numeric Remote Compose expression has no form for. */
-    /** The functions Remote Compose plays, with how many arguments each takes. */
+    /** The numeric functions Remote Compose plays, with how many arguments each takes. */
     private val ARITY: Map<String, Int> =
       listOf(
           "round",
@@ -462,8 +532,8 @@ internal class WffExpressionCompiler(private val sources: (String) -> WffLive?) 
         listOf("atan2", "pow", "min", "max", "rand").associateWith { 2 } +
         ("clamp" to 3)
 
-    val TEXT_FUNCTIONS =
-      setOf("numberformat", "icutext", "icubesttext", "subtext", "textlength", "formattime")
+    /** WFF's text functions, compiled by [textCall]. */
+    val TEXT_FUNCTIONS = setOf("numberformat", "icutext", "icubesttext", "subtext", "textlength")
   }
 }
 
