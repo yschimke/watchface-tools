@@ -1,1 +1,0 @@
-photos-1 (wff/photos): photos change on `TAP` is not played; the host sets the photo shown

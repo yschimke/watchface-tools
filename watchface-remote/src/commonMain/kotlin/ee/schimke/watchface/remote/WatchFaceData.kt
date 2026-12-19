@@ -98,6 +98,12 @@ public object WatchFaceData {
   /** The named bitmap a `<Photos>` of photos configuration [id] draws. */
   public fun photos(id: String): String = "watchface.photos.$id"
 
+  /**
+   * The named bitmap of photo [index] (0 the first) a design ships for the `<Photos>` of photos
+   * configuration [id], `watchface.photos.<id>.<index>`: a `change="TAP"` steps through them.
+   */
+  public fun photo(id: String, index: Int): String = "${photos(id)}.$index"
+
   /** Every named value, with its preview default. */
   public val defaults: Map<String, Float> =
     linkedMapOf(

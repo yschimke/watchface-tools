@@ -3,6 +3,7 @@
 package ee.schimke.watchface.remote
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.ImageBitmap
 import ee.schimke.composeai.rccreation.common.TextFromFloat
 import ee.schimke.composeai.rccreation.compose.layout.RemoteComposable
@@ -292,8 +293,11 @@ internal class Props(
    * Colour [name] as ARGB. A `[CONFIGURATION.<id>.<n>]` colour is its default option's, carried as
    * a [ConfigurationColors] token so an `rc/…` component painting it follows the setting.
    */
-  fun color(name: String): Long? {
-    val raw = values[name]?.trim() ?: return null
+  fun color(name: String): Long? = colorOf(values[name])
+
+  /** A colour written as [text], as [color] reads it. */
+  fun colorOf(text: String?): Long? {
+    val raw = text?.trim() ?: return null
     CONFIGURATION_COLOR.matchEntire(raw)?.let { match ->
       val id = match.groupValues[1]
       val index = match.groupValues[2].toInt()
@@ -478,10 +482,17 @@ private fun Part(
 
 @Composable
 private fun Node(node: WatchFaceNode, context: TreeContext) {
-  val p = context.props(node)
   if (node.component.startsWith("rc/") && context.inheritedAlpha < 1f) {
-    context.note(node, "an enclosing group's partial alpha is not applied to rc/ components")
+    // An rc/ component paints its own colours: the enclosing groups' opacity fades it as a layer.
+    val frame = LocalWatchFaceFrame.current!!
+    CompositionLocalProvider(
+      LocalWatchFaceFrame provides frame.plus(emptyList(), alpha = context.inheritedAlpha.rf),
+    ) {
+      Node(node, context.within(alpha = 1f))
+    }
+    return
   }
+  val p = context.props(node)
   when (node.component) {
     "wff/group",
     "wff/analog-clock",
@@ -516,7 +527,8 @@ private fun Node(node: WatchFaceNode, context: TreeContext) {
     else -> {
       val feature = WatchFaceFeatures[node.component]
       if (feature != null) {
-        feature.draw(FeatureArgs(p.boundTo(context.complicationSlot), feature))
+        val ambient = ambientColors(node, p, context, feature)
+        feature.draw(FeatureArgs(p.boundTo(context.complicationSlot), feature, ambient))
       } else if (WatchFaceComponents[node.component] == null) {
         context.note(node, "unknown component; skipped")
       }
@@ -1201,16 +1213,33 @@ private fun PartImage(live: LiveNode, context: TreeContext) {
           "photos with source `$source` name no configuration; drawn as the placeholder",
         )
       }
-      context
-        .props(photos)["change"]
-        ?.takeIf { it.isNotBlank() }
-        ?.let {
-          context.note(
-            photos,
-            "photos change on `$it` is not played; the host sets the photo shown",
+      val album = designPhotos(id ?: "photos", context)
+      val change = context.props(photos)["change"]?.trim()?.takeIf { it.isNotEmpty() }
+      if (change.equals("TAP", ignoreCase = true) && album.size >= 2) {
+        // The design's own photos, stepped through by a tap the document handles itself.
+        val tint = live.color("tintColor")
+        Part(live, context) { box, shown ->
+          TappedPhotos(
+            album.map { context.namedImage(it, context.images.getValue(it)) },
+            box,
+            shown.alpha,
+            tint,
           )
         }
-      context.namedImage(WatchFaceData.photos(id ?: "photos"), Placeholders.frame())
+        return
+      }
+      if (change != null) {
+        val why =
+          if (change.equals("TAP", ignoreCase = true)) {
+            "played only over two or more design photos (`${WatchFaceData.photo(id ?: "photos", 0)}`, `.1`, …)"
+          } else {
+            "not played"
+          }
+        context.note(photos, "photos change on `$change` is $why; the host sets the photo shown")
+      }
+      // A design's single photo is what the named bitmap holds until the host sets one.
+      val first = album.firstOrNull()?.let { context.images[it] }
+      context.namedImage(WatchFaceData.photos(id ?: "photos"), first ?: Placeholders.frame())
     } else {
       val resource = p["resource"]?.trim()?.takeIf { it.isNotEmpty() }
       if (resource == null) {
@@ -1367,8 +1396,10 @@ private fun boundingArea(p: Props, width: Float, height: Float): WatchFaceClipAr
 /** [color] with its alpha scaled by [alpha], 0..1: how a part's own `alpha` reaches its paint. */
 internal fun fade(color: Long, alpha: Float): Long {
   if (alpha >= 1f) return color
-  val a = ((color ushr 24) and 0xFF).toFloat() * alpha
-  return (a.toLong().coerceIn(0L, 255L) shl 24) or (color and 0xFFFFFFL)
+  return ConfigurationColors.derived(color) { argb ->
+    val a = ((argb ushr 24) and 0xFF).toFloat() * alpha
+    (a.toLong().coerceIn(0L, 255L) shl 24) or (argb and 0xFFFFFFL)
+  }
 }
 
 /**

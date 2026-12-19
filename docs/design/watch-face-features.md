@@ -184,7 +184,11 @@ original Pixel-style recreation rendered before (at `main`) and after in
     later change of the value eases once, at the player's frame rate, straight to its new value,
     because the document has no clock for when a value last changed;
   - gradients held as raw XML;
-  - `<Photos>` `change` events: the host sets `watchface.photos.<id>` to the photo to show;
+  - an AMBIENT `<Variant>` of an `rc/…` component's property other than a colour (its colours
+    blend on `watchface.ambient`, and an enclosing group's opacity fades it);
+  - `<Photos>` `change` events, except a `TAP` over two or more photos the design ships
+    (`watchface.photos.<id>.0`, `.1`, …), which the document steps through itself: the host sets
+    `watchface.photos.<id>` to the photo to show;
   - `<Launch>`, and raw WFF.
 - Bitmap resources, hand bitmaps, glyph bitmaps and photos are named bitmaps the host supplies
   (`watchface.resource.<name>`, `watchface.photos.<id>`): the document does not carry the design's

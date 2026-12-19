@@ -77,7 +77,9 @@ The tree plays a design live, not as a snapshot:
   draws its first true `<Compare>` (else its `<Default>`), and a template's parameters are
   expressions too.
 - An AMBIENT `<Variant>` of any attribute (a colour, a size, a stroke's width, a dimming alpha)
-  blends to its ambient value on `watchface.ambient`.
+  blends to its ambient value on `watchface.ambient`. An `rc/…` component takes them on its colour
+  properties (`color`, `trackColor`, …) in its `variants` slot, and is faded by an enclosing
+  group's opacity.
 - User configurations are named values (below): a host switches a theme, a layout or a boolean
   without capturing the face again. `[CONFIGURATION.<id>.<n>]` colours follow them in `wff/…`
   attributes and `rc/…` components' colours alike.
@@ -200,6 +202,7 @@ is the registry of every `rc/…` component, these thirty, the primitives and th
 | `watchface.config.<id>.<n>` (colour) | Colour `n` of colour configuration `<id>`'s selected option, `[CONFIGURATION.<id>.<n>]`. Follows `watchface.config.<id>` until the host sets it. |
 | `watchface.resource.<name>` (bitmap) | A design's bitmap resource: a `<PartImage>`'s, a `<ClockHand>`'s, a bitmap font glyph's. A faint frame (a white bar for a hand, tinted by its `tintColor`) until set. |
 | `watchface.photos.<id>` (bitmap) | The photo a `<Photos>` of photos configuration `<id>` shows; the host picks it and changes it. |
+| `watchface.photos.<id>.<n>` (bitmap) | Photo `n` (0 the first) of those a design ships for `<id>` in `images`. With two or more and `change="TAP"`, the face shows the first and steps to the next on each tap of the photo, a counter the document keeps itself; a host may still replace each one. |
 | `watchface.inset.bottom` (face px) | The height of a strip the system claims at the bottom (media controls, a notification peek), 0 when none. Set the final height when the system's own animation starts and 0 when its exit starts, never values in between: the face animates the move itself. Drives the bottom-inset layout state. |
 | `watchface.complication.<slot>.expanded` (0 / 1) | 1 while complication slot `<slot>` shows an important update (a timer ending, a ride's ETA), then 0. Set it for the hold period and clear it when the update resolves; set at most one slot. Drives that slot's expanded layout state. |
 | `watchface.motion.reduced` (float) | 1 when the system asks for no animation: layout states land at once, as they do in ambient. |
