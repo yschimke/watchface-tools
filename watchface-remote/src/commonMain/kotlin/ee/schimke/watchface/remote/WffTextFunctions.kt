@@ -17,13 +17,14 @@ import ee.schimke.composeai.rccreation.compose.state.selectIfLt
  *
  * The pattern's digits (`#`, `0`), its grouping (`,` every 3 or 4 digits), its decimal point and
  * literal prefix and suffix text (`'quoted'` too) are played: zero-padded integers (`"00"`), a
- * fixed number of decimals (`"0.00"`) or at most so many (`"#.##"`, trailing zeros dropped; one
- * integer digit is always kept, `0.5`), rounded half to even as `DecimalFormat` does. A negative
- * subpattern (`#;(#)`) gives a negative value its own prefix and suffix, chosen live on the sign
- * (without one, `-` and the positive affixes); `%` and `‰` multiply by 100 and 1000. A currency
- * sign or an exponent is not played, and neither is zero padding together with grouping or a
- * minimum of more than one decimal below a larger maximum (`"0.00#"`): each throws a
- * [WffExpressionException] that names it.
+ * fixed number of decimals (`"0.00"`) or at most so many (`"#.##"`, trailing zeros dropped; `#.#`
+ * keeps an integer digit, `0.5`, and `#.0` does not, `.5`), rounded half to even as `DecimalFormat`
+ * does: a constant exactly, in Double, at capture; a live value in the player's 32-bit floats,
+ * where a tie made by float scaling can round up. A negative subpattern (`#;(#)`) gives a negative
+ * value its own prefix and suffix, chosen live on the sign (without one, `-` and the positive
+ * affixes); `%` and `‰` multiply by 100 and 1000. A currency sign or an exponent is not played, and
+ * neither is zero padding together with grouping or a minimum of more than one decimal below a
+ * larger maximum (`"0.00#"`): each throws a [WffExpressionException] that names it.
  */
 internal fun wffNumberFormat(pattern: String, value: RemoteFloat): RemoteString {
   val spec = NumberPattern.parse(pattern)
@@ -33,19 +34,38 @@ internal fun wffNumberFormat(pattern: String, value: RemoteFloat): RemoteString 
   // The fraction is taken before any increment: adding 0.5 to a whole value of 2^23 or more
   // would itself round, to the next even number.
   val shown = if (spec.multiplier == 1f) value else value * spec.multiplier
-  val scaled = abs(shown) * scale
-  val base = floor(scaled)
-  val rest = scaled - base
-  val roundUp =
-    rest.isGreaterThan(0.5f.rf).or(rest.isEqualTo(0.5f.rf).and((base % 2f).isEqualTo(1f.rf)))
-  val n = base + roundUp.select(1f.rf, 0f.rf)
+  val constant = value.constantValueOrNull
+  val n: RemoteFloat =
+    if (constant != null) {
+      // A constant is formatted at capture: rounded in Double, as DecimalFormat rounds the double,
+      // so float scaling makes no false ties (1.015f * 100f is exactly 101.5f).
+      val scaled = kotlin.math.abs(constant.toDouble() * spec.multiplier) * pow10(spec.maxFrac)
+      val base = kotlin.math.floor(scaled)
+      val rest = scaled - base
+      val up = rest > 0.5 || (rest == 0.5 && base % 2.0 == 1.0)
+      (base + if (up) 1.0 else 0.0).toFloat().rf
+    } else {
+      // The player has nothing finer than a 32-bit float, so a live value whose scaling lands
+      // on a tie can round up where DecimalFormat's double would not.
+      val scaled = abs(shown) * scale
+      val base = floor(scaled)
+      val rest = scaled - base
+      val roundUp =
+        rest.isGreaterThan(0.5f.rf).or(rest.isEqualTo(0.5f.rf).and((base % 2f).isEqualTo(1f.rf)))
+      base + roundUp.select(1f.rf, 0f.rf)
+    }
   val fraction = n % scale
   val whole = (n - fraction) / scale
 
-  val integer = spec.integerText(whole)
+  // With no decimals shown at least one digit is printed (`#` gives `0`); before a decimal point a
+  // pattern without a required integer digit drops a zero (`#.0` gives `.5`).
+  val alone = spec.integerText(whole, maxOf(1, spec.minInt))
+  val integer =
+    if (spec.minInt > 0) spec.integerText(whole, spec.minInt)
+    else whole.isEqualTo(0f.rf).select("".rs, alone)
 
   fun withDecimals(shown: Int): RemoteString {
-    if (shown == 0) return integer
+    if (shown == 0) return alone
     val digits = floor(fraction / pow10(spec.maxFrac - shown))
     return integer +
       ".".rs +
@@ -98,6 +118,25 @@ private fun atLeastDigits(value: RemoteFloat, width: Int, flags: Int = 0): Remot
   return abs(value).isGreaterThanOrEqualTo(pow10(width).rf).select(plain, padded)
 }
 
+/**
+ * The text quoted from the `'` at [start] in [pattern], where `''` is an apostrophe (`'o''clock'`
+ * is `o'clock`), and the index after its closing quote.
+ */
+private fun quotedText(pattern: String, start: Int): Pair<String, Int> {
+  val text = StringBuilder()
+  var index = start + 1
+  while (index < pattern.length) {
+    val c = pattern[index]
+    if (c == '\'') {
+      if (pattern.getOrNull(index + 1) != '\'') return text.toString() to index + 1
+      index++
+    }
+    text.append(c)
+    index++
+  }
+  return text.toString() to index
+}
+
 private fun pow10(n: Int): Float {
   var p = 1f
   repeat(n) { p *= 10f }
@@ -119,14 +158,14 @@ private class NumberPattern(
   val maxFrac: Int,
 ) {
   /** The integer part [whole], at least [minInt] digits, grouped every [grouping] digits. */
-  fun integerText(whole: RemoteFloat): RemoteString {
+  fun integerText(whole: RemoteFloat, minDigits: Int): RemoteString {
     val groupFlag =
       when (grouping) {
         3 -> TextFromFloat.GROUPING_BY3
         4 -> TextFromFloat.GROUPING_BY4
         else -> TextFromFloat.GROUPING_NONE
       }
-    return atLeastDigits(whole, minInt, groupFlag)
+    return atLeastDigits(whole, minDigits, groupFlag)
   }
 
   companion object {
@@ -151,12 +190,17 @@ private class NumberPattern(
       val integer = pieces[0]
       val fraction = pieces.getOrElse(1) { "" }
       if (',' in fraction) fail("grouping after the decimal point")
-      // DecimalFormat keeps one integer digit even when the pattern has only `#`: 0.5 is `0.5`.
-      val minInt = maxOf(1, integer.count { it == '0' })
+      var minInt = integer.count { it == '0' }
       val grouping = integer.lastIndexOf(',').let { if (it < 0) 0 else integer.length - it - 1 }
       if (',' in integer && grouping !in setOf(3, 4)) fail("grouping by $grouping digits")
       if (grouping > 0 && minInt > 1) fail("zero padding with grouping")
-      val minFrac = fraction.count { it == '0' }
+      var minFrac = fraction.count { it == '0' }
+      // As DecimalFormat reads a pattern with a point but no `0`: the last integer `#` becomes `0`
+      // (`#.##` is `0.##`, 0.5 is `0.5`), or with no integer `#` the first decimal does (`.##` is
+      // `.0#`). `#.0` keeps no integer digit: 0.5 is `.5`.
+      if ('.' in number && '0' !in number && '#' in number) {
+        if ('#' in integer) minInt = 1 else minFrac = 1
+      }
       val maxFrac = fraction.length
       if (maxFrac > MAX_DECIMALS) fail("more than $MAX_DECIMALS decimals")
       if (minFrac > 1 && maxFrac > minFrac) fail("at least $minFrac and at most $maxFrac decimals")
@@ -225,9 +269,9 @@ private class NumberPattern(
                 index += 2
                 continue
               }
-              val end = text.indexOf('\'', index + 1).let { if (it < 0) text.length else it }
-              for (q in text.substring(index + 1, end)) literal(q)
-              index = end + 1
+              val (quoted, next) = quotedText(text, index)
+              for (q in quoted) literal(q)
+              index = next
               continue
             }
             c in "#0,." -> {
@@ -288,9 +332,9 @@ internal fun wffIcuText(pattern: String): RemoteString {
         index += 2
         continue
       }
-      val end = pattern.indexOf('\'', index + 1).let { if (it < 0) pattern.length else it }
-      literal.append(pattern, index + 1, end)
-      index = end + 1
+      val (quoted, next) = quotedText(pattern, index)
+      literal.append(quoted)
+      index = next
       continue
     }
     if (!(c in 'a'..'z' || c in 'A'..'Z')) {

@@ -62,8 +62,9 @@ The tree plays a design live, not as a snapshot:
   `abs`, `clamp`, `min`, `max`, `pow`, `sqrt`, `cbrt`, `exp`, `expm1`, `log`, `log2`, `log10`, the
   trigonometric ones, `deg`, `rad`, `rand`), the bitwise `& | ^ ~ << >>` on whole numbers, the text
   functions (`subText`, `textLength`, `numberFormat` with `DecimalFormat`'s digits, grouping,
-  decimals, literal text, negative subpatterns, `%` and `‰`, `icuText` with the common ICU date letters, `icuBestText` with English
-  formats; `WffTextFunctions.kt`) and the data sources: the clock, battery, steps, heart
+  decimals, literal text, negative subpatterns, `%` and `‰` — live values round as 32-bit floats;
+  ties created by float scaling can round up — `icuText` with the common ICU date letters,
+  `icuBestText` with English formats; `WffTextFunctions.kt`) and the data sources: the clock, battery, steps, heart
   rate, the accelerometer, weather, notifications, `[AMPM_STRING]` (`AM`/`PM`, `A`/`P` for
   `_SHORT`), `[COMPLICATION.*]` inside a complication and
   `[CONFIGURATION.<id>]`.
