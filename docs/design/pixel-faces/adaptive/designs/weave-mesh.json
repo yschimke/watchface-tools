@@ -831,7 +831,9 @@
           "part-draw-1",
           "adapt-core",
           "complication-slot-1",
-          "complication-slot-2"
+          "adapt-core-2",
+          "complication-slot-2",
+          "adapt-core-3"
         ]
       },
       "eventBindings": {}
@@ -872,10 +874,7 @@
       "modifiers": [],
       "slots": {
         "content": [
-          "part-text-3",
-          "digital-clock-1",
           "part-draw-2",
-          "part-draw-3",
           "adapt-core-inset-bottom"
         ]
       },
@@ -883,6 +882,125 @@
     },
     "adapt-core-inset-bottom": {
       "id": "adapt-core-inset-bottom",
+      "componentId": "rc/state-variant",
+      "properties": {
+        "state": {
+          "type": "string",
+          "value": "inset.bottom"
+        },
+        "y": {
+          "type": "int",
+          "value": -24
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "adapt-core-2": {
+      "id": "adapt-core-2",
+      "componentId": "wff/group",
+      "properties": {
+        "name": {
+          "type": "string",
+          "value": "adapt-core-2"
+        },
+        "x": {
+          "type": "int",
+          "value": 0
+        },
+        "y": {
+          "type": "int",
+          "value": 0
+        },
+        "width": {
+          "type": "int",
+          "value": 450
+        },
+        "height": {
+          "type": "int",
+          "value": 450
+        },
+        "pivotX": {
+          "type": "float",
+          "value": 0.5
+        },
+        "pivotY": {
+          "type": "float",
+          "value": 0.5
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "content": [
+          "part-draw-3",
+          "adapt-core-2-inset-bottom"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "adapt-core-2-inset-bottom": {
+      "id": "adapt-core-2-inset-bottom",
+      "componentId": "rc/state-variant",
+      "properties": {
+        "state": {
+          "type": "string",
+          "value": "inset.bottom"
+        },
+        "y": {
+          "type": "int",
+          "value": -24
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "adapt-core-3": {
+      "id": "adapt-core-3",
+      "componentId": "wff/group",
+      "properties": {
+        "name": {
+          "type": "string",
+          "value": "adapt-core-3"
+        },
+        "x": {
+          "type": "int",
+          "value": 0
+        },
+        "y": {
+          "type": "int",
+          "value": 0
+        },
+        "width": {
+          "type": "int",
+          "value": 450
+        },
+        "height": {
+          "type": "int",
+          "value": 450
+        },
+        "pivotX": {
+          "type": "float",
+          "value": 0.5
+        },
+        "pivotY": {
+          "type": "float",
+          "value": 0.5
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "content": [
+          "digital-clock-1",
+          "part-text-3",
+          "adapt-core-3-inset-bottom"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "adapt-core-3-inset-bottom": {
+      "id": "adapt-core-3-inset-bottom",
       "componentId": "rc/state-variant",
       "properties": {
         "state": {

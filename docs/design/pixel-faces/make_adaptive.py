@@ -98,18 +98,31 @@ class Face:
     """[ids] move together in [state]: up or down by [dy], scaled by [scale] about [pivot], faded to
     [alpha] (0..255). Slots get the pose that puts them where the group's transform puts the rest."""
     slots = [i for i in ids if self.is_slot(i)]
-    rest = [i for i in ids if not self.is_slot(i)]
+    rest = {i for i in ids if not self.is_slot(i)}
     pose = dict(window)
     if alpha is not None:
       pose["alpha"] = alpha
-    if rest:
-      g = self.group(rest, gid, pivot)
+    # Each run of the cluster's nodes that sits together in the scene gets a group of its own,
+    # so the face keeps its paint order (hands above slots, say) while the runs move as one.
+    runs, run = [], []
+    for i in self.content:
+      if i in rest:
+        run.append(i)
+      elif run:
+        runs.append(run)
+        run = []
+    if run:
+      runs.append(run)
+    groups = []
+    for n, members in enumerate(runs):
+      g = self.group(members, gid if n == 0 else f"{gid}-{n + 1}", pivot)
       group_pose = dict(pose)
       if dy:
         group_pose["y"] = round(dy, 1)
       if scale is not None:
         group_pose["scale"] = scale
       self.variant(g, "content", state, **group_pose)
+      groups.append(g)
     s = 1.0 if scale is None else scale
     for i in slots:
       p = self.props(i)
@@ -125,10 +138,11 @@ class Face:
       if scale is not None:
         slot_pose["scale"] = scale
       self.variant(i, "variants", state, **slot_pose)
+    return groups + slots
 
   def fade(self, gid, ids, state=INSET, end=0.35):
     """[ids] give way in [state]: faded out over the first part of the move, before the strip lands."""
-    self.cluster(gid, ids, state, alpha=0, windowEnd=end)
+    return self.cluster(gid, ids, state, alpha=0, windowEnd=end)
 
   def dial(self, scale=0.64, top=20, small=()):
     """An analog face whole: every node scaled about the top of the dial, so the dial (hands, bezel,
@@ -200,9 +214,9 @@ def active_rings():
   expanded = steps
   f.fade("low-dials", ["complication-slot-7", "complication-slot-8", "complication-slot-9",
                        "complication-slot-2", "complication-slot-3"])
-  f.cluster("time", ["digital-clock-1"], scale=0.8, dy=-12, windowEnd=0.7)
-  f.cluster("date", ["part-text-3"], dy=-4, windowEnd=0.7)
-  f.cluster("time-yields", ["adapt-time", "adapt-date"], expanded, alpha=0, windowEnd=0.4)
+  time = f.cluster("time", ["digital-clock-1"], scale=0.8, dy=-12, windowEnd=0.7)
+  date = f.cluster("date", ["part-text-3"], dy=-4, windowEnd=0.7)
+  f.cluster("time-yields", time + date, expanded, alpha=0, windowEnd=0.4)
   f.fade("top-left-yields", ["complication-slot-5"], expanded, end=0.4)
   return f
 
@@ -216,12 +230,12 @@ def modular_cookies():
                           title_color="#ff7a3a50")
   cookies = ["polygon-1", "complication-slot-1", "polygon-2", "polygon-3",
              "complication-slot-3"]
-  f.cluster("cookies", cookies, scale=0.85, dy=-70, pivot=(225, 300), windowStart=0.2)
+  moved = f.cluster("cookies", cookies, scale=0.85, dy=-70, pivot=(225, 300), windowStart=0.2)
   f.cluster("cookie-2", ["complication-slot-2"], scale=0.85, dy=-70, pivot=(225, 300), windowStart=0.2)
-  f.cluster("time", ["digital-clock-1"], scale=0.74, dy=-35, windowEnd=0.7)
-  f.cluster("date", ["part-text-1"], dy=-8, windowEnd=0.7)
-  f.cluster("time-yields", ["adapt-time", "adapt-date"], expanded, alpha=0, windowEnd=0.4)
-  f.fade("cookies-yield", ["adapt-cookies", "complication-slot-1", "complication-slot-3"], expanded, end=0.4)
+  time = f.cluster("time", ["digital-clock-1"], scale=0.74, dy=-35, windowEnd=0.7)
+  date = f.cluster("date", ["part-text-1"], dy=-8, windowEnd=0.7)
+  f.cluster("time-yields", time + date, expanded, alpha=0, windowEnd=0.4)
+  f.fade("cookies-yield", moved, expanded, end=0.4)
   return f
 
 
@@ -285,9 +299,9 @@ def prime_words():
   f = Face("prime-words")
   expanded = f.expandable("complication-slot-1", (60, 110, 330, 190), "Heart rate")
   f.fade("date", ["part-text-2"], end=0.3)
-  f.cluster("words", ["time-words-1"], scale=0.78, pivot=(225, 110), windowEnd=0.8)
+  words = f.cluster("words", ["time-words-1"], scale=0.78, pivot=(225, 110), windowEnd=0.8)
   f.cluster("pill", ["complication-slot-1"], dy=-296, windowStart=0.3)
-  f.fade("words-yield", ["adapt-words"], expanded, end=0.4)
+  f.fade("words-yield", words, expanded, end=0.4)
   return f
 
 
