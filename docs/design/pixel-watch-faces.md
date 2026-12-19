@@ -749,27 +749,21 @@ https://www.androidpolice.com/pixel-watch-5-exclusive-faces-are-coming-to-your-w
     weather, configurations) along the circle by its angles, align and direction, with its size and colour.
   - **Remote Compose:** `rc/curved-text` takes a `source`: `complication.<slot>.text` or `.title`, or anything
     `rc/value-text` shows.
-- **Recreation, before and after** (an original design in the spirit of the face, `curry-rim-text`):
+- **Evidence:** an original recreation of this layout was built from these pieces and played by
+  `RemoteWatchFaceTree`, but it is not kept in the repository. It used:
+  - Google Sans Flex, an OFL font, as a design font asset named by `family`;
+  - rounded minute dashes and hour bars, and a dashed seconds ring labelled inside;
+  - a coral three-line date, time (`[AMPM_STRING]`) and temperature block;
+  - three `fillWith ranged-value` rim arcs with end dots, and values and icons written along the rim;
+  - a band whose slot text ran along the rim.
 
-  | Before (`main`, 4757335) | After (this branch) |
-  | --- | --- |
-  | ![Curry-style rim complications, before](pixel-faces/before/curry-rim-text.png) | ![Curry-style rim complications, after](pixel-faces/after/curry-rim-text.png) |
-
-  The design is drawn in Google Sans Flex (medium), shipped as an OFL font asset in
-  [`pixel-faces/fonts/`](pixel-faces/fonts/) and named by each text's `family`; the render harness hands it to the
-  player as a host's typeface. Its geometry and colours are measured from the screenshot: coral `#F27858` on warm
-  brown `#46241A`, rounded minute dashes with longer hour bars, a thick dashed seconds ring from 10 to 50 with its
-  labels inside it, and a three-line date, time and temperature block.
-
-  *After:* the upper-right band's text, `MON 61°`, runs clockwise along the rim inside the band, read live from
-  slot 4, after a crescent. Each ranged-value arc's value and icon are written along the rim past its start (the
-  lower-left one counter-clockwise, upright along the bottom), and a dark dot marks each fill's end. The time line
-  reads `10:08:32 AM` through `[AMPM_STRING]`. *Before:* the circle properties were unknown, so the band's text and
-  the arcs' values were drawn flat (the band's across the face at three o'clock), and `[AMPM_STRING]` read `--`.
-  *Still approximate:* the frozen time is 10:08:32, not the screenshot's 12:15:33; the icons are glyphs (the heart
-  falls back to a colour emoji), not the slots' own images; the player estimates a glyph's height above and below
-  the baseline from the font size and measures a circular text's width in the default font; its circle must be
-  constant (its angles may move); and a bitmap font along a circle is drawn with the default font.
+  Played on `main` before this work, the circle properties were unknown, so the rim texts were drawn flat and
+  `[AMPM_STRING]` read `--`. Played with it, every piece drew as intended, with no notes.
+- **Still approximate:**
+  - icons are the slots' images, which only a host supplies;
+  - the player estimates a glyph's height above and below the baseline from the font size;
+  - a circular text's circle must be constant (its angles may move);
+  - a bitmap font along a circle is drawn with the default font.
 
 #### 42. AI "Create Watch Face" generator
 

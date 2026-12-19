@@ -15,15 +15,10 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.unit.Density
 import ee.schimke.composeai.rcplayer.compose.LocalRcTimeSource
-import ee.schimke.composeai.rcplayer.compose.RcBundledTypefaceLoader
 import ee.schimke.composeai.rcplayer.compose.RcComposePlayer
-import ee.schimke.composeai.rcplayer.compose.RcFontFace
-import ee.schimke.composeai.rcplayer.compose.RcFontFaces
-import ee.schimke.composeai.rcplayer.compose.RcTypefaceLoader
 import ee.schimke.composeai.rcplayer.runtime.RcNamedValue
 import ee.schimke.composeai.rcplayer.runtime.RcTimeSnapshot
 import ee.schimke.composeai.rcplayer.runtime.RcTimeSource
-import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -60,7 +55,6 @@ class LiveTreeRenderTest {
   private fun play(
     root: WatchFaceNode,
     named: Map<String, RcNamedValue> = emptyMap(),
-    typefaces: RcTypefaceLoader? = null,
   ): PixelMap {
     val bytes = runBlocking { captureRemoteWatchFace(root, size) }
     lateinit var image: ImageBitmap
@@ -68,15 +62,7 @@ class LiveTreeRenderTest {
       setContent {
         val values = mutableStateMapOf<String, RcNamedValue>().apply { putAll(named) }
         CompositionLocalProvider(LocalRcTimeSource provides clock) {
-          if (typefaces == null)
-            RcComposePlayer(bytes, Modifier.fillMaxSize(), namedValues = values)
-          else
-            RcComposePlayer(
-              bytes,
-              Modifier.fillMaxSize(),
-              namedValues = values,
-              typefaces = typefaces,
-            )
+          RcComposePlayer(bytes, Modifier.fillMaxSize(), namedValues = values)
         }
       }
       waitForIdle()
@@ -1063,12 +1049,6 @@ class LiveTreeRenderTest {
     // Live curved text in a named family is centred on its anchor at three o'clock. The text is
     // measured in that family (measuredTextWidth); this test player measures every family in its
     // default face, so the check guards the centring rather than the family's own advances.
-    val font = File("../docs/design/pixel-faces/fonts/google_sans_flex_500.ttf").canonicalFile
-    val family = "google_sans_flex_500"
-    val faces =
-      RcBundledTypefaceLoader(
-        mapOf(family to RcFontFaces(RcFontFace(family, font.readBytes(), 400, false))),
-      )
     val text =
       WatchFaceNode(
         "c",
@@ -1079,10 +1059,12 @@ class LiveTreeRenderTest {
           "radius" to "170",
           "fontSize" to "30",
           "color" to "#ffff0000",
-          "family" to family,
+          "family" to "google_sans_flex_500",
         ),
       )
-    val image = play(scene(text), typefaces = faces)
+    // No typeface is loaded for the family here, so the player draws and measures it in its
+    // default.
+    val image = play(scene(text))
     // The angles (WFF degrees, 0 at twelve) of every red pixel round the centre.
     val angles = mutableListOf<Double>()
     for (x in 0 until size) for (y in 0 until size) {
