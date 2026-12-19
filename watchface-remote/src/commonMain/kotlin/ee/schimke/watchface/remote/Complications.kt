@@ -55,9 +55,14 @@ public fun RemoteDateWindow(
         ),
         off(lx, ly),
         sz(w + 14f, height + 14f),
-        off(6f, 6f),
+        corner(6f, 6f),
       )
-      drawRoundRect(stroke(0x80FFFFFF, 1.5f), off(lx, ly), sz(w + 14f, height + 14f), off(6f, 6f))
+      drawRoundRect(
+        stroke(0x80FFFFFF, 1.5f),
+        off(lx, ly),
+        sz(w + 14f, height + 14f),
+        corner(6f, 6f),
+      )
     }
   }
 }
@@ -443,7 +448,7 @@ public fun RemoteDiveBezel(
                   centerY - radius + width * 0.25f,
                 ),
                 sz(width * 0.14f, width * 0.5f),
-                off(1.5f, 1.5f),
+                corner(1.5f, 1.5f),
               )
             }
           minute < 15 ->
@@ -647,8 +652,8 @@ public fun RemoteJumpingHour(
 ) {
   WatchFaceCanvas {
     val center = off(centerX, centerY)
-    drawRoundRect(fill(windowColor), off(x, y), sz(width, height), off(8f, 8f))
-    drawRoundRect(stroke(frameColor, 3f), off(x, y), sz(width, height), off(8f, 8f))
+    drawRoundRect(fill(windowColor), off(x, y), sz(width, height), corner(8f, 8f))
+    drawRoundRect(stroke(frameColor, 3f), off(x, y), sz(width, height), corner(8f, 8f))
     drawAnchoredText(
       WatchFaceTime.digits(WatchFaceTime.hour12(), 1),
       (x + width / 2f).rf,
