@@ -1,7 +1,8 @@
 name: Compose Preview
 
-# Renders :push-app's @Preview set (push-app/src/debug/.../ScreenPreviews.kt) with compose-ai-tools
-# and posts a sticky before/after comment on each PR. The "before" side is the `compose-preview/main`
+# Renders the @Preview sets of :push-app (push-app/src/debug/.../ScreenPreviews.kt) and
+# :watchface-previews (each Pixel Watch face recreation at rest, inset and expanded) with
+# compose-ai-tools and posts a sticky before/after comment on each PR. The "before" side is the `compose-preview/main`
 # baselines branch, which every push to main refreshes; the first push to main after this workflow
 # lands seeds it (until then a PR's comment lists every preview as new). The baselines branch has a
 # generated README, so it is also a browsable gallery of every screen.
