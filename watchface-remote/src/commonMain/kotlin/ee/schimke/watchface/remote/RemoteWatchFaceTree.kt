@@ -1006,7 +1006,7 @@ private fun CircularText(
   // Glyphs stand outward from the baseline on clockwise text, so it sits a cap height inside the
   // circle; on counter-clockwise text they hang inward, so it sits a descent inside.
   val baseline = radius - size * (if (clockwise) CAP_HEIGHT else DESCENT)
-  val width = measuredTextWidth(text, fontSize)
+  val width = measuredTextWidth(text, fontSize, p["family"])
   WatchFaceCanvas {
     val paint = RemotePaint {
       this.color = color

@@ -37,6 +37,7 @@ import ee.schimke.composeai.rccreation.compose.state.createNamedRemoteImageBitma
 import ee.schimke.composeai.rccreation.compose.state.lerp
 import ee.schimke.composeai.rccreation.compose.state.max
 import ee.schimke.composeai.rccreation.compose.state.rf
+import ee.schimke.composeai.rccreation.compose.text.RemoteFontFamily
 import ee.schimke.composeai.rccreation.compose.text.RemoteTextStyle
 import ee.schimke.composeai.rccreation.compose.text.RemoteTypeface
 
@@ -166,12 +167,22 @@ internal fun RemoteDrawScope.drawLiveBoxText(
 
 /**
  * The width [text] takes at [fontSize] px, measured by the player: what places a live string along
- * a circle by its start, its middle or its end.
+ * a circle by its start, its middle or its end, in the typeface [family] names.
  */
-internal fun measuredTextWidth(text: RemoteString, fontSize: RemoteFloat): RemoteFloat {
+internal fun measuredTextWidth(
+  text: RemoteString,
+  fontSize: RemoteFloat,
+  family: String? = null,
+): RemoteFloat {
   // A density of one: the style's sp are the paint's px.
   val density = RemoteDensity(1f.rf, 1f.rf)
-  val style = RemoteTextStyle(fontSize = RemoteTextUnit(fontSize, TextUnitType.Sp))
+  // Measured in the typeface it is drawn in ([namedTypeface]), or the advances would not match.
+  val named = family?.trim()?.takeIf { it.isNotEmpty() && it != "SYNC_TO_DEVICE" }
+  val style =
+    RemoteTextStyle(
+      fontSize = RemoteTextUnit(fontSize, TextUnitType.Sp),
+      fontFamily = named?.let { RemoteFontFamily.Named(it) },
+    )
   return RemoteTextMeasurer(density, style).measurePaintBounds(text, style, density).width
 }
 

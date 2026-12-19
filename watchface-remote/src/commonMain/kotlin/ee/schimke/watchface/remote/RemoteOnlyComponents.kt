@@ -171,7 +171,7 @@ public fun RemoteCurvedText(
 ) {
   if (source.isNotBlank()) {
     val live = valueText(source.trim(), 0)
-    val width = measuredTextWidth(live, fontSize.rf)
+    val width = measuredTextWidth(live, fontSize.rf, family)
     WatchFaceCanvas {
       val p = textPaint(color, fontSize, family)
       // Glyphs centred on the radius, as the fixed text's are: the baseline half a glyph inward

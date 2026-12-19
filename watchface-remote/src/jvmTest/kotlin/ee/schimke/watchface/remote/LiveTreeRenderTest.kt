@@ -15,10 +15,15 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.unit.Density
 import ee.schimke.composeai.rcplayer.compose.LocalRcTimeSource
+import ee.schimke.composeai.rcplayer.compose.RcBundledTypefaceLoader
 import ee.schimke.composeai.rcplayer.compose.RcComposePlayer
+import ee.schimke.composeai.rcplayer.compose.RcFontFace
+import ee.schimke.composeai.rcplayer.compose.RcFontFaces
+import ee.schimke.composeai.rcplayer.compose.RcTypefaceLoader
 import ee.schimke.composeai.rcplayer.runtime.RcNamedValue
 import ee.schimke.composeai.rcplayer.runtime.RcTimeSnapshot
 import ee.schimke.composeai.rcplayer.runtime.RcTimeSource
+import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -52,14 +57,26 @@ class LiveTreeRenderTest {
         )
     }
 
-  private fun play(root: WatchFaceNode, named: Map<String, RcNamedValue> = emptyMap()): PixelMap {
+  private fun play(
+    root: WatchFaceNode,
+    named: Map<String, RcNamedValue> = emptyMap(),
+    typefaces: RcTypefaceLoader? = null,
+  ): PixelMap {
     val bytes = runBlocking { captureRemoteWatchFace(root, size) }
     lateinit var image: ImageBitmap
     runSkikoComposeUiTest(Size(size.toFloat(), size.toFloat()), Density(1f)) {
       setContent {
         val values = mutableStateMapOf<String, RcNamedValue>().apply { putAll(named) }
         CompositionLocalProvider(LocalRcTimeSource provides clock) {
-          RcComposePlayer(bytes, Modifier.fillMaxSize(), namedValues = values)
+          if (typefaces == null)
+            RcComposePlayer(bytes, Modifier.fillMaxSize(), namedValues = values)
+          else
+            RcComposePlayer(
+              bytes,
+              Modifier.fillMaxSize(),
+              namedValues = values,
+              typefaces = typefaces,
+            )
         }
       }
       waitForIdle()
@@ -1018,5 +1035,42 @@ class LiveTreeRenderTest {
       assertEquals(before[x, y], empty[x, y], "an empty family changed the text at $x,$y")
     }
     assertEquals(emptyList(), notesOf(scene(value("family" to "google_sans_flex_500"))))
+  }
+
+  @Test
+  fun liveCurvedTextIsCentredInTheTypefaceItIsDrawnIn() {
+    // Live curved text in a named family is centred on its anchor at three o'clock. The text is
+    // measured in that family (measuredTextWidth); this test player measures every family in its
+    // default face, so the check guards the centring rather than the family's own advances.
+    val font = File("../docs/design/pixel-faces/fonts/google_sans_flex_500.ttf").canonicalFile
+    val family = "google_sans_flex_500"
+    val faces =
+      RcBundledTypefaceLoader(
+        mapOf(family to RcFontFaces(RcFontFace(family, font.readBytes(), 400, false))),
+      )
+    val text =
+      WatchFaceNode(
+        "c",
+        "rc/curved-text",
+        mapOf(
+          "source" to "words",
+          "angle" to "90",
+          "radius" to "170",
+          "fontSize" to "30",
+          "color" to "#ffff0000",
+          "family" to family,
+        ),
+      )
+    val image = play(scene(text), typefaces = faces)
+    // The angles (WFF degrees, 0 at twelve) of every red pixel round the centre.
+    val angles = mutableListOf<Double>()
+    for (x in 0 until size) for (y in 0 until size) {
+      if (image[x, y].isRed()) {
+        angles += Math.toDegrees(kotlin.math.atan2((x - 225).toDouble(), (225 - y).toDouble()))
+      }
+    }
+    assertTrue(angles.size > 50, "the curved text drew nothing")
+    val middle = (angles.min() + angles.max()) / 2
+    assertTrue(kotlin.math.abs(middle - 90) < 2.5, "the text is centred on $middle, not 90")
   }
 }
