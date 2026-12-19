@@ -69,6 +69,48 @@ def calls():
   return out
 
 
+ADAPTIVE_GROUP = "Adaptive layout"
+
+
+def adaptive():
+  """The adaptive layout nodes (docs/design/adaptive-layout.md): Remote Compose plays them; the WFF
+  lane drops them with a note and plays the face at rest, so they do not make a face Remote-only."""
+  states = element(
+    "Layout states",
+    "WatchFaceStates",
+    [
+      prop("insetBottom", "number",
+           "The height in px of the bottom strip the inset poses are authored for (a host's "
+           "`watchface.inset.bottom`); a smaller inset moves content that share of the way. Default `150`."),
+      prop("insetDurationMs", "integer",
+           "How long the move into or out of the inset takes, in ms; it lands at once under reduced "
+           "motion or in ambient. Default `250`."),
+    ],
+    "The layout states the face supports and how they move. One per face; it draws nothing.",
+  )
+  variant = element(
+    "State variant",
+    "WatchFacePose",
+    [
+      prop("state", "string", "The layout state this pose is for.", ["inset.bottom"]),
+      prop("x", "number", "The parent group's x in this state, px. Default: its own x."),
+      prop("y", "number", "The parent group's y in this state, px. Default: its own y."),
+      prop("scale", "number", "The parent group's scale in this state, about its pivot. Default: its own scale."),
+      prop("windowStart", "number",
+           "Where in the state's progress (0..1) the group starts moving, so content that makes room "
+           "can move first. Default `0`."),
+      prop("windowEnd", "number", "Where in the state's progress (0..1) the group arrives. Default `1`."),
+    ],
+    "Where its parent group is in one layout state. Played on groups; WFF draws the group at rest.",
+  )
+  for spec in (states, variant):
+    spec["group"] = ADAPTIVE_GROUP
+    spec["traits"] = ["RemoteComposeOnly", "DroppedInWff"]
+  states["traits"].insert(0, "WffDrawable")
+  variant["traits"].insert(0, "WffVariant")
+  return {"rc/layout-states": states, "rc/state-variant": variant}
+
+
 def build():
   wff = json.loads((wff_dir / "ui-builder.json").read_text())
   out = copy.deepcopy(wff)
@@ -98,6 +140,10 @@ def build():
   for component_id, spec in feature_specs.items():
     assert component_id not in builtins
     builtins[component_id] = spec
+  adaptive_specs = adaptive()
+  for component_id, spec in adaptive_specs.items():
+    assert component_id not in builtins
+    builtins[component_id] = spec
   sem["remoteComposeSource"] = {"calls": calls()}
   # rc/* components sit wherever a WFF drawable may.
   menu = sem["componentMenu"]
@@ -107,6 +153,9 @@ def build():
       order.insert(order.index("Raw XML"), group)
   for component_id, spec in feature_specs.items():
     menu["components"][component_id] = {"group": spec["group"]}
+  order.insert(order.index("Raw XML"), ADAPTIVE_GROUP)
+  for component_id in adaptive_specs:
+    menu["components"][component_id] = {"group": ADAPTIVE_GROUP}
   return out
 
 
@@ -207,7 +256,32 @@ def archetypes(analog):
   }
 
 
-TEMPLATES = ["remote-watch-face", "dive-watch-face", "dress-watch-face", "lcd-watch-face",
+def adaptive_template(digital):
+  """The digital template, made room for a bottom inset: when a system strip claims the bottom
+  150 px, the date and time move up and shrink first, then the complication rises above the strip
+  (docs/design/adaptive-layout.md, the digital face's scenario 3)."""
+  design = repin(digital, "adaptive-watch-face", "Adaptive watch face")
+  nodes = design["nodes"]
+  content = nodes["scene"]["slots"]["content"]
+
+  def wrap(child, group_id, pose, **group):
+    """[child] inside a group that moves into the inset by [pose]."""
+    variant_id = group_id + "-inset"
+    nodes[variant_id] = node(variant_id, "rc/state-variant", state="inset.bottom", **pose)[1]
+    nodes[group_id] = node(group_id, "wff/group", {"content": [child, variant_id]}, **group)[1]
+    content[content.index(child)] = group_id
+
+  wrap("title", "title-group", {"y": -30, "windowEnd": 0.7})
+  wrap("clock", "clock-group", {"y": -60, "scale": 0.75, "windowEnd": 0.7},
+       x=0, y=0, width=450, height=450)
+  wrap("steps", "steps-group", {"y": -96, "windowStart": 0.2})
+  _, states = node("states", "rc/layout-states", insetBottom=150, insetDurationMs=250)
+  nodes["states"] = states
+  content.insert(0, "states")
+  return design
+
+
+TEMPLATES = ["remote-watch-face", "adaptive-watch-face", "dive-watch-face", "dress-watch-face", "lcd-watch-face",
              "analog-watch-face", "digital-watch-face"]
 
 
@@ -227,6 +301,7 @@ def outputs():
     "ui-builder/designs/analog-watch-face.json": repin(analog, analog["id"], analog["title"]),
     "ui-builder/designs/digital-watch-face.json": repin(digital, digital["id"], digital["title"]),
     "ui-builder/designs/remote-watch-face.json": remote_template(analog),
+    "ui-builder/designs/adaptive-watch-face.json": adaptive_template(digital),
     **{f"ui-builder/designs/{name}.json": design for name, design in archetypes(analog).items()},
   }
   return {path: json.dumps(value, indent=2) + "\n" for path, value in files.items()}

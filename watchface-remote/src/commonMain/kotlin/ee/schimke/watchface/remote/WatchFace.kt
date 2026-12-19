@@ -132,6 +132,8 @@ public fun RemoteWatchFace(
  * `alpha="0"` that an ambient variant shows. A NaN [width] or [height] takes the enclosing box's.
  * [clip] keeps its children inside its box, as WFF does for a complication's drawing; [clipArea],
  * in the group's own coordinates, keeps them inside that area instead (a slot's `<BoundingBox>`).
+ * [poses] move and scale the group into each [WatchFaceState] it has one for, as the state's
+ * progress runs; earlier poses (higher-priority states) hold later ones back.
  */
 @Composable
 @RemoteComposable
@@ -150,19 +152,20 @@ public fun WatchFaceGroup(
   shownOnlyInAmbient: Boolean = false,
   clip: Boolean = false,
   clipArea: WatchFaceClipArea? = null,
+  poses: List<WatchFacePose> = emptyList(),
   content: @Composable @RemoteComposable () -> Unit,
 ) {
   WatchFaceGroup(
-    x = x.rf,
-    y = y.rf,
+    x = posed(x, poses) { it.x },
+    y = posed(y, poses) { it.y },
     width = width,
     height = height,
     angle = angle,
     rotation = rotation,
     pivotX = pivotX,
     pivotY = pivotY,
-    scaleX = scaleX.rf,
-    scaleY = scaleY.rf,
+    scaleX = posed(scaleX, poses) { it.scale },
+    scaleY = posed(scaleY, poses) { it.scale },
     hiddenInAmbient = hiddenInAmbient,
     shownOnlyInAmbient = shownOnlyInAmbient,
     clip = clip,

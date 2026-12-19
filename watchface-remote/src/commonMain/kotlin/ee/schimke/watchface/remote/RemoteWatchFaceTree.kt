@@ -44,7 +44,7 @@ public fun RemoteWatchFaceTree(
   require(root.component == "wff/scene") {
     "the root of a watch face is wff/scene, not ${root.component}"
   }
-  val context = TreeContext(Configurations.from(root), onNote)
+  val context = TreeContext(Configurations.from(root), onNote, LayoutStates.from(root))
   val props = context.props(root)
   RemoteWatchFace(
     width = props.int("width") ?: WatchFaceDefaults.SIZE,
@@ -100,9 +100,43 @@ internal class Configurations(
   }
 }
 
+/**
+ * The layout states a design declares (`rc/layout-states`) and the [WatchFaceState] each
+ * `rc/state-variant` names: one per state for the whole tree, so every node moves on the same
+ * animated progress.
+ */
+internal class LayoutStates(
+  private val insetBottom: Float = WatchFaceStates.DEFAULT_INSET_BOTTOM,
+  private val insetDurationMillis: Int = WatchFaceStates.DEFAULT_INSET_DURATION_MS,
+) {
+  private val states = mutableMapOf<String, WatchFaceState?>()
+
+  operator fun get(id: String): WatchFaceState? =
+    states.getOrPut(id) { WatchFaceStates.byId(id, insetBottom, insetDurationMillis) }
+
+  companion object {
+    /** The first `rc/layout-states` in [scene]'s content, or the defaults without one. */
+    fun from(scene: WatchFaceNode): LayoutStates {
+      fun find(node: WatchFaceNode): WatchFaceNode? =
+        if (node.component == "rc/layout-states") node
+        else node.slots.values.flatten().firstNotNullOfOrNull(::find)
+      val declaration =
+        scene.slots["content"].orEmpty().firstNotNullOfOrNull(::find) ?: return LayoutStates()
+      val values = declaration.properties
+      return LayoutStates(
+        values["insetBottom"]?.trim()?.toFloatOrNull()?.takeIf { it > 0f }
+          ?: WatchFaceStates.DEFAULT_INSET_BOTTOM,
+        values["insetDurationMs"]?.trim()?.toFloatOrNull()?.toInt()?.takeIf { it >= 0 }
+          ?: WatchFaceStates.DEFAULT_INSET_DURATION_MS,
+      )
+    }
+  }
+}
+
 internal class TreeContext(
   val configurations: Configurations,
   val onNote: (WatchFaceTreeNote) -> Unit,
+  val states: LayoutStates = LayoutStates(),
   /** The opacity (0..1) the enclosing groups are drawn at; WFF multiplies it into each child. */
   val inheritedAlpha: Float = 1f,
   /** The complication slot whose data `[COMPLICATION.*]` reads, inside a complication's drawing. */
@@ -110,7 +144,7 @@ internal class TreeContext(
 ) {
   /** This context inside a container drawn at [alpha] (already including [inheritedAlpha]). */
   fun within(alpha: Float = inheritedAlpha, complicationSlot: Int? = this.complicationSlot) =
-    TreeContext(configurations, onNote, alpha, complicationSlot)
+    TreeContext(configurations, onNote, states, alpha, complicationSlot)
 
   fun props(node: WatchFaceNode): Props =
     // Imported extras are fallbacks: a property the design sets wins.
@@ -235,6 +269,8 @@ private class Motion(
    * Every transform has `mode="BY"`, adding to the static angle; any TO (the default) replaces it.
    */
   val rotationAddsToAngle: Boolean = false,
+  /** Where the node is in each layout state its `rc/state-variant`s name, in document order. */
+  val poses: List<WatchFacePose> = emptyList(),
 ) {
   val hiddenInAmbient: Boolean
     get() = ambientAlpha == 0f
@@ -264,6 +300,7 @@ private fun motion(node: WatchFaceNode, context: TreeContext): Motion {
   var rotation: RemoteFloat? = null
   var replacesAngle = false
   var ambientAlpha: Float? = null
+  val poses = mutableListOf<WatchFacePose>()
   val staticAlpha = context.props(node).alpha()
   for (child in node.slots.values.flatten()) {
     val props = context.props(child)
@@ -305,9 +342,40 @@ private fun motion(node: WatchFaceNode, context: TreeContext): Motion {
         }
       }
       "wff/gyro" -> context.note(child, "Remote Compose has no wrist tilt; drawn untilted")
+      "rc/state-variant" -> pose(child, props, context)?.let(poses::add)
     }
   }
-  return Motion(rotation, ambientAlpha, rotationAddsToAngle = !replacesAngle)
+  return Motion(rotation, ambientAlpha, rotationAddsToAngle = !replacesAngle, poses = poses)
+}
+
+/** The pose an `rc/state-variant` describes, or null (with a note) when it names no known state. */
+private fun pose(variant: WatchFaceNode, props: Props, context: TreeContext): WatchFacePose? {
+  val id = props["state"]?.trim()
+  val state = id?.let(context.states::get)
+  if (state == null) {
+    context.note(
+      variant,
+      if (id == null) "a state variant names no state" else "no layout state `$id`",
+    )
+    return null
+  }
+  val start = props.float("windowStart") ?: 0f
+  val end = props.float("windowEnd") ?: 1f
+  val valid = start in 0f..1f && end in 0f..1f && start < end
+  if (!valid) {
+    context.note(
+      variant,
+      "the window $start..$end is not a range within 0..1; moved over the whole state",
+    )
+  }
+  return WatchFacePose(
+    state,
+    x = props.float("x"),
+    y = props.float("y"),
+    scale = props.float("scale"),
+    windowStart = if (valid) start else 0f,
+    windowEnd = if (valid) end else 1f,
+  )
 }
 
 /** A part's box in its parent's coordinates; a missing width or height is the enclosing box's. */
@@ -340,6 +408,9 @@ private fun Part(
   // A part at alpha 0 draws nothing unless an ambient variant shows it; partial alpha is applied
   // to its colours (see [fade]) through the props [content] is handed.
   val motion = motion(node, context)
+  if (motion.poses.isNotEmpty()) {
+    context.note(node, "state variants move groups; wrap this part in a group to move it")
+  }
   val shown = visibility(p.alpha(), motion, context)
   if (!shown.drawn) return
   val drawn = p.withAlpha(shown.alpha)
@@ -405,6 +476,7 @@ private fun Node(node: WatchFaceNode, context: TreeContext) {
         scaleY = p.float("scaleY") ?: 1f,
         hiddenInAmbient = motion.hiddenInAmbient,
         shownOnlyInAmbient = shown.shownOnlyInAmbient,
+        poses = motion.poses,
       ) {
         if (node.component == "wff/digital-clock") {
           // The clock's own box as the group resolved it, its parent's when it names none.
@@ -500,7 +572,9 @@ private fun Node(node: WatchFaceNode, context: TreeContext) {
     }
     "wff/transform",
     "wff/variant",
-    "wff/gyro" -> Unit // read by the parent through motion()
+    "wff/gyro",
+    "rc/state-variant" -> Unit // read by the parent through motion()
+    "rc/layout-states" -> Unit // read once for the tree by LayoutStates
     "wff/raw" -> context.note(node, "raw WFF is not played by Remote Compose")
     else -> {
       val feature = WatchFaceFeatures[node.component]
