@@ -927,19 +927,15 @@ private fun gradient(paint: WatchFaceNode, alpha: Float, context: TreeContext): 
         live.float("radius", 0f),
       )
     else -> {
-      val start = live.constant("startAngle", 0f)
-      val end = live.constant("endAngle", 360f)
-      if (start == null || end == null) {
-        context.note(node, "a sweep gradient's angles are drawn at their static values")
-      }
-      sweepBrush(
-        stops,
-        live.float("centerX", 0f),
-        live.float("centerY", 0f),
-        start ?: p.float("startAngle") ?: 0f,
-        end ?: p.float("endAngle") ?: 360f,
-        p["direction"] != "COUNTER_CLOCKWISE",
-      )
+      val start = live.float("startAngle", 0f)
+      val end = live.float("endAngle", 360f)
+      val clockwise = p["direction"] != "COUNTER_CLOCKWISE"
+      val centerX = live.float("centerX", 0f)
+      val centerY = live.float("centerY", 0f)
+      val a = start.constantValueOrNull
+      val b = end.constantValueOrNull
+      if (a != null && b != null) sweepBrush(stops, centerX, centerY, a, b, clockwise)
+      else liveSweepBrush(stops, centerX, centerY, start, end, clockwise)
     }
   }
 }
