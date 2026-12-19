@@ -1,0 +1,11 @@
+{
+  "renders": [
+    {
+      "values": {
+        "watchface.steps": 7240,
+        "watchface.steps.goal": 10000,
+        "watchface.battery": 64
+      }
+    }
+  ]
+}

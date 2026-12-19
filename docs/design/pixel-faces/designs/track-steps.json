@@ -1,0 +1,601 @@
+{
+  "schema": "compose-ui-builder-document/v1-candidate",
+  "id": "track-steps",
+  "title": "Track-style steps ring",
+  "revision": 0,
+  "catalogPin": {
+    "systemId": "wff-watchface",
+    "catalogRevision": "wff-v1",
+    "capabilityDigest": "candidate",
+    "nativeRuntimeId": "candidate"
+  },
+  "environment": {
+    "widthDp": 227,
+    "heightDp": 227,
+    "density": 2.0,
+    "theme": "dark",
+    "dynamicColor": false,
+    "locale": "en-US",
+    "fontScale": 1,
+    "layoutDirection": "ltr",
+    "windowPosture": "flat",
+    "browserZoomPercent": 100,
+    "animations": "settled",
+    "networkAccess": false,
+    "exportDevices": [
+      "id:wearos_large_round"
+    ]
+  },
+  "stateVariables": {},
+  "roots": [
+    "scene"
+  ],
+  "nodes": {
+    "part-draw-1": {
+      "id": "part-draw-1",
+      "componentId": "wff/part-draw",
+      "properties": {
+        "shape": {
+          "type": "string",
+          "value": "ellipse"
+        },
+        "x": {
+          "type": "int",
+          "value": 0
+        },
+        "y": {
+          "type": "int",
+          "value": 0
+        },
+        "width": {
+          "type": "int",
+          "value": 450
+        },
+        "height": {
+          "type": "int",
+          "value": 450
+        },
+        "fillColor": {
+          "type": "color",
+          "value": "#ff0b0f0c"
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "part-draw-2": {
+      "id": "part-draw-2",
+      "componentId": "wff/part-draw",
+      "properties": {
+        "shape": {
+          "type": "string",
+          "value": "arc"
+        },
+        "x": {
+          "type": "int",
+          "value": 14
+        },
+        "y": {
+          "type": "int",
+          "value": 14
+        },
+        "width": {
+          "type": "int",
+          "value": 422
+        },
+        "height": {
+          "type": "int",
+          "value": 422
+        },
+        "centerX": {
+          "type": "int",
+          "value": 211
+        },
+        "centerY": {
+          "type": "int",
+          "value": 211
+        },
+        "shapeWidth": {
+          "type": "int",
+          "value": 422
+        },
+        "shapeHeight": {
+          "type": "int",
+          "value": 422
+        },
+        "startAngle": {
+          "type": "int",
+          "value": 0
+        },
+        "endAngle": {
+          "type": "int",
+          "value": 360
+        },
+        "strokeColor": {
+          "type": "color",
+          "value": "#ff1d2b21"
+        },
+        "strokeWidth": {
+          "type": "int",
+          "value": 18
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "transform-1": {
+      "id": "transform-1",
+      "componentId": "wff/transform",
+      "properties": {
+        "fillWith": {
+          "type": "string",
+          "value": "steps-goal"
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "steps-ring": {
+      "id": "steps-ring",
+      "componentId": "wff/part-draw",
+      "properties": {
+        "shape": {
+          "type": "string",
+          "value": "arc"
+        },
+        "x": {
+          "type": "int",
+          "value": 14
+        },
+        "y": {
+          "type": "int",
+          "value": 14
+        },
+        "width": {
+          "type": "int",
+          "value": 422
+        },
+        "height": {
+          "type": "int",
+          "value": 422
+        },
+        "centerX": {
+          "type": "int",
+          "value": 211
+        },
+        "centerY": {
+          "type": "int",
+          "value": 211
+        },
+        "shapeWidth": {
+          "type": "int",
+          "value": 422
+        },
+        "shapeHeight": {
+          "type": "int",
+          "value": 422
+        },
+        "startAngle": {
+          "type": "int",
+          "value": 0
+        },
+        "endAngle": {
+          "type": "int",
+          "value": 360
+        },
+        "strokeColor": {
+          "type": "color",
+          "value": "#ff8bd88f"
+        },
+        "strokeWidth": {
+          "type": "int",
+          "value": 18
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "variants": [
+          "transform-1"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "part-draw-3": {
+      "id": "part-draw-3",
+      "componentId": "wff/part-draw",
+      "properties": {
+        "shape": {
+          "type": "string",
+          "value": "arc"
+        },
+        "x": {
+          "type": "int",
+          "value": 34
+        },
+        "y": {
+          "type": "int",
+          "value": 34
+        },
+        "width": {
+          "type": "int",
+          "value": 382
+        },
+        "height": {
+          "type": "int",
+          "value": 382
+        },
+        "centerX": {
+          "type": "int",
+          "value": 191
+        },
+        "centerY": {
+          "type": "int",
+          "value": 191
+        },
+        "shapeWidth": {
+          "type": "int",
+          "value": 382
+        },
+        "shapeHeight": {
+          "type": "int",
+          "value": 382
+        },
+        "startAngle": {
+          "type": "int",
+          "value": 0
+        },
+        "endAngle": {
+          "type": "int",
+          "value": 360
+        },
+        "strokeColor": {
+          "type": "color",
+          "value": "#ff22261d"
+        },
+        "strokeWidth": {
+          "type": "int",
+          "value": 6
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "transform-2": {
+      "id": "transform-2",
+      "componentId": "wff/transform",
+      "properties": {
+        "fillWith": {
+          "type": "string",
+          "value": "battery"
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "battery-ring": {
+      "id": "battery-ring",
+      "componentId": "wff/part-draw",
+      "properties": {
+        "shape": {
+          "type": "string",
+          "value": "arc"
+        },
+        "x": {
+          "type": "int",
+          "value": 34
+        },
+        "y": {
+          "type": "int",
+          "value": 34
+        },
+        "width": {
+          "type": "int",
+          "value": 382
+        },
+        "height": {
+          "type": "int",
+          "value": 382
+        },
+        "centerX": {
+          "type": "int",
+          "value": 191
+        },
+        "centerY": {
+          "type": "int",
+          "value": 191
+        },
+        "shapeWidth": {
+          "type": "int",
+          "value": 382
+        },
+        "shapeHeight": {
+          "type": "int",
+          "value": 382
+        },
+        "startAngle": {
+          "type": "int",
+          "value": 0
+        },
+        "endAngle": {
+          "type": "int",
+          "value": 360
+        },
+        "strokeColor": {
+          "type": "color",
+          "value": "#ffffd166"
+        },
+        "strokeWidth": {
+          "type": "int",
+          "value": 6
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "variants": [
+          "transform-2"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "part-text-1": {
+      "id": "part-text-1",
+      "componentId": "wff/part-text",
+      "properties": {
+        "text": {
+          "type": "string",
+          "value": "%s %d"
+        },
+        "parameters": {
+          "type": "string",
+          "value": "[DAY_OF_WEEK_S]\n[DAY]"
+        },
+        "x": {
+          "type": "int",
+          "value": 125
+        },
+        "y": {
+          "type": "int",
+          "value": 70
+        },
+        "width": {
+          "type": "int",
+          "value": 200
+        },
+        "height": {
+          "type": "int",
+          "value": 40
+        },
+        "fontSize": {
+          "type": "int",
+          "value": 26
+        },
+        "color": {
+          "type": "color",
+          "value": "#ff9fb3a3"
+        },
+        "align": {
+          "type": "string",
+          "value": "CENTER"
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "time-text-1": {
+      "id": "time-text-1",
+      "componentId": "wff/time-text",
+      "properties": {
+        "format": {
+          "type": "string",
+          "value": "HH"
+        },
+        "hourFormat": {
+          "type": "string",
+          "value": "24"
+        },
+        "align": {
+          "type": "string",
+          "value": "CENTER"
+        },
+        "fontSize": {
+          "type": "int",
+          "value": 132
+        },
+        "color": {
+          "type": "color",
+          "value": "#ffffffff"
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "digital-clock-1": {
+      "id": "digital-clock-1",
+      "componentId": "wff/digital-clock",
+      "properties": {
+        "x": {
+          "type": "int",
+          "value": 0
+        },
+        "y": {
+          "type": "int",
+          "value": 105
+        },
+        "width": {
+          "type": "int",
+          "value": 450
+        },
+        "height": {
+          "type": "int",
+          "value": 125
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "texts": [
+          "time-text-1"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "time-text-2": {
+      "id": "time-text-2",
+      "componentId": "wff/time-text",
+      "properties": {
+        "format": {
+          "type": "string",
+          "value": "mm"
+        },
+        "hourFormat": {
+          "type": "string",
+          "value": "24"
+        },
+        "align": {
+          "type": "string",
+          "value": "CENTER"
+        },
+        "fontSize": {
+          "type": "int",
+          "value": 132
+        },
+        "color": {
+          "type": "color",
+          "value": "#ff8bd88f"
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "digital-clock-2": {
+      "id": "digital-clock-2",
+      "componentId": "wff/digital-clock",
+      "properties": {
+        "x": {
+          "type": "int",
+          "value": 0
+        },
+        "y": {
+          "type": "int",
+          "value": 215
+        },
+        "width": {
+          "type": "int",
+          "value": 450
+        },
+        "height": {
+          "type": "int",
+          "value": 125
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "texts": [
+          "time-text-2"
+        ]
+      },
+      "eventBindings": {}
+    },
+    "part-text-2": {
+      "id": "part-text-2",
+      "componentId": "wff/part-text",
+      "properties": {
+        "text": {
+          "type": "string",
+          "value": "%d steps"
+        },
+        "parameters": {
+          "type": "string",
+          "value": "[STEP_COUNT]"
+        },
+        "x": {
+          "type": "int",
+          "value": 125
+        },
+        "y": {
+          "type": "int",
+          "value": 340
+        },
+        "width": {
+          "type": "int",
+          "value": 200
+        },
+        "height": {
+          "type": "int",
+          "value": 40
+        },
+        "fontSize": {
+          "type": "int",
+          "value": 24
+        },
+        "color": {
+          "type": "color",
+          "value": "#ffcfd8d1"
+        },
+        "align": {
+          "type": "string",
+          "value": "CENTER"
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "scene": {
+      "id": "scene",
+      "componentId": "wff/scene",
+      "properties": {
+        "width": {
+          "type": "int",
+          "value": 450
+        },
+        "height": {
+          "type": "int",
+          "value": 450
+        },
+        "clipShape": {
+          "type": "string",
+          "value": "CIRCLE"
+        },
+        "backgroundColor": {
+          "type": "color",
+          "value": "#ff000000"
+        },
+        "clockType": {
+          "type": "string",
+          "value": "DIGITAL"
+        },
+        "previewTime": {
+          "type": "string",
+          "value": "10:08:32"
+        },
+        "wffVersion": {
+          "type": "int",
+          "value": 4
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "content": [
+          "part-draw-1",
+          "part-draw-2",
+          "steps-ring",
+          "part-draw-3",
+          "battery-ring",
+          "part-text-1",
+          "digital-clock-1",
+          "digital-clock-2",
+          "part-text-2"
+        ]
+      },
+      "eventBindings": {}
+    }
+  }
+}

@@ -138,6 +138,31 @@ The survey also found two bugs in what was already there, both fixed here:
 - `dayOfWeek()` passed the player's ISO weekday (Monday = 1) through as WFF's (Sunday = 1), so
   Thursday read `Wed`.
 
+## Generic primitives added for the Pixel survey's gaps
+
+A later pass over Google's Pixel Watch faces ([`pixel-watch-faces.md`](pixel-watch-faces.md),
+gap analysis ranks 5, 11–15) found building blocks rather than features missing. Each is generic, an `rc/…` primitive or a value name every primitive
+reads:
+
+| Gap | Building block | How |
+| --- | --- | --- |
+| Label ring turned by a value (rotating bezels, numerals passing a reading point, date wheels) | `rotation` / `rotationSweep` on `rc/scale`, `rc/scale-labels` | The ring is drawn inside a rotation by the value; upright labels are turned back about their own centres so they stay level. Blank `rotation` draws exactly as before. |
+| Polygon and star shapes (Material 3 Expressive slot shapes) | `rc/polygon` | A path through 2n (star) or n corners, each corner cut back along its edges and joined with a quadratic through it; full rounding meets mid-edge, giving cookie and scallop shapes. |
+| Repeat and pattern fill (woven, mesh, radial capsule patterns) | `rc/repeat` | A dot, capsule, rounded rectangle or line copied round a ring or over a grid, each tilted and alternately turned 90°, the whole set optionally turned by a value. A self-contained shape repeater: a catalog node has no child slots to repeat. |
+| Second time zone | `<clock name>@<offset>` in `WatchFaceData.source` / `number` (`hour@+5:30`, `hour24@-8`) | `WatchFaceZone` works from UTC (the device's minute of day less its offset), so `rc/pointer`, `rc/arc` and `rc/value-text` show another zone with no special component. Fixed offsets only: no zone database, no daylight saving. |
+| Stateful stopwatch | `stopwatch.*` values and `rc/stopwatch-control` | Three document-owned mutable floats (running, banked seconds, run start) that a click action updates with expressions evaluated at the tap. Remote Compose keeps the state; no host is involved. |
+| Time in words | `rc/time-words`, and `words` / `words.exact` in `rc/value-text` | Each word is a choice among constant strings by the hour and minute (`select` chains), so the phrase is real flowing text in any font, on one line or three, five-minute or exact, in any zone. |
+
+What Remote Compose could not do here: the standard profile rejects the long-click modifier
+(operation 83 is experimental), so reset is a second pusher rather than a long press on the first;
+a pusher's tap region follows its groups' moves but not their turns or scales; and the stopwatch
+counts seconds of the local day (the player exposes no epoch seconds precise enough in a float), so
+one run lasts under 24 hours.
+
+Each closed gap, these and the player's (live transforms, settings, ambient variants, gradients), is shown on an
+original Pixel-style recreation rendered before (at `main`) and after in
+[`pixel-watch-faces.md`](pixel-watch-faces.md).
+
 ## Not yet covered
 
 - The compose-ui-builder Kotlin exporter needs a case per new `rc/…` id. That follows a release,
@@ -145,3 +170,20 @@ The survey also found two bugs in what was already there, both fixed here:
   these components plays through `RemoteWatchFaceTree`, but does not yet export to Kotlin source.
 - Southern-hemisphere moon orientation, per-city daylight saving on the world-time ring, and a
   rotating bezel driven by touch are left for later. The bezel's `rotation` is a constant today.
+- `RemoteWatchFaceTree` plays WFF expressions, transforms of every target (`fillWith` presets
+  included), `<Condition>`s, gyros, ambient variants of any attribute, gradients, live user
+  configurations, bitmaps and bitmap fonts. What it still cannot play is reported through `onNote`:
+  - text functions (`numberFormat`, `icuText`, `subText`, `textLength`) and bitwise operators,
+    which Remote Compose expressions have no form for, and `[UTC_TIMESTAMP]`, which a float cannot
+    hold to the millisecond;
+  - an `<Animation>`'s `repeat`, `fps` and `angleDirection`: the change eases once, at the
+    player's frame rate, straight from its old value to its new one;
+  - a sweep gradient whose angles are expressions (drawn at their static angles), and gradients
+    held as raw XML;
+  - `<Photos>` `change` events: the host sets `watchface.photos.<id>` to the photo to show;
+  - `<Launch>`, and raw WFF.
+- Bitmap resources, hand bitmaps, glyph bitmaps and photos are named bitmaps the host supplies
+  (`watchface.resource.<name>`, `watchface.photos.<id>`): the document does not carry the design's
+  assets, so until a host sets them a placeholder (a faint frame, a white bar for a hand) is drawn.
+  A font asset's `family` is passed to the player as a typeface name the host's typeface loader
+  resolves.

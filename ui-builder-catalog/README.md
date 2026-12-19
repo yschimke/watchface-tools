@@ -20,3 +20,14 @@ delivery layout used by `m3-catalog`, `wear-m3-catalog`, and `remote-m3-catalog`
 
 The published branch also carries `source-commit.txt`, the commit of this repository it was built
 from.
+
+### XML projection: `statusSemantics.xmlProjection`
+
+The builtins added for the Pixel-face gaps — gradients, `wff/photos` and `wff/photos-configuration`, bitmap fonts,
+`wff/animation`, arc-sweep transform targets with the `fillWith` presets, `bitmapFont` on texts, and the asset kinds of
+`family` and `resource` — have no code in compose-ui-builder. The catalog declares how each projects to WFF XML in
+`statusSemantics.xmlProjection` (element and attributes, placement inside the parent's output, replacement, element
+overrides, value presets, asset kinds and sibling order), and compose-ui-builder's catalog-agnostic `XmlProjection`
+interprets it for export, import and validation. The vocabulary is documented in compose-ui-builder's
+`docs/design/UI_BUILDER_CATALOG_FORMATS.md`. Edit the declarations here; the copy in compose-ui-builder's test fixtures
+follows this file.

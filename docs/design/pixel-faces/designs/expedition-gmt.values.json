@@ -1,0 +1,15 @@
+{
+  "renders": [
+    {
+      "values": {
+        "watchface.steps": 7240,
+        "watchface.steps.goal": 10000,
+        "watchface.battery": 64,
+        "watchface.activeMinutes": 22,
+        "watchface.activeMinutes.goal": 30,
+        "watchface.calories": 1650,
+        "watchface.calories.goal": 2400
+      }
+    }
+  ]
+}

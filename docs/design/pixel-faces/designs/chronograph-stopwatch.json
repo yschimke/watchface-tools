@@ -1,0 +1,617 @@
+{
+  "schema": "compose-ui-builder-document/v1-candidate",
+  "id": "chronograph-stopwatch",
+  "title": "Chronograph with a working stopwatch",
+  "revision": 0,
+  "catalogPin": {
+    "systemId": "rc-watchface",
+    "catalogRevision": "rc-watchface-v1",
+    "capabilityDigest": "candidate",
+    "nativeRuntimeId": "candidate"
+  },
+  "environment": {
+    "widthDp": 227,
+    "heightDp": 227,
+    "density": 2.0,
+    "theme": "dark",
+    "dynamicColor": false,
+    "locale": "en-US",
+    "fontScale": 1,
+    "layoutDirection": "ltr",
+    "windowPosture": "flat",
+    "browserZoomPercent": 100,
+    "animations": "settled",
+    "networkAccess": false,
+    "exportDevices": [
+      "id:wearos_large_round"
+    ]
+  },
+  "stateVariables": {},
+  "roots": [
+    "scene"
+  ],
+  "nodes": {
+    "part-draw-1": {
+      "id": "part-draw-1",
+      "componentId": "wff/part-draw",
+      "properties": {
+        "shape": {
+          "type": "string",
+          "value": "ellipse"
+        },
+        "x": {
+          "type": "int",
+          "value": 0
+        },
+        "y": {
+          "type": "int",
+          "value": 0
+        },
+        "width": {
+          "type": "int",
+          "value": 450
+        },
+        "height": {
+          "type": "int",
+          "value": 450
+        },
+        "fillColor": {
+          "type": "color",
+          "value": "#ff15171b"
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "tachymeter-1": {
+      "id": "tachymeter-1",
+      "componentId": "rc/tachymeter",
+      "properties": {
+        "radius": {
+          "type": "int",
+          "value": 224
+        },
+        "scaleWidth": {
+          "type": "int",
+          "value": 30
+        },
+        "color": {
+          "type": "color",
+          "value": "#ffe9e5da"
+        },
+        "ringColor": {
+          "type": "color",
+          "value": "#ff0c0d10"
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "scale-1": {
+      "id": "scale-1",
+      "componentId": "rc/scale",
+      "properties": {
+        "divisions": {
+          "type": "int",
+          "value": 240
+        },
+        "radius": {
+          "type": "int",
+          "value": 190
+        },
+        "length": {
+          "type": "int",
+          "value": 5
+        },
+        "width": {
+          "type": "int",
+          "value": 1
+        },
+        "majorEvery": {
+          "type": "int",
+          "value": 4
+        },
+        "majorLength": {
+          "type": "int",
+          "value": 10
+        },
+        "majorWidth": {
+          "type": "int",
+          "value": 2
+        },
+        "color": {
+          "type": "color",
+          "value": "#ff6d717a"
+        },
+        "majorColor": {
+          "type": "color",
+          "value": "#ffd8d4c8"
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "hour-indices-1": {
+      "id": "hour-indices-1",
+      "componentId": "rc/hour-indices",
+      "properties": {
+        "style": {
+          "type": "string",
+          "value": "baton"
+        },
+        "radius": {
+          "type": "int",
+          "value": 176
+        },
+        "length": {
+          "type": "int",
+          "value": 26
+        },
+        "indexWidth": {
+          "type": "int",
+          "value": 7
+        },
+        "color": {
+          "type": "color",
+          "value": "#ffd8d4c8"
+        },
+        "skip": {
+          "type": "string",
+          "value": "3,6,9"
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "subdial-1": {
+      "id": "subdial-1",
+      "componentId": "rc/subdial",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "value": "small-seconds"
+        },
+        "centerX": {
+          "type": "int",
+          "value": 130
+        },
+        "centerY": {
+          "type": "int",
+          "value": 225
+        },
+        "radius": {
+          "type": "int",
+          "value": 50
+        },
+        "color": {
+          "type": "color",
+          "value": "#ff0f1013"
+        },
+        "scaleColor": {
+          "type": "color",
+          "value": "#ffbdb8aa"
+        },
+        "handColor": {
+          "type": "color",
+          "value": "#ffd8d4c8"
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "subdial-2": {
+      "id": "subdial-2",
+      "componentId": "rc/subdial",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "value": "minutes"
+        },
+        "centerX": {
+          "type": "int",
+          "value": 320
+        },
+        "centerY": {
+          "type": "int",
+          "value": 225
+        },
+        "radius": {
+          "type": "int",
+          "value": 50
+        },
+        "color": {
+          "type": "color",
+          "value": "#ff0f1013"
+        },
+        "scaleColor": {
+          "type": "color",
+          "value": "#ffbdb8aa"
+        },
+        "handColor": {
+          "type": "color",
+          "value": "#00000000"
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "pointer-1": {
+      "id": "pointer-1",
+      "componentId": "rc/pointer",
+      "properties": {
+        "value": {
+          "type": "string",
+          "value": "stopwatch.minutes"
+        },
+        "centerX": {
+          "type": "int",
+          "value": 320
+        },
+        "centerY": {
+          "type": "int",
+          "value": 225
+        },
+        "length": {
+          "type": "int",
+          "value": 42
+        },
+        "tail": {
+          "type": "int",
+          "value": 8
+        },
+        "width": {
+          "type": "int",
+          "value": 4
+        },
+        "color": {
+          "type": "color",
+          "value": "#ffff5a3c"
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "subdial-3": {
+      "id": "subdial-3",
+      "componentId": "rc/subdial",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "value": "hours"
+        },
+        "centerX": {
+          "type": "int",
+          "value": 225
+        },
+        "centerY": {
+          "type": "int",
+          "value": 320
+        },
+        "radius": {
+          "type": "int",
+          "value": 50
+        },
+        "color": {
+          "type": "color",
+          "value": "#ff0f1013"
+        },
+        "scaleColor": {
+          "type": "color",
+          "value": "#ffbdb8aa"
+        },
+        "handColor": {
+          "type": "color",
+          "value": "#00000000"
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "pointer-2": {
+      "id": "pointer-2",
+      "componentId": "rc/pointer",
+      "properties": {
+        "value": {
+          "type": "string",
+          "value": "stopwatch.hours"
+        },
+        "centerX": {
+          "type": "int",
+          "value": 225
+        },
+        "centerY": {
+          "type": "int",
+          "value": 320
+        },
+        "length": {
+          "type": "int",
+          "value": 42
+        },
+        "tail": {
+          "type": "int",
+          "value": 8
+        },
+        "width": {
+          "type": "int",
+          "value": 4
+        },
+        "color": {
+          "type": "color",
+          "value": "#ffff5a3c"
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "value-text-1": {
+      "id": "value-text-1",
+      "componentId": "rc/value-text",
+      "properties": {
+        "value": {
+          "type": "string",
+          "value": "stopwatch.elapsed"
+        },
+        "x": {
+          "type": "int",
+          "value": 165
+        },
+        "y": {
+          "type": "int",
+          "value": 118
+        },
+        "width": {
+          "type": "int",
+          "value": 120
+        },
+        "height": {
+          "type": "int",
+          "value": 30
+        },
+        "fontSize": {
+          "type": "int",
+          "value": 22
+        },
+        "color": {
+          "type": "color",
+          "value": "#ffff5a3c"
+        },
+        "decimals": {
+          "type": "int",
+          "value": 1
+        },
+        "suffix": {
+          "type": "string",
+          "value": " s"
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "stopwatch-control-1": {
+      "id": "stopwatch-control-1",
+      "componentId": "rc/stopwatch-control",
+      "properties": {
+        "action": {
+          "type": "string",
+          "value": "toggle"
+        },
+        "x": {
+          "type": "int",
+          "value": 318
+        },
+        "y": {
+          "type": "int",
+          "value": 82
+        },
+        "width": {
+          "type": "int",
+          "value": 50
+        },
+        "height": {
+          "type": "int",
+          "value": 50
+        },
+        "color": {
+          "type": "color",
+          "value": "#33ffffff"
+        },
+        "runningColor": {
+          "type": "color",
+          "value": "#ffff5a3c"
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "stopwatch-control-2": {
+      "id": "stopwatch-control-2",
+      "componentId": "rc/stopwatch-control",
+      "properties": {
+        "action": {
+          "type": "string",
+          "value": "reset"
+        },
+        "x": {
+          "type": "int",
+          "value": 318
+        },
+        "y": {
+          "type": "int",
+          "value": 318
+        },
+        "width": {
+          "type": "int",
+          "value": 50
+        },
+        "height": {
+          "type": "int",
+          "value": 50
+        },
+        "color": {
+          "type": "color",
+          "value": "#22ffffff"
+        },
+        "runningColor": {
+          "type": "string",
+          "value": "none"
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "styled-hands-1": {
+      "id": "styled-hands-1",
+      "componentId": "rc/styled-hands",
+      "properties": {
+        "style": {
+          "type": "string",
+          "value": "baton"
+        },
+        "hourLength": {
+          "type": "int",
+          "value": 105
+        },
+        "minuteLength": {
+          "type": "int",
+          "value": 165
+        },
+        "handWidth": {
+          "type": "int",
+          "value": 12
+        },
+        "color": {
+          "type": "color",
+          "value": "#ffeceae4"
+        },
+        "lumeColor": {
+          "type": "color",
+          "value": "#ffeceae4"
+        },
+        "shadow": {
+          "type": "boolean",
+          "value": true
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "pointer-3": {
+      "id": "pointer-3",
+      "componentId": "rc/pointer",
+      "properties": {
+        "value": {
+          "type": "string",
+          "value": "stopwatch.seconds"
+        },
+        "length": {
+          "type": "int",
+          "value": 195
+        },
+        "tail": {
+          "type": "int",
+          "value": 35
+        },
+        "width": {
+          "type": "int",
+          "value": 3
+        },
+        "color": {
+          "type": "color",
+          "value": "#ffff5a3c"
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "hand-cap-1": {
+      "id": "hand-cap-1",
+      "componentId": "rc/hand-cap",
+      "properties": {
+        "radius": {
+          "type": "int",
+          "value": 8
+        },
+        "color": {
+          "type": "color",
+          "value": "#ffff5a3c"
+        },
+        "jewel": {
+          "type": "string",
+          "value": "none"
+        }
+      },
+      "modifiers": [],
+      "slots": {},
+      "eventBindings": {}
+    },
+    "scene": {
+      "id": "scene",
+      "componentId": "wff/scene",
+      "properties": {
+        "width": {
+          "type": "int",
+          "value": 450
+        },
+        "height": {
+          "type": "int",
+          "value": 450
+        },
+        "clipShape": {
+          "type": "string",
+          "value": "CIRCLE"
+        },
+        "backgroundColor": {
+          "type": "color",
+          "value": "#ff000000"
+        },
+        "clockType": {
+          "type": "string",
+          "value": "ANALOG"
+        },
+        "previewTime": {
+          "type": "string",
+          "value": "10:08:32"
+        },
+        "wffVersion": {
+          "type": "int",
+          "value": 4
+        }
+      },
+      "modifiers": [],
+      "slots": {
+        "content": [
+          "part-draw-1",
+          "tachymeter-1",
+          "scale-1",
+          "hour-indices-1",
+          "subdial-1",
+          "subdial-2",
+          "pointer-1",
+          "subdial-3",
+          "pointer-2",
+          "value-text-1",
+          "stopwatch-control-1",
+          "stopwatch-control-2",
+          "styled-hands-1",
+          "pointer-3",
+          "hand-cap-1"
+        ]
+      },
+      "eventBindings": {}
+    }
+  }
+}

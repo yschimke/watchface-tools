@@ -126,6 +126,28 @@ public class WatchFacePose(
  * poses. [value] picks the property from a pose, null where the pose leaves it at rest.
  */
 internal fun posed(
+  rest: RemoteFloat,
+  poses: List<WatchFacePose>,
+  value: (WatchFacePose) -> Float?,
+): RemoteFloat {
+  rest.constantValueOrNull?.let {
+    return posed(it, poses, value)
+  }
+  if (poses.none { value(it) != null }) return rest
+  var result = rest
+  var heldBack: RemoteFloat? = null
+  for (pose in poses) {
+    val stage = pose.stage()
+    val weight = heldBack?.let { stage * it } ?: stage
+    value(pose)?.let { target -> result = result + weight * (rest * -1f + target) }
+    val free = stage * -1f + 1f
+    heldBack = heldBack?.let { it * free } ?: free
+  }
+  return result
+}
+
+/** [posed] from a constant [rest] value. */
+internal fun posed(
   rest: Float,
   poses: List<WatchFacePose>,
   value: (WatchFacePose) -> Float?,

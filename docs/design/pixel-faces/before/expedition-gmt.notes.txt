@@ -1,0 +1,3 @@
+part-text-2 (wff/part-text): source [HEART_RATE] is not played by Remote Compose; shown as --
+part-text-4 (wff/part-text): source [WEATHER.TEMPERATURE] is not played by Remote Compose; shown as --
+part-text-5 (wff/part-text): source [WEATHER.CHANCE_OF_PRECIPITATION] is not played by Remote Compose; shown as --

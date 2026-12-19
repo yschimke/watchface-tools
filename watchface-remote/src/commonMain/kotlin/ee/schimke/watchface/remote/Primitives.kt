@@ -210,7 +210,8 @@ public fun RemoteWeightedArc(
  * boundary: minute tracks, hour indices, bezel and gauge scales, subdial and retrograde scales.
  * Every [majorEvery]th mark (from the first) is major. A full circle has [divisions] marks; a
  * partial arc one more, at both ends. Hours in [skip] (division numbers) are left out, for a date
- * window or a numeral.
+ * window or a numeral. A [rotation] value (0–1, from [WatchFaceData.source]) turns the whole scale
+ * by [rotationSweep] degrees per unit, anticlockwise when negative: a turning bezel or date wheel.
  */
 @Composable
 @RemoteComposable
@@ -230,27 +231,42 @@ public fun RemoteScale(
   majorWidth: Float = 6f,
   majorColor: Long = 0xFFFFFFFF,
   skip: Set<Int> = emptySet(),
+  rotation: RemoteFloat? = null,
+  rotationSweep: Float = 360f,
 ) {
   val n = divisions.coerceIn(1, 720)
   val full = abs(sweepAngle) >= 360f
   val marks = if (full) n else n + 1
   WatchFaceCanvas {
-    for (i in 0 until marks) {
-      if (i in skip) continue
-      val major = majorEvery > 0 && i % majorEvery == 0
-      val angle = startAngle + sweepAngle * i / n
-      rotate(angle.rf, off(centerX, centerY)) {
-        drawMark(
-          mark,
-          centerX,
-          centerY - radius,
-          if (major) majorLength else length,
-          if (major) majorWidth else width,
-          if (major) majorColor else color,
-        )
+    turned(rotation, rotationSweep, centerX, centerY) {
+      for (i in 0 until marks) {
+        if (i in skip) continue
+        val major = majorEvery > 0 && i % majorEvery == 0
+        val angle = startAngle + sweepAngle * i / n
+        rotate(angle.rf, off(centerX, centerY)) {
+          drawMark(
+            mark,
+            centerX,
+            centerY - radius,
+            if (major) majorLength else length,
+            if (major) majorWidth else width,
+            if (major) majorColor else color,
+          )
+        }
       }
     }
   }
+}
+
+/** [draw] turned about ([cx], [cy]) by [rotation] × [sweep] degrees; as it is with no rotation. */
+private fun RemoteDrawScope.turned(
+  rotation: RemoteFloat?,
+  sweep: Float,
+  cx: Float,
+  cy: Float,
+  draw: RemoteDrawScope.() -> Unit,
+) {
+  if (rotation == null) draw() else rotate(rotation * sweep, off(cx, cy)) { draw() }
 }
 
 /** A [mark] at ([x], [top]), pointing down toward the centre. */
@@ -274,7 +290,9 @@ private fun RemoteDrawScope.drawMark(
 /**
  * [labels] (comma-separated; an empty entry is a gap) spread from [startAngle] through [sweepAngle]
  * at [radius]: dial numerals, bezel digits, gauge figures, city names. A full circle places them
- * one division apart; a partial arc puts the first and last at its ends.
+ * one division apart; a partial arc puts the first and last at its ends. A [rotation] value turns
+ * the whole ring by [rotationSweep] degrees per unit (anticlockwise when negative); upright labels
+ * stay level as they go round, so numerals pass a fixed reading point.
  */
 @Composable
 @RemoteComposable
@@ -288,6 +306,8 @@ public fun RemoteScaleLabels(
   fontSize: Float = 28f,
   color: Long = 0xFFFFFFFF,
   orientation: LabelOrientation = LabelOrientation.UPRIGHT,
+  rotation: RemoteFloat? = null,
+  rotationSweep: Float = 360f,
 ) {
   val texts = labels.split(',').map { it.trim() }
   if (texts.isEmpty()) return
@@ -298,6 +318,21 @@ public fun RemoteScaleLabels(
     texts.forEachIndexed { i, text ->
       if (text.isEmpty()) return@forEachIndexed
       val angle = startAngle + sweepAngle * i / steps
+      if (rotation != null) {
+        // The ring turns; each label rides round on it, and an upright one is turned back by as
+        // much about its own centre, so it reads level wherever it is.
+        val turn = rotation * rotationSweep + angle
+        rotate(turn, off(centerX, centerY)) {
+          when (orientation) {
+            LabelOrientation.RADIAL -> centredText(text, centerX, centerY - radius, paint)
+            LabelOrientation.UPRIGHT ->
+              rotate(turn * -1f, off(centerX, centerY - radius)) {
+                centredText(text, centerX, centerY - radius, paint)
+              }
+          }
+        }
+        return@forEachIndexed
+      }
       when (orientation) {
         LabelOrientation.RADIAL -> radialText(text, centerX, centerY, radius, angle, paint)
         LabelOrientation.UPRIGHT -> {
@@ -421,6 +456,10 @@ public fun RemoteValueText(
 
 /** What [RemoteValueText] shows for [value]. */
 internal fun valueText(value: String, decimals: Int): RemoteString {
+  val zoned = WatchFaceZone.split(value.trim())
+  WatchFaceWords.text(zoned?.first ?: value.trim(), zoned?.second)?.let {
+    return it
+  }
   WatchFaceData.complication(value.trim())?.let { (slot, field) ->
     if (field == WatchFaceComplicationData.TEXT || field == WatchFaceComplicationData.TITLE) {
       return WatchFaceComplicationData.text(slot, field)
