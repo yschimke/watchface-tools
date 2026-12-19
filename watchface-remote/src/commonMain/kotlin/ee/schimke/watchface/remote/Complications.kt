@@ -342,6 +342,7 @@ public fun RemoteTachymeterScale(
   color: Long = 0xFFEDEDED,
   ringColor: Long? = 0xFF161616,
 ) {
+  val onCircle = profileDrawsTextOnCircle()
   WatchFaceCanvas {
     val center = off(centerX, centerY)
     if (ringColor != null) ring(centerX, centerY, radius - width, radius, ringColor)
@@ -370,16 +371,19 @@ public fun RemoteTachymeterScale(
       }
       speed += if (speed < 100) 2 else 5
     }
-    radialText(
+    // The legend follows the ring, as it is printed on a bezel; the short numerals stay rigid.
+    val legendSize = width * 0.32f
+    curvedText(
       "TACHYMETER",
       centerX,
       centerY,
       radius - width * 0.62f,
       22f,
-      textPaint(
-        color,
-        width * 0.32f,
-      ),
+      textPaint(color, legendSize),
+      legendSize,
+      onCircle,
+      // Tracked wider than running text, as bezel legends are printed.
+      advance = 0.74f,
     )
   }
 }

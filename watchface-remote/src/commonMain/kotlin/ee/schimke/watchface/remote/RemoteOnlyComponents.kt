@@ -143,9 +143,12 @@ public fun RemoteTickRing(
 
 /**
  * Text bent round a circle of [radius] about ([centerX], [centerY]), centred on [angle] (WFF
- * degrees, 0 at twelve o'clock), each glyph turned to the tangent. WFF has no curved text before
- * format version 4, and then only a fixed `<TextCircular>`. Glyphs are spaced by an estimated
- * advance of [fontSize] x [advance]; [outside] reads the text from outside the ring, bottom-up.
+ * degrees, 0 at twelve o'clock). WFF has no curved text before format version 4, and then only a
+ * fixed `<TextCircular>`. [outside] reads the text from outside the ring, bottom-up.
+ *
+ * Under a profile that can write `DrawTextOnCircle` ([WatchFaceProfiles.STANDARD]) the player lays
+ * the glyphs out from the font. Under one that cannot ([WatchFaceProfiles.PORTABLE]) each glyph is
+ * placed by an estimated advance of [fontSize] x [advance], which only that path reads.
  */
 @Composable
 @RemoteComposable
@@ -161,24 +164,20 @@ public fun RemoteCurvedText(
   advance: Float = 0.62f,
 ) {
   if (text.isEmpty()) return
+  val onCircle = profileDrawsTextOnCircle()
   WatchFaceCanvas {
-    val p = paint(color) { textSize = fontSize.rf }
-    val stepDegrees = (fontSize * advance / radius) * (180f / kotlin.math.PI.toFloat())
-    val first = angle - stepDegrees * (text.length - 1) / 2f
-    text.forEachIndexed { index, glyph ->
-      if (glyph == ' ') return@forEachIndexed
-      val at =
-        if (outside) angle * 2 - (first + stepDegrees * index) else first + stepDegrees * index
-      rotate(at.rf, RemoteOffset(centerX.rf, centerY.rf)) {
-        if (outside) {
-          rotate(180f.rf, RemoteOffset(centerX.rf, (centerY - radius).rf)) {
-            drawAnchoredText(glyph.toString().rs, centerX.rf, (centerY - radius).rf, p)
-          }
-        } else {
-          drawAnchoredText(glyph.toString().rs, centerX.rf, (centerY - radius).rf, p)
-        }
-      }
-    }
+    curvedText(
+      text,
+      centerX,
+      centerY,
+      radius,
+      angle,
+      textPaint(color, fontSize),
+      fontSize,
+      onCircle,
+      outside,
+      advance,
+    )
   }
 }
 
