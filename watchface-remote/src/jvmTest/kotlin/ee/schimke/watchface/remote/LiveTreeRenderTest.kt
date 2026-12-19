@@ -758,6 +758,31 @@ class LiveTreeRenderTest {
   }
 
   @Test
+  fun aTintedHalfTransparentImageFadesOnce() {
+    val hand =
+      WatchFaceNode(
+        "h",
+        "wff/clock-hand",
+        mapOf(
+          "type" to "hour",
+          "x" to "215",
+          "y" to "75",
+          "width" to "20",
+          "height" to "150",
+          "pivotX" to "0.5",
+          "pivotY" to "1",
+          "resource" to "hour_hand",
+          "tintColor" to "#ffff0000",
+          "alpha" to "128",
+        ),
+      )
+    val clock = WatchFaceNode("clock", "wff/analog-clock", slots = mapOf("hands" to listOf(hand)))
+    // An opaque red tint at alpha 128 over black reads about half red, not a quarter.
+    val red = play(scene(clock))[160, 185].red
+    assertTrue(red in 0.4f..0.6f, "the hand should be about 50% red, not faded twice: $red")
+  }
+
+  @Test
   fun bitmapFontTextDrawsItsGlyphs() {
     fun glyph(name: String) =
       WatchFaceNode(
