@@ -1,0 +1,54 @@
+package ee.schimke.watchface.remote
+
+import ee.schimke.composeai.rccreation.compose.state.rf
+import java.text.DecimalFormat
+import java.text.DecimalFormatSymbols
+import java.util.Locale
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/**
+ * `numberFormat` against `java.text.DecimalFormat` (US symbols), for the patterns it plays. A
+ * constant value folds at capture with the player's own formatter, so the text can be read back.
+ */
+class DecimalFormatGuardTest {
+  private val patterns =
+    listOf("#", "0", "00", "000", "#.#", "#.##", "0.0", "0.00", "0.0#", "#,###", "#,##0.00", "00x")
+
+  private val values =
+    listOf(
+      0f,
+      0.5f,
+      0.4f,
+      0.001f,
+      1f,
+      2.5f,
+      3.5f,
+      0.125f,
+      7.25f,
+      9.99f,
+      10.666667f,
+      32f,
+      320f,
+      1234f,
+      98765.43f,
+      100000.01f,
+      -0.5f,
+      -2f,
+      -7.25f,
+      -1234.5f,
+    )
+
+  @Test
+  fun numberFormatMatchesDecimalFormat() {
+    val symbols = DecimalFormatSymbols.getInstance(Locale.US)
+    val mismatches = mutableListOf<String>()
+    for (pattern in patterns) for (value in values) {
+      val expected = DecimalFormat(pattern, symbols).format(value.toDouble())
+      val played = wffNumberFormat(pattern, value.rf).constantValueOrNull
+      if (played != expected)
+        mismatches += "numberFormat('$pattern', $value): $played, not $expected"
+    }
+    assertEquals(emptyList(), mismatches)
+  }
+}

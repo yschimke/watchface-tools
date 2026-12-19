@@ -94,7 +94,10 @@ class TextFunctionsRenderTest {
         "numberFormat('0.00', [MINUTE] / 2)" to "4.00",
         "numberFormat('#.##', [MINUTE] / 2)" to "4",
         "numberFormat('0.0#', [MINUTE] / 5)" to "1.6",
-        "numberFormat('#.#', [SECOND] / 64)" to ".5",
+        // DecimalFormat keeps one integer digit even for `#`.
+        "numberFormat('#.#', [SECOND] / 64)" to "0.5",
+        // Past 2^23 the scaled value is already whole: it is not rounded up again.
+        "numberFormat('0.00', [SECOND] + 99968.01)" to "100000.01",
         "numberFormat('#,###', [SECOND] * 1000)" to "32,000",
         "numberFormat('0.0', -[MINUTE] / 4)" to "-2.0",
         // Rounded half to even.
@@ -127,6 +130,9 @@ class TextFunctionsRenderTest {
         "icuText(\"'Day' D\")" to "Day 352",
         "icuText('MM/dd EEEEE')" to "12/18 T",
         "icuText('k:mm SSS')" to "10:08 000",
+        // A numeric field's width is a minimum: only `yy` cuts the year to two digits.
+        "icuText('yyy y yy')" to "2025 2025 25",
+        "icuText('DD')" to "352",
       ),
     )
 

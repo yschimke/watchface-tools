@@ -16,33 +16,34 @@ import ee.schimke.composeai.rccreation.compose.state.rs
  *
  * The pattern's digits (`#`, `0`), its grouping (`,` every 3 or 4 digits), its decimal point and
  * literal prefix and suffix text (`'quoted'` too) are played: zero-padded integers (`"00"`), a
- * fixed number of decimals (`"0.00"`) or at most so many (`"#.##"`, trailing zeros dropped),
- * rounded half to even as `DecimalFormat` does. A pattern with a negative subpattern (`;`), a
- * percent or per-mille sign, a currency sign or an exponent is not, and neither is zero padding
- * together with grouping or a minimum of more than one decimal below a larger maximum (`"0.00#"`):
- * each throws a [WffExpressionException] that names it.
+ * fixed number of decimals (`"0.00"`) or at most so many (`"#.##"`, trailing zeros dropped; one
+ * integer digit is always kept, `0.5`), rounded half to even as `DecimalFormat` does. A pattern
+ * with a negative subpattern (`;`), a percent or per-mille sign, a currency sign or an exponent is
+ * not, and neither is zero padding together with grouping or a minimum of more than one decimal
+ * below a larger maximum (`"0.00#"`): each throws a [WffExpressionException] that names it.
  */
 internal fun wffNumberFormat(pattern: String, value: RemoteFloat): RemoteString {
   val spec = NumberPattern.parse(pattern)
   val scale = pow10(spec.maxFrac)
   // The value as a whole number of its last shown decimal, rounded half to even: exact while it
   // stays within a float's 24 bits.
+  // The fraction is taken before any increment: adding 0.5 to a whole value of 2^23 or more
+  // would itself round, to the next even number.
   val scaled = abs(value) * scale
-  val up = floor(scaled + 0.5f)
-  val tie = (scaled + 0.5f).isEqualTo(up).and((up % 2f).isEqualTo(1f.rf))
-  val n = tie.select(up - 1f, up)
+  val base = floor(scaled)
+  val rest = scaled - base
+  val roundUp =
+    rest.isGreaterThan(0.5f.rf).or(rest.isEqualTo(0.5f.rf).and((base % 2f).isEqualTo(1f.rf)))
+  val n = base + roundUp.select(1f.rf, 0f.rf)
   val fraction = n % scale
   val whole = (n - fraction) / scale
 
   val integer = spec.integerText(whole)
-  // `#.##` prints no leading zero before shown decimals: `.5`.
-  val integerBeforePoint =
-    if (spec.minInt == 0) whole.isEqualTo(0f.rf).select("".rs, integer) else integer
 
   fun withDecimals(shown: Int): RemoteString {
     if (shown == 0) return integer
     val digits = floor(fraction / pow10(spec.maxFrac - shown))
-    return integerBeforePoint +
+    return integer +
       ".".rs +
       digits.toRemoteStringWithPadding(
         shown.toShort(),
@@ -62,6 +63,27 @@ internal fun wffNumberFormat(pattern: String, value: RemoteFloat): RemoteString 
   result += body
   if (spec.suffix.isNotEmpty()) result += spec.suffix.rs
   return result
+}
+
+/**
+ * [value]'s digits, zero-padded to at least [width]: unlike [WatchFaceTime.digits], a number with
+ * more digits than [width] keeps them all, as ICU and `DecimalFormat` widths are minimums.
+ */
+private fun atLeastDigits(value: RemoteFloat, width: Int, flags: Int = 0): RemoteString {
+  val plain =
+    value.toRemoteStringWithPadding(
+      NumberPattern.INTEGER_WIDTH.toShort(),
+      0,
+      TextFromFloat.PAD_PRE_NONE or TextFromFloat.PAD_AFTER_NONE or flags,
+    )
+  if (width <= 1) return plain
+  val padded =
+    value.toRemoteStringWithPadding(
+      width.toShort(),
+      0,
+      TextFromFloat.PAD_PRE_ZERO or TextFromFloat.PAD_AFTER_NONE,
+    )
+  return abs(value).isGreaterThanOrEqualTo(pow10(width).rf).select(plain, padded)
 }
 
 private fun pow10(n: Int): Float {
@@ -87,22 +109,7 @@ private class NumberPattern(
         4 -> TextFromFloat.GROUPING_BY4
         else -> TextFromFloat.GROUPING_NONE
       }
-    val plain =
-      whole.toRemoteStringWithPadding(
-        INTEGER_WIDTH.toShort(),
-        0,
-        TextFromFloat.PAD_PRE_NONE or TextFromFloat.PAD_AFTER_NONE or groupFlag,
-      )
-    if (minInt <= 1) return plain
-    // The player keeps only a padded width's trailing digits, so a number with more digits than
-    // the padding is printed unpadded.
-    val padded =
-      whole.toRemoteStringWithPadding(
-        minInt.toShort(),
-        0,
-        TextFromFloat.PAD_PRE_ZERO or TextFromFloat.PAD_AFTER_NONE,
-      )
-    return whole.isGreaterThanOrEqualTo(pow10(minInt).rf).select(plain, padded)
+    return atLeastDigits(whole, minInt, groupFlag)
   }
 
   companion object {
@@ -159,7 +166,8 @@ private class NumberPattern(
       val integer = pieces[0]
       val fraction = pieces.getOrElse(1) { "" }
       if (',' in fraction) fail("grouping after the decimal point")
-      val minInt = integer.count { it == '0' }
+      // DecimalFormat keeps one integer digit even when the pattern has only `#`: 0.5 is `0.5`.
+      val minInt = maxOf(1, integer.count { it == '0' })
       val grouping = integer.lastIndexOf(',').let { if (it < 0) 0 else integer.length - it - 1 }
       if (',' in integer && grouping !in setOf(3, 4)) fail("grouping by $grouping digits")
       if (grouping > 0 && minInt > 1) fail("zero padding with grouping")
@@ -199,7 +207,8 @@ internal fun wffIcuText(pattern: String): RemoteString {
   }
   fun fail(why: String): Nothing =
     throw WffExpressionException("icuText() pattern `$pattern`: $why is not played")
-  fun number(value: RemoteFloat, run: Int) = t.digits(value, run)
+  // A width is a minimum; only `yy` cuts the year, below.
+  fun number(value: RemoteFloat, run: Int) = atLeastDigits(value, run)
   fun name(full: RemoteString, short: RemoteString, run: Int): RemoteString =
     when {
       run <= 3 -> short
