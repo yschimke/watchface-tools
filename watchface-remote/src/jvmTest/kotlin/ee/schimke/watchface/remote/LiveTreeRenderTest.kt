@@ -204,6 +204,23 @@ class LiveTreeRenderTest {
   }
 
   @Test
+  fun aFillPresetWinsOverAnExplicitTarget() {
+    // A preset sets endAngle whatever `target` says: the arc fills rather than turning, and a
+    // startAngle target cannot recurse into the preset's own start.
+    for (target in listOf("angle", "startAngle")) {
+      val battery =
+        WatchFaceNode(
+          "fill",
+          "wff/transform",
+          mapOf("fillWith" to "battery", "target" to target),
+        )
+      val low = play(scene(arc(battery)), mapOf(WatchFaceData.BATTERY to float(20f)))
+      assertTrue(low[225, 35].isRed(), "target $target: the arc starts at twelve")
+      assertTrue(!low[415, 225].isRed(), "target $target: a 20% fill stops before three o'clock")
+    }
+  }
+
+  @Test
   fun startAndEndAngleTransformsDriveAnArc() {
     // endAngle follows the second hand: 192 degrees at 32 seconds, so past six o'clock only.
     val image = play(scene(arc(transform("endAngle", "[SECOND] * 6"))))

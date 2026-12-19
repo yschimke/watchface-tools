@@ -250,10 +250,15 @@ internal class LiveNode(
 
     private val MODIFIERS = setOf("wff/transform", "wff/variant", "wff/gyro")
 
-    /** What a transform drives: its `target`, else `endAngle` for a fill, else `angle`. */
-    fun targetOf(p: Props): String =
-      p["target"]?.trim()?.takeIf { it.isNotEmpty() }
-        ?: if (!p["fillWith"].isNullOrBlank() && p["fillWith"] != "custom") "endAngle" else "angle"
+    /**
+     * What a transform drives: `endAngle` for a fill preset, which wins over any `target` (as the
+     * catalog says), else its `target`, else `angle`.
+     */
+    fun targetOf(p: Props): String {
+      val fill = p["fillWith"]?.trim()
+      if (!fill.isNullOrEmpty() && fill != "custom") return "endAngle"
+      return p["target"]?.trim()?.takeIf { it.isNotEmpty() } ?: "angle"
+    }
 
     /** What an unset attribute reads as under a `mode="BY"` transform. */
     fun unsetDefault(attribute: String): RemoteFloat =
