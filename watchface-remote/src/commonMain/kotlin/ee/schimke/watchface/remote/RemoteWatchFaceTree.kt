@@ -221,12 +221,10 @@ internal class DeclaredStates(
 
 /** Where [node] is in each layout state its `rc/state-variant`s name, in document order. */
 private fun poses(node: WatchFaceNode, context: TreeContext): List<WatchFacePose> =
-  WatchFaceStates.editingPoses(
-    node.slots.values
-      .flatten()
-      .filter { it.component == "rc/state-variant" }
-      .mapNotNull { pose(it, context.props(it), context) },
-  )
+  node.slots.values
+    .flatten()
+    .filter { it.component == "rc/state-variant" }
+    .mapNotNull { pose(it, context.props(it), context) }
 
 /** The pose an `rc/state-variant` describes, or null (with a note) when it names no known state. */
 private fun pose(variant: WatchFaceNode, props: Props, context: TreeContext): WatchFacePose? {

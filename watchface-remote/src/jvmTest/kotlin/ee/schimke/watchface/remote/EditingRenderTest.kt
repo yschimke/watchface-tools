@@ -159,6 +159,27 @@ class EditingRenderTest {
   }
 
   @Test
+  fun theOrderOfANodesVariantsDoesNotMatter() {
+    // The inset's variant first: the session and setting poses still work, and the inset still
+    // moves the node when the editor is closed.
+    val face =
+      scene(
+        groupAt(
+          "mixed",
+          100,
+          pose("inset.bottom", "y" to "-100"),
+          pose("editing", "alpha" to "0"),
+          pose("editing.setting.1", "alpha" to "255"),
+        ),
+      )
+    val setting = WatchFaceStates.EDITING_SETTING
+    assertTrue(play(face, editing + (setting to 0f)).at(125, 125).isNear(BLACK), "the session pose")
+    assertTrue(play(face, editing + (setting to 1f)).at(125, 125).isNear(RED), "setting 1's pose")
+    val inset = play(face, mapOf(WatchFaceStates.INSET_BOTTOM to 150f))
+    assertTrue(inset.at(125, 25).isNear(RED), "risen for the inset with the editor closed")
+  }
+
+  @Test
   fun theFocusedSlotIsRingedAndOthersAreNot() {
     val face = scene(group(pose("editing", "alpha" to "128")), slot(2, 100), slot(3, 300))
     // Slot 2's centre is (125, 325): its 4 px ring is centred 25 x 1.08 + 6 - 2 out, at (156, 325).
