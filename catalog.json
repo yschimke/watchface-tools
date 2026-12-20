@@ -5,7 +5,7 @@
   "components": [],
   "uiBuilderFile": "ui-builder.json",
   "uiBuilderRuntime": {
-    "runtimeId": "wff-watchface-p2-eb7cd9e87126",
+    "runtimeId": "wff-watchface-p2-60a0aa51a1ed",
     "protocolVersion": 2,
     "path": "ui-builder/runtime.zip",
     "integritySha256": "ee210ec01ef1fde18ee77c8ddb36c870867444476a1af596b8462ef0a249f1e5"
