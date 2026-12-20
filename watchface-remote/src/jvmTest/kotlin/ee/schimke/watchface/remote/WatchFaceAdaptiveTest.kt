@@ -37,7 +37,7 @@ class WatchFaceAdaptiveTest {
           ),
           group(variant("complication.3.expanded"), variant("inset.bottom")),
           group(variant("complication.1.expanded"), variant("complication.3.expanded")),
-          group(variant("editing")), // not a state this build reads: left out
+          group(variant("inset.top")), // not a state this build reads: left out
         ),
       )
     assertEquals(
@@ -75,6 +75,39 @@ class WatchFaceAdaptiveTest {
     assertEquals(
       WatchFaceAdaptive(WatchFaceAdaptive.Inset(150f, 250)),
       WatchFaceAdaptive.of(design),
+    )
+  }
+
+  @Test
+  fun anEditableFacePublishesItsSettingsAndReadsTheEditingChannelsFirst() {
+    val adaptive =
+      WatchFaceAdaptive.of(
+        scene(
+          WatchFaceNode(
+            "states",
+            "rc/layout-states",
+            mapOf(
+              "editingSettings" to "style, accent colour, complications",
+              "editingDurationMs" to "280",
+            ),
+          ),
+          group(variant("editing.setting.2"), variant("inset.bottom")),
+        ),
+      )
+    assertEquals(
+      WatchFaceAdaptive.Editing(listOf("style", "accent colour", "complications"), 280),
+      adaptive.editing,
+    )
+    assertEquals(
+      """
+      {
+        "insets": { "bottom": { "authored": 150, "max": 150, "durationMs": 250 } },
+        "editing": { "settings": ["style", "accent colour", "complications"], "durationMs": 280 },
+        "channels": ["editing", "editing.slot", "editing.setting", "inset.bottom"]
+      }
+      """
+        .trimIndent() + "\n",
+      adaptive.toJson(),
     )
   }
 }

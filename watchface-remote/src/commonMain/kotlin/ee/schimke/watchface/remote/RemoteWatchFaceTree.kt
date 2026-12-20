@@ -7,6 +7,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.ImageBitmap
 import ee.schimke.composeai.rccreation.common.TextFromFloat
 import ee.schimke.composeai.rccreation.compose.layout.RemoteComposable
+import ee.schimke.composeai.rccreation.compose.layout.RemoteCornerRadius
+import ee.schimke.composeai.rccreation.compose.layout.RemoteOffset
+import ee.schimke.composeai.rccreation.compose.layout.RemoteSize
 import ee.schimke.composeai.rccreation.compose.shaders.RemoteShaderBrush
 import ee.schimke.composeai.rccreation.compose.state.RemoteBitmapFont
 import ee.schimke.composeai.rccreation.compose.state.RemoteBoolean
@@ -107,7 +110,18 @@ internal class LayoutStates(
   private val expandedDurationMillis: Int = WatchFaceStates.DEFAULT_EXPANDED_DURATION_MS,
   /** The ids the design's variants name: gated by priority (§5.1), highest first. */
   ids: Collection<String> = emptyList(),
+  private val editingDurationMillis: Int = WatchFaceStates.DEFAULT_EDITING_DURATION_MS,
+  /**
+   * Whether the face takes part in editing: then every complication slot draws its editing
+   * highlight ([highlight]).
+   */
+  val editable: Boolean = false,
 ) {
+  private val highlights = mutableMapOf<Int, RemoteFloat>()
+
+  /** Complication slot [slot]'s editing highlight, 0..1, one animated value per slot. */
+  fun highlight(slot: Int) = highlights.getOrPut(slot) { WatchFaceStates.editingHighlight(slot) }
+
   private val states = mutableMapOf<String, WatchFaceState?>()
 
   init {
@@ -122,7 +136,13 @@ internal class LayoutStates(
   }
 
   private fun create(id: String): WatchFaceState? =
-    WatchFaceStates.byId(id, insetBottom, insetDurationMillis, expandedDurationMillis)
+    WatchFaceStates.byId(
+      id,
+      insetBottom,
+      insetDurationMillis,
+      expandedDurationMillis,
+      editingDurationMillis,
+    )
 
   operator fun get(id: String): WatchFaceState? = states.getOrPut(id) { create(id) }
 
@@ -138,6 +158,8 @@ internal class LayoutStates(
         declared.insetDurationMillis,
         declared.expandedDurationMillis,
         declared.ids,
+        declared.editingDurationMillis,
+        declared.editable,
       )
     }
   }
@@ -152,7 +174,20 @@ internal class DeclaredStates(
   val insetBottom: Float,
   val insetDurationMillis: Int,
   val expandedDurationMillis: Int,
+  val editingDurationMillis: Int = WatchFaceStates.DEFAULT_EDITING_DURATION_MS,
+  /** The user-style settings the editor steps through, in the order of their indexes. */
+  val editingSettings: List<String> = emptyList(),
 ) {
+  /**
+   * Whether the face takes part in editing: a pose names an editing state, or it lists settings.
+   */
+  val editable: Boolean
+    get() =
+      editingSettings.isNotEmpty() ||
+        ids.any {
+          it == WatchFaceStates.EDITING_ID || WatchFaceStates.editingSettingIndex(it) != null
+        }
+
   companion object {
     fun of(scene: WatchFaceNode): DeclaredStates {
       fun all(node: WatchFaceNode): Sequence<WatchFaceNode> =
@@ -176,6 +211,9 @@ internal class DeclaredStates(
           ?: WatchFaceStates.DEFAULT_INSET_BOTTOM,
         millis("insetDurationMs") ?: WatchFaceStates.DEFAULT_INSET_DURATION_MS,
         millis("expandedDurationMs") ?: WatchFaceStates.DEFAULT_EXPANDED_DURATION_MS,
+        millis("editingDurationMs") ?: WatchFaceStates.DEFAULT_EDITING_DURATION_MS,
+        // Names separated by commas (a name may hold spaces), in index order.
+        values["editingSettings"].orEmpty().split(',').map { it.trim() }.filter { it.isNotEmpty() },
       )
     }
   }
@@ -522,6 +560,7 @@ private fun Node(node: WatchFaceNode, context: TreeContext) {
     "wff/animation",
     "rc/state-variant" -> Unit // read by the parent through LiveNode and poses()
     "rc/layout-states" -> Unit // read once for the tree by LayoutStates
+    "rc/edit-highlight" -> Unit // read by its complication slot
     "wff/photos" -> Unit // read by its part-image
     "wff/raw" -> context.note(node, "raw WFF is not played by Remote Compose")
     else -> {
@@ -1278,6 +1317,11 @@ private fun ComplicationSlot(node: WatchFaceNode, p: Props, context: TreeContext
     context.note(node, "no layout for the default type $type; the host-filled slot is drawn")
   }
   val poses = poses(node, context)
+  // While the editor focuses this slot it grows a little and a ring draws round it (§5.3).
+  val highlight = if (context.states.editable) context.states.highlight(slotId) else null
+  val grow = highlight?.let { it * EDIT_HIGHLIGHT_GROWTH + 1f }
+  val scale = posed(1f, poses) { it.scale }.let { base -> grow?.let { base * it } ?: base }
+  val alpha = posedAlpha(shown.live, poses)
   WatchFaceLiveGroup(
     x = posed(box.x, poses) { it.x },
     y = posed(box.y, poses) { it.y },
@@ -1288,9 +1332,9 @@ private fun ComplicationSlot(node: WatchFaceNode, p: Props, context: TreeContext
     angle = live.number("angle", 0f),
     pivotX = live.float("pivotX", 0.5f),
     pivotY = live.float("pivotY", 0.5f),
-    scaleX = posed(1f, poses) { it.scale },
-    scaleY = posed(1f, poses) { it.scale },
-    alpha = posedAlpha(shown.live, poses),
+    scaleX = scale,
+    scaleY = scale,
+    alpha = alpha,
     hiddenInAmbient = shown.hiddenInAmbient,
     shownOnlyInAmbient = shown.shownOnlyInAmbient,
     // A complication's drawing stays inside its slot, or the bounding box it states.
@@ -1314,6 +1358,75 @@ private fun ComplicationSlot(node: WatchFaceNode, p: Props, context: TreeContext
       // Nested groups and conditions keep the slot, so wrapped text still reads its data.
       val inner = context.within(alpha = shown.alpha, complicationSlot = slotId)
       for (child in body.slots["content"].orEmpty()) Node(child, inner)
+    }
+  }
+  if (highlight != null) {
+    val ring = node.slots["variants"].orEmpty().firstOrNull { it.component == "rc/edit-highlight" }
+    EditHighlight(ring?.let(context::props), box, w, h, poses, highlight, alpha, shown, live)
+  }
+}
+
+/** How much a focused slot grows while the editor highlights it. */
+private const val EDIT_HIGHLIGHT_GROWTH = 0.08f
+
+/**
+ * A complication slot's editing highlight: a ring round the slot as it grows, drawn at [highlight]
+ * (times the slot's own opacity) outside the slot's clip. [ring] is the slot's `rc/edit-highlight`,
+ * or null for the default: a white circle 4 px wide, 6 px out.
+ */
+@Composable
+private fun EditHighlight(
+  ring: Props?,
+  box: LiveBox,
+  w: Float,
+  h: Float,
+  poses: List<WatchFacePose>,
+  highlight: RemoteFloat,
+  alpha: RemoteFloat?,
+  shown: Shown,
+  live: LiveNode,
+) {
+  val stroke = ring?.float("stroke") ?: 4f
+  val padding = ring?.float("padding") ?: 6f
+  val color = ring?.color("color") ?: 0xFFFFFFFF
+  val rounded = ring?.get("shape")?.trim().equals("roundRect", ignoreCase = true)
+  // The ring sits round the grown slot, about the slot's centre, the stroke inside its padding.
+  val growth = 1f + EDIT_HIGHLIGHT_GROWTH
+  val half = stroke / 2f
+  WatchFaceLiveGroup(
+    x = posed(box.x, poses) { it.x },
+    y = posed(box.y, poses) { it.y },
+    width = box.width,
+    height = box.height,
+    boxWidth = w,
+    boxHeight = h,
+    angle = live.number("angle", 0f),
+    pivotX = live.float("pivotX", 0.5f),
+    pivotY = live.float("pivotY", 0.5f),
+    scaleX = posed(1f, poses) { it.scale },
+    scaleY = posed(1f, poses) { it.scale },
+    alpha = alpha?.let { it * highlight } ?: highlight,
+    hiddenInAmbient = shown.hiddenInAmbient,
+    shownOnlyInAmbient = shown.shownOnlyInAmbient,
+  ) {
+    WatchFaceCanvas {
+      val paint = stroke(color, stroke)
+      if (rounded) {
+        val left = w / 2f - (w / 2f * growth + padding) + half
+        val top = h / 2f - (h / 2f * growth + padding) + half
+        val right = w - left
+        val bottom = h - top
+        val corner = minOf(right - left, bottom - top) / 4f
+        drawRoundRect(
+          paint,
+          RemoteOffset(left.rf, top.rf),
+          RemoteSize((right - left).rf, (bottom - top).rf),
+          RemoteCornerRadius(corner.rf, corner.rf),
+        )
+      } else {
+        val radius = maxOf(w, h) / 2f * growth + padding - half
+        drawCircle(paint, radius.rf, RemoteOffset((w / 2f).rf, (h / 2f).rf))
+      }
     }
   }
 }

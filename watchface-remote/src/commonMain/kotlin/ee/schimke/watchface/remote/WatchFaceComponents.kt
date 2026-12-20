@@ -486,6 +486,17 @@ public object WatchFaceComponents {
           "its cue (the slot's shape) shrinks into a badge in the card. WFF keeps the compact slot " +
           "and the cue at rest.",
       ),
+      Component(
+        "${REMOTE_PREFIX}edit-highlight",
+        "Edit highlight",
+        "Adaptive layout",
+        Support.REMOTE_ONLY_DROPPED_IN_WFF,
+        null,
+        "$PKG.WatchFaceStates.editingHighlight",
+        "How its complication slot is highlighted while a watch face editor focuses it: a ring " +
+          "round the slot as it grows. Every slot of a face that takes part in editing has the " +
+          "default ring; this restyles it.",
+      ),
     )
 
   /** The whole catalog: WFF's components, then Remote Compose's. */
