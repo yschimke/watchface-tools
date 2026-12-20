@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.21.0](https://github.com/yschimke/watchface-tools/compare/v0.20.0...v0.21.0) (2026-12-20)
+
+
+### Features
+
+* editing states, a focused slot's highlight and rc/edit-highlight ([#184](https://github.com/yschimke/watchface-tools/issues/184)) ([60a0aa5](https://github.com/yschimke/watchface-tools/commit/60a0aa51a1ed03009f6e9dd912a70a76794253f3))
+
+
+### Bug Fixes
+
+* a setting's editing pose works beside a session pose ([#187](https://github.com/yschimke/watchface-tools/issues/187)) ([a7c270c](https://github.com/yschimke/watchface-tools/commit/a7c270c175e7ba58dd9c6c4b678c3aa7dd0422ff))
+* **deps:** update dependency com.google.zxing:core to v3.6.0 ([#185](https://github.com/yschimke/watchface-tools/issues/185)) ([0fd524b](https://github.com/yschimke/watchface-tools/commit/0fd524b4a55d9f905726fecdbba608bb4023d381))
+
 ## [0.20.0](https://github.com/yschimke/watchface-tools/compare/v0.19.0...v0.20.0) (2026-12-19)
 
 
