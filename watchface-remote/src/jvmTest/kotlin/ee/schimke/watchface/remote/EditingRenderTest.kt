@@ -119,6 +119,45 @@ class EditingRenderTest {
     assertTrue(play(face, mapOf(setting to 1f)).at(125, 125).isNear(RED), "no session open")
   }
 
+  /** A 450 px group [id] holding a red square at ([x], 100), posed as [poses] say. */
+  private fun groupAt(id: String, x: Int, vararg poses: WatchFaceNode) =
+    WatchFaceNode(
+      id,
+      "wff/group",
+      mapOf("x" to "0", "y" to "0", "width" to "450", "height" to "450"),
+      mapOf(
+        "content" to
+          listOf(square("$id-red", x, 100, "#ffff0000")) +
+            poses.map { it.copy(id = "$id-${it.id}") },
+      ),
+    )
+
+  @Test
+  fun aSettingsPoseWorksBesideASessionPose() {
+    // Both: hidden for the session, shown again for setting 1. Setting only: hidden for setting 1.
+    // Session only: hidden for the whole session.
+    val face =
+      scene(
+        groupAt(
+          "both",
+          50,
+          pose("editing", "alpha" to "0"),
+          pose("editing.setting.1", "alpha" to "255"),
+        ),
+        groupAt("setting", 200, pose("editing.setting.1", "alpha" to "0")),
+        groupAt("session", 350, pose("editing", "alpha" to "0")),
+      )
+    val setting = WatchFaceStates.EDITING_SETTING
+    val zero = play(face, editing + (setting to 0f))
+    assertTrue(zero.at(75, 125).isNear(BLACK), "both: the session pose")
+    assertTrue(zero.at(225, 125).isNear(RED), "setting only: not its setting")
+    assertTrue(zero.at(375, 125).isNear(BLACK), "session only")
+    val one = play(face, editing + (setting to 1f))
+    assertTrue(one.at(75, 125).isNear(RED), "both: its setting's pose wins")
+    assertTrue(one.at(225, 125).isNear(BLACK), "setting only: its setting")
+    assertTrue(one.at(375, 125).isNear(BLACK), "session only: still the session's pose")
+  }
+
   @Test
   fun theFocusedSlotIsRingedAndOthersAreNot() {
     val face = scene(group(pose("editing", "alpha" to "128")), slot(2, 100), slot(3, 300))

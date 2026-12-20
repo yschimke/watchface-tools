@@ -176,8 +176,39 @@ public object WatchFaceStates {
    */
   public fun prioritized(vararg states: WatchFaceState): List<WatchFaceState> {
     val gated = mutableListOf<WatchFaceState>()
-    for (state in states) gated += WatchFaceState(state.id, state.progress, gated.toList())
+    for (state in states) {
+      // The editing states are one tier: the session and each setting are on together, so none
+      // holds another back (a node with both poses lets its setting's win, see [editingPoses]).
+      // Every state below them yields to them all.
+      val above = if (isEditing(state.id)) gated.filter { !isEditing(it.id) } else gated.toList()
+      gated += WatchFaceState(state.id, state.progress, above)
+    }
     return gated
+  }
+
+  /** Whether [id] is the editing session or one of its settings. */
+  internal fun isEditing(id: String): Boolean = id == EDITING_ID || editingSettingIndex(id) != null
+
+  /**
+   * [poses] as a node holding both a session pose and setting poses moves: its setting's pose
+   * replaces the session's while one of the node's own settings is on, rather than adding to it.
+   */
+  internal fun editingPoses(poses: List<WatchFacePose>): List<WatchFacePose> {
+    val settings = poses.map { it.state }.filter { editingSettingIndex(it.id) != null }
+    if (settings.isEmpty() || poses.none { it.state.id == EDITING_ID }) return poses
+    return poses.map { pose ->
+      if (pose.state.id != EDITING_ID) pose
+      else
+        WatchFacePose(
+          WatchFaceState(pose.state.id, pose.state.progress, pose.state.above + settings),
+          pose.x,
+          pose.y,
+          pose.scale,
+          pose.windowStart,
+          pose.windowEnd,
+          pose.alpha,
+        )
+    }
   }
 
   /** Complication slot of an [expandedId], or null for another id. */
