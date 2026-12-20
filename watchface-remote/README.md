@@ -206,6 +206,9 @@ is the registry of every `rc/…` component, these thirty, the primitives and th
 | `watchface.photos.<id>.<n>` (bitmap) | Photo `n` (0 the first) of those a design ships for `<id>` in `images`. With two or more and `change="TAP"`, the face shows the first and steps to the next on each tap of the photo, a counter the document keeps itself; a host may still replace each one. |
 | `watchface.inset.bottom` (face px) | The height of a strip the system claims at the bottom (media controls, a notification peek), 0 when none. Set the final height when the system's own animation starts and 0 when its exit starts, never values in between: the face animates the move itself. Drives the bottom-inset layout state. |
 | `watchface.complication.<slot>.expanded` (0 / 1) | 1 while complication slot `<slot>` shows an important update (a timer ending, a ride's ETA), then 0. Set it for the hold period and clear it when the update resolves; set at most one slot. Drives that slot's expanded layout state. |
+| `watchface.editing` (0 / 1) | 1 while a watch face editor has a session open on the face, 0 when it closes. While it is 1, clear any expanded slot; insets may stay 0. Drives the editing state, which outranks every other. |
+| `watchface.editing.slot` (slot id, or -1) | The complication slot the editor's user is focused on, -1 when none: that slot grows a little and a ring draws round it, cross-fading as the focus moves. |
+| `watchface.editing.setting` (index, or -1) | The user-style setting being edited, at the index the face publishes in `adaptive.json`'s `editing.settings`, -1 when none. Drives that setting's editing pose. |
 | `watchface.motion.reduced` (float) | 1 when the system asks for no animation: layout states land at once, as they do in ambient. |
 
 ## Adaptive layout
@@ -253,12 +256,21 @@ only the slots listed.
 {
   "insets": { "bottom": { "authored": 150, "max": 150, "durationMs": 250 } },
   "expandable": [ { "slot": 2, "durationMs": 450 } ],
-  "channels": ["inset.bottom", "complication.2.expanded"]
+  "editing": { "settings": ["style", "accent", "complications"], "durationMs": 300 },
+  "channels": ["editing", "editing.slot", "editing.setting", "inset.bottom", "complication.2.expanded"]
 }
 ```
 
-The editor's named values (`watchface.editing*`) are proposed in
-[`docs/design/adaptive-layout.md`](../docs/design/adaptive-layout.md) and not read yet.
+Editing outranks every other state. `WatchFaceStates.editing()` is on for the whole session, and
+`WatchFaceStates.editingSetting(i)` while the editor is on setting `i` (a 300 ms move by default),
+so a face can fade its hands while complications are edited, say; an editing pose fades or
+scales and leaves what is edited where it is. `WatchFaceStates.editingHighlight(slot)` is how far
+a slot is focused, 0..1, cross-fading over 250 ms as the focus moves. In a design, an
+`rc/state-variant` names `editing` or `editing.setting.<i>`, `rc/layout-states` lists the settings
+(`editingSettings`, comma-separated, by index) and `editingDurationMs`, and every complication slot
+of a face that takes part in editing grows by 8 % with a ring round it while focused; an
+`rc/edit-highlight` in the slot's variants restyles the ring (`shape`, `color`, `stroke`,
+`padding`). WFF draws its own highlight and plays the face at rest.
 
 ## Remote-Compose-only components
 

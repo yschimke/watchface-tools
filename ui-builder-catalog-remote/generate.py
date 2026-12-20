@@ -100,6 +100,12 @@ def adaptive():
       prop("expandedDurationMs", "integer",
            "How long the move into or out of an expanded complication slot takes, in ms (a host's "
            "`watchface.complication.<slot>.expanded`). Default `450`."),
+      prop("editingSettings", "string",
+           "The user-style settings a watch face editor steps through, comma-separated, in the order "
+           "of their indexes (`watchface.editing.setting`): `style, accent, complications`. Each "
+           "gets an `editing.setting.<index>` state. Published in `adaptive.json`."),
+      prop("editingDurationMs", "integer",
+           "How long the move into or out of an editing pose takes, in ms. Default `300`."),
     ],
     "The layout states the face supports and how they move. One per face; it draws nothing.",
   )
@@ -108,9 +114,11 @@ def adaptive():
     "WatchFacePose",
     [
       prop("state", "string",
-           "The layout state this pose is for. While several are on, the higher one wins: the inset, "
-           "then expanded slots by slot id.",
-           ["inset.bottom"] + [f"complication.{slot}.expanded" for slot in range(8)]),
+           "The layout state this pose is for. While several are on, the higher one wins: editing "
+           "(the session, then each setting by index), the inset, then expanded slots by slot id. "
+           "An editing pose fades or scales; it should not move what is being edited.",
+           ["editing"] + [f"editing.setting.{i}" for i in range(8)] + ["inset.bottom"]
+           + [f"complication.{slot}.expanded" for slot in range(8)]),
       prop("x", "number", "The parent's x in this state, px, as its own `x`. Default: its own x.",
            editor=number(-450, 900, 1)),
       prop("y", "number", "The parent's y in this state, px, as its own `y`. Default: its own y.",
@@ -153,18 +161,36 @@ def adaptive():
     "the card's corner, so the card reads as the slot it grew from. WFF keeps the compact slot and "
     "the cue at rest.",
   )
+  highlight = element(
+    "Edit highlight",
+    "WatchFaceStates.editingHighlight",
+    [
+      prop("shape", "string", "The ring's shape round the slot. Default `circle`.",
+           ["circle", "roundRect"]),
+      prop("color", "string", "The ring's colour. Default `#ffffffff`."),
+      prop("stroke", "number", "The ring's width, px. Default `4`.",
+           editor=number(1, 16, 0.5)),
+      prop("padding", "number", "How far outside the grown slot the ring sits, px. Default `6`.",
+           editor=number(0, 40, 1)),
+    ],
+    "How its complication slot is highlighted while a watch face editor focuses it "
+    "(`watchface.editing.slot`): a ring drawn round the slot as it grows by 8 %. Every slot of a "
+    "face that takes part in editing has the default ring; this restyles it. WFF draws its own.",
+  )
   expandable["slots"] = {
     "compact": {"acceptedTraits": ["WffDrawable"]},
     "expanded": {"acceptedTraits": ["WffDrawable"]},
     "cue": {"acceptedTraits": ["WffDrawable"]},
   }
-  for spec in (states, variant, expandable):
+  for spec in (states, variant, expandable, highlight):
     spec["group"] = ADAPTIVE_GROUP
     spec["traits"] = ["RemoteComposeOnly", "DroppedInWff"]
   states["traits"].insert(0, "WffDrawable")
   variant["traits"].insert(0, "WffVariant")
+  highlight["traits"].insert(0, "WffVariant")
   expandable["traits"].insert(0, "WffDrawable")
-  return {"rc/layout-states": states, "rc/state-variant": variant, "rc/expandable-slot": expandable}
+  return {"rc/layout-states": states, "rc/state-variant": variant, "rc/expandable-slot": expandable,
+          "rc/edit-highlight": highlight}
 
 
 def build():

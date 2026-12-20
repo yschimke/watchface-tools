@@ -5,6 +5,7 @@ package ee.schimke.watchface.remote
 import ee.schimke.composeai.rccreation.compose.state.RemoteEasing
 import ee.schimke.composeai.rccreation.compose.state.RemoteFloat
 import ee.schimke.composeai.rccreation.compose.state.RemoteTweenSpec
+import ee.schimke.composeai.rccreation.compose.state.abs
 import ee.schimke.composeai.rccreation.compose.state.clamp
 import ee.schimke.composeai.rccreation.compose.state.max
 import ee.schimke.composeai.rccreation.compose.state.rf
@@ -51,6 +52,32 @@ public object WatchFaceStates {
 
   /** The id of the [insetBottom] state. */
   public const val INSET_BOTTOM_ID: String = "inset.bottom"
+
+  /** 1 while the watch face editor has an editing session open on this face, 0 when it closes. */
+  public const val EDITING: String = "watchface.editing"
+
+  /** The complication slot the editor's user is focused on, or -1 when none is. */
+  public const val EDITING_SLOT: String = "watchface.editing.slot"
+
+  /**
+   * The user-style setting the editor is on, as the index the face publishes in `adaptive.json`'s
+   * `editing.settings`, or -1 when none is.
+   */
+  public const val EDITING_SETTING: String = "watchface.editing.setting"
+
+  /** The id of the [editing] state: the whole editing session, whatever setting is on. */
+  public const val EDITING_ID: String = "editing"
+
+  /** The id of the [editingSetting] state for the face's setting [index]. */
+  public fun editingSettingId(index: Int): String = "editing.setting.$index"
+
+  /** The default move into or out of an editing pose. */
+  public const val DEFAULT_EDITING_DURATION_MS: Int = 300
+
+  /**
+   * The default cross-fade of a slot's editing highlight: fast enough to follow a rotary scroll.
+   */
+  public const val DEFAULT_HIGHLIGHT_DURATION_MS: Int = 250
 
   /** The id of the [expanded] state for complication slot [slot]. */
   public fun expandedId(slot: Int): String = "complication.$slot.expanded"
@@ -99,6 +126,49 @@ public object WatchFaceStates {
   }
 
   /**
+   * The editing state: on while the editor has a session open ([EDITING] is 1), whatever setting is
+   * on. Poses in it hold for the whole session. The move takes [durationMillis], and lands at once
+   * under reduced motion or in ambient.
+   */
+  public fun editing(durationMillis: Int = DEFAULT_EDITING_DURATION_MS): WatchFaceState =
+    WatchFaceState(EDITING_ID, channel(editingOn(), durationMillis))
+
+  /**
+   * The face's user-style setting [index] being edited: on while a session is open with
+   * [EDITING_SETTING] at [index]. Moving from one setting to the next cross-fades their poses.
+   */
+  public fun editingSetting(
+    index: Int,
+    durationMillis: Int = DEFAULT_EDITING_DURATION_MS,
+  ): WatchFaceState {
+    require(index >= 0) { "an editing setting's index is 0 or more, not $index" }
+    val raw = editingOn() * isIndex(EDITING_SETTING, index)
+    return WatchFaceState(editingSettingId(index), channel(raw, durationMillis))
+  }
+
+  /**
+   * How far complication slot [slot] is highlighted for editing, 0..1: 1 while a session is open
+   * with the user focused on it ([EDITING_SLOT]). Moving the focus fades one slot's highlight out
+   * as the next fades in, over [durationMillis]; it lands at once under reduced motion or in
+   * ambient.
+   */
+  public fun editingHighlight(
+    slot: Int,
+    durationMillis: Int = DEFAULT_HIGHLIGHT_DURATION_MS,
+  ): RemoteFloat = channel(editingOn() * isIndex(EDITING_SLOT, slot), durationMillis)
+
+  private fun editingOn(): RemoteFloat =
+    clamp(RemoteFloat.createNamedRemoteFloat(EDITING, 0f), 0f, 1f)
+
+  /** 1 when the host's [name] holds [index], 0 when it holds another whole number (-1 included). */
+  private fun isIndex(name: String, index: Int): RemoteFloat =
+    clamp(abs(RemoteFloat.createNamedRemoteFloat(name, -1f) - index.toFloat()) * -1f + 1f, 0f, 1f)
+
+  /** The setting index of an [editingSettingId], or null for another id. */
+  internal fun editingSettingIndex(id: String): Int? =
+    id.removePrefix("editing.setting.").takeIf { it != id }?.toIntOrNull()?.takeIf { it >= 0 }
+
+  /**
    * [states], highest priority first, gated so at most one pose dominates: while a state is active,
    * every node yields it before moving into a lower one, even a node with no pose in it. An inset
    * arriving while a slot is expanded draws the slot's content back as the inset's comes in, so the
@@ -128,20 +198,29 @@ public object WatchFaceStates {
     insetBottom: Float = DEFAULT_INSET_BOTTOM,
     insetDurationMillis: Int = DEFAULT_INSET_DURATION_MS,
     expandedDurationMillis: Int = DEFAULT_EXPANDED_DURATION_MS,
+    editingDurationMillis: Int = DEFAULT_EDITING_DURATION_MS,
   ): WatchFaceState? =
     when (id) {
       INSET_BOTTOM_ID -> insetBottom(insetBottom, insetDurationMillis)
-      else -> expandedSlot(id)?.let { expanded(it, expandedDurationMillis) }
+      EDITING_ID -> editing(editingDurationMillis)
+      else ->
+        editingSettingIndex(id)?.let { editingSetting(it, editingDurationMillis) }
+          ?: expandedSlot(id)?.let { expanded(it, expandedDurationMillis) }
     }
 
   /**
-   * Where [id] ranks among a face's states, highest priority first: insets (the system's strip must
-   * stay clear), then expanded slots by slot id.
+   * Where [id] ranks among a face's states, highest priority first: editing (the session, then its
+   * settings by index), which the host keeps clear of every other state; then insets (the system's
+   * strip must stay clear); then expanded slots by slot id.
    */
   internal fun rank(id: String): Pair<Int, Int> =
     when (id) {
-      INSET_BOTTOM_ID -> 0 to 0
-      else -> expandedSlot(id)?.let { 1 to it } ?: (2 to 0)
+      EDITING_ID -> 0 to 0
+      INSET_BOTTOM_ID -> 1 to 0
+      else ->
+        editingSettingIndex(id)?.let { 0 to it + 1 }
+          ?: expandedSlot(id)?.let { 2 to it }
+          ?: (3 to 0)
     }
 
   /**

@@ -772,13 +772,17 @@ Checks:
   (`WatchFaceStates.expanded`, `WatchFaceStates.prioritized`; a design's states gate the inset
   above expanded slots). ~~`adaptive.json`~~: `WatchFaceAdaptive.of(design).toJson()`; the
   `editing` entry arrives with phase 3.
-- The validator's sampled mid-transition checks, minimum text size and ordering hints; the timeline
-  lane; the scrub preview variant.
+- ~~The validator's sampled mid-transition checks, minimum text size and ordering hints; the
+  timeline lane; the scrub preview variant~~: compose-ui-builder's `WatchFaceAdaptiveValidation`
+  and the rc-watchface Preview's timeline lane. The scrub needs no compiled variant: the Preview
+  sets the state's value with `watchface.motion.reduced` on, so the channel lands at once.
 
 **Phase 3: editing.**
 
-- The `watchface.editing*` channels, per-slot highlight floats, `rc/edit-highlight`, per-setting
-  poses.
+- ~~The `watchface.editing*` channels, per-slot highlight floats, `rc/edit-highlight`, per-setting
+  poses~~: `WatchFaceStates.editing`, `editingSetting(i)` and `editingHighlight(slot)`, ranked above
+  insets and expanded slots; `rc/edit-highlight`; `adaptive.json`'s `editing` entry. The ring keeps
+  its stroke width and fades in (rather than growing its stroke with the highlight).
 - The *Edit face* simulation. The host implementation in the face host or `push-app` editor.
 
 **Phase 4: polish.**
