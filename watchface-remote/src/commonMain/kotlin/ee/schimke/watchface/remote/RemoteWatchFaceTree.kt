@@ -224,9 +224,7 @@ private fun poses(node: WatchFaceNode, context: TreeContext): List<WatchFacePose
   node.slots.values
     .flatten()
     .filter { it.component == "rc/state-variant" }
-    .mapNotNull {
-      pose(it, context.props(it), context)
-    }
+    .mapNotNull { pose(it, context.props(it), context) }
 
 /** The pose an `rc/state-variant` describes, or null (with a note) when it names no known state. */
 private fun pose(variant: WatchFaceNode, props: Props, context: TreeContext): WatchFacePose? {

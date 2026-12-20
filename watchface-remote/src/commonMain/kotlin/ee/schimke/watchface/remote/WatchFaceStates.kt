@@ -176,9 +176,18 @@ public object WatchFaceStates {
    */
   public fun prioritized(vararg states: WatchFaceState): List<WatchFaceState> {
     val gated = mutableListOf<WatchFaceState>()
-    for (state in states) gated += WatchFaceState(state.id, state.progress, gated.toList())
+    for (state in states) {
+      // The editing states are one tier: the session and each setting are on together, so none
+      // holds another back (a node with both poses lets its setting's win, see [ranked]).
+      // Every state below them yields to them all.
+      val above = if (isEditing(state.id)) gated.filter { !isEditing(it.id) } else gated.toList()
+      gated += WatchFaceState(state.id, state.progress, above)
+    }
     return gated
   }
+
+  /** Whether [id] is the editing session or one of its settings. */
+  internal fun isEditing(id: String): Boolean = id == EDITING_ID || editingSettingIndex(id) != null
 
   /** Complication slot of an [expandedId], or null for another id. */
   internal fun expandedSlot(id: String): Int? =
@@ -272,12 +281,23 @@ public class WatchFacePose(
  * [WatchFaceStates.prioritized] set keep the poses' order.
  */
 private fun ranked(poses: List<WatchFacePose>): List<Pair<WatchFaceState, WatchFacePose?>> {
-  val order = LinkedHashMap<WatchFaceState, WatchFacePose?>()
+  // By id, so the same state reached as a pose and through another state's `above` is one entry.
+  val order = LinkedHashMap<String, Pair<WatchFaceState, WatchFacePose?>>()
   for (pose in poses) {
-    for (above in pose.state.above) if (above !in order) order[above] = null
-    if (order[pose.state] == null) order[pose.state] = pose
+    for (above in pose.state.above) order.getOrPut(above.id) { above to null }
+    if (order[pose.state.id]?.second == null) order[pose.state.id] = pose.state to pose
   }
-  return order.toList()
+  // The editing tier gates nothing within itself (see [WatchFaceStates.prioritized]); a node's own
+  // setting poses go before the session, so while one of them is on it replaces the session's pose
+  // rather than adding to it, and settings the node has no pose for go after it. Stable, so the
+  // other states keep their order.
+  return order.values.sortedBy { (state, pose) ->
+    when {
+      WatchFaceStates.editingSettingIndex(state.id) != null -> if (pose != null) 0 else 2
+      state.id == WatchFaceStates.EDITING_ID -> 1
+      else -> 3
+    }
+  }
 }
 
 /**
