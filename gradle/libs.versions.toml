@@ -1,6 +1,10 @@
 [versions]
 maven-publish = "0.37.0"
 kotlin = "2.5.0"
+# The Kotlin version the published modules are built for, so users aren't made to upgrade with us.
+# It follows AndroidX (Compose 1.13 targets 2.2); Kotlin 2.5 can't target anything older.
+kotlinCoreLibraries = "2.2.21"
+tapmoc = "0.5.0"
 ktfmt = "0.29.0"
 agp = "9.5.3"
 playPublisher = "4.1.2"
@@ -85,6 +89,7 @@ robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectr
 androidx-test-junit = { module = "androidx.test.ext:junit", version.ref = "androidxTest" }
 
 [plugins]
+tapmoc = { id = "com.gradleup.tapmoc", version.ref = "tapmoc" }
 maven-publish = { id = "com.vanniktech.maven.publish", version.ref = "maven-publish" }
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }

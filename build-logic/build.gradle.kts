@@ -7,6 +7,7 @@ dependencies {
   implementation(
     "com.vanniktech:gradle-maven-publish-plugin:${libs.versions.maven.publish.get()}"
   )
+  implementation("com.gradleup.tapmoc:tapmoc-gradle-plugin:${libs.versions.tapmoc.get()}")
 }
 
 gradlePlugin {

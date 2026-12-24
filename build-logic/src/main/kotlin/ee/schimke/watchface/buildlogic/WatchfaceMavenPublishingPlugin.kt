@@ -1,10 +1,16 @@
 package ee.schimke.watchface.buildlogic
 
+import com.gradleup.tapmoc.TapmocExtension
+import com.gradleup.tapmoc.configureKotlinCompatibility
 import com.vanniktech.maven.publish.MavenPublishBaseExtension
 import java.io.File
 import org.gradle.api.Plugin
 import org.gradle.api.Project
+import org.gradle.api.artifacts.VersionCatalogsExtension
 import org.gradle.kotlin.dsl.configure
+import org.gradle.kotlin.dsl.getByType
+import org.gradle.kotlin.dsl.withType
+import org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask
 
 /**
  * Publishes a module to Maven Central as `ee.schimke.watchface:<project name>`.
@@ -19,6 +25,7 @@ class WatchfaceMavenPublishingPlugin : Plugin<Project> {
     project.pluginManager.apply("com.vanniktech.maven.publish")
     project.group = WATCHFACE_GROUP
     project.version = project.publishedVersion()
+    project.configureKotlinFloor()
     project.afterEvaluate {
       configureWatchfacePublication(
         artifactId = project.name,
@@ -26,6 +33,27 @@ class WatchfaceMavenPublishingPlugin : Plugin<Project> {
         artifactDescription = project.description ?: error("${project.path}: set `description`"),
       )
     }
+  }
+}
+
+/**
+ * Builds this module for the Kotlin version in the catalog's `kotlinCoreLibraries`, and fails
+ * `check` when a dependency users would see needs a newer one.
+ */
+private fun Project.configureKotlinFloor() {
+  val floor =
+    extensions
+      .getByType<VersionCatalogsExtension>()
+      .named("libs")
+      .findVersion("kotlinCoreLibraries")
+      .get()
+      .requiredVersion
+  pluginManager.apply("com.gradleup.tapmoc")
+  configureKotlinCompatibility(version = floor)
+  extensions.configure<TapmocExtension> { checkDependencies() }
+  // Kotlin warns that the floor's language version is deprecated; targeting it is deliberate.
+  tasks.withType<KotlinCompilationTask<*>>().configureEach {
+    compilerOptions.freeCompilerArgs.add("-Xsuppress-version-warnings")
   }
 }
 
