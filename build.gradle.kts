@@ -7,6 +7,8 @@ plugins {
   alias(libs.plugins.kotlin.serialization) apply false
   // Loaded into the root scope so every publishing module shares the plugin's ClassLoader.
   alias(libs.plugins.maven.publish) apply false
+  // Likewise: its checks share one build service, whose class must come from one ClassLoader.
+  alias(libs.plugins.tapmoc) apply false
 }
 
 // The publish task path for each module this build publishes, as `<task>\t<module dir>` rows. The
