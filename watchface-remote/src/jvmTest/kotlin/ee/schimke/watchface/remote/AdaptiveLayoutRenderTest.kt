@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalTestApi::class, ExperimentalComposeUiApi::class)
+
 package ee.schimke.watchface.remote
 
 import androidx.compose.runtime.Composable
@@ -11,9 +13,9 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.unit.Density
+import de.infix.testBalloon.framework.core.testSuite
 import ee.schimke.composeai.rccreation.compose.state.rf
 import ee.schimke.composeai.rcplayer.runtime.RcNamedValue
-import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
@@ -24,95 +26,33 @@ import kotlinx.coroutines.runBlocking
  * tree. The host's value is set before the first frame here, so the document opens in the pose
  * (Remote Compose animates only later changes); the motion itself is the player's tween.
  */
-@OptIn(ExperimentalTestApi::class, ExperimentalComposeUiApi::class)
-class AdaptiveLayoutRenderTest {
-  private val size = 450
-
-  private fun capture(content: @Composable () -> Unit): ByteArray = runBlocking {
-    captureRemoteWatchFace(size) {
-      RemoteWatchFace(backgroundColor = 0xFF000000, clipCircle = false) { content() }
-    }
-  }
-
-  private fun play(bytes: ByteArray, values: Map<String, Float> = emptyMap()): ImageBitmap {
-    lateinit var image: ImageBitmap
-    runSkikoComposeUiTest(Size(size.toFloat(), size.toFloat()), Density(1f)) {
-      val named = mutableStateMapOf<String, RcNamedValue>()
-      values.forEach { (name, value) -> named["USER:$name"] = RcNamedValue.FloatValue(value) }
-      setContent { FrozenPlayer(bytes, named) }
-      waitForIdle()
-      image = onRoot().captureToImage()
-    }
-    return image
-  }
-
-  private fun inset(height: Float) = mapOf(WatchFaceStates.INSET_BOTTOM to height)
-
-  private fun ImageBitmap.isRed(x: Int, y: Int): Boolean {
-    val c = toPixelMap()[x, y]
-    return c.red > 0.8f && c.green < 0.2f && c.blue < 0.2f
-  }
-
-  private fun ImageBitmap.litIn(x: IntRange, y: IntRange): Int {
-    val pixels = toPixelMap()
-    var lit = 0
-    for (px in x) for (py in y) {
-      val c = pixels[px, py]
-      if (c.red + c.green + c.blue > 0.2f) lit++
-    }
-    return lit
-  }
-
-  @Composable
-  private fun Square() {
-    WatchFacePartDraw(WatchFaceShape.RECTANGLE, 0f, 0f, 50f, 50f, fill = WatchFacePaint.fill(RED))
-  }
-
-  /** A 50 x 50 square at (100, 300) that rises to y 150 in the bottom inset. */
-  private fun risingSquare(windowStart: Float = 0f) = capture {
-    val inset = WatchFaceStates.insetBottom()
-    WatchFaceGroup(
-      x = 100f,
-      y = 300f,
-      width = 50f,
-      height = 50f,
-      poses = listOf(WatchFacePose(inset, y = 150f, windowStart = windowStart)),
-    ) {
-      Square()
-    }
-  }
-
-  @Test
-  fun aGroupStaysAtRestWithoutAnInset() {
+val AdaptiveLayoutRenderTest by testSuite {
+  test("a group stays at rest without an inset") {
     val image = play(risingSquare())
     assertTrue(image.isRed(125, 325), "the square is at rest")
     assertTrue(!image.isRed(125, 175), "and not in its inset pose")
   }
 
-  @Test
-  fun aGroupMovesIntoItsPoseWhenTheHostClaimsTheBottom() {
+  test("a group moves into its pose when the host claims the bottom") {
     val image = play(risingSquare(), inset(150f))
     assertTrue(image.isRed(125, 175), "the square rose to its inset pose")
     assertTrue(!image.isRed(125, 325), "and left the strip")
   }
 
-  @Test
-  fun aSmallerInsetMovesTheGroupThatShareOfTheWay() {
+  test("a smaller inset moves the group that share of the way") {
     // Half the authored 150: stage 0.5, and smoothstep(0.5) is 0.5, so y = 225.
     val image = play(risingSquare(), inset(75f))
     assertTrue(image.isRed(125, 250), "the square is halfway")
     assertTrue(!image.isRed(125, 215) && !image.isRed(125, 285), "and only halfway")
   }
 
-  @Test
-  fun aPoseWaitsForItsWindow() {
+  test("a pose waits for its window") {
     // A window from 0.5: half the inset has not reached it, so the square is still at rest.
     val image = play(risingSquare(windowStart = 0.5f), inset(75f))
     assertTrue(image.isRed(125, 325), "the square waits for its window")
   }
 
-  @Test
-  fun aPoseFadesItsGroupOut() {
+  test("a pose fades its group out") {
     val faded = capture {
       val inset = WatchFaceStates.insetBottom()
       WatchFaceGroup(
@@ -131,16 +71,14 @@ class AdaptiveLayoutRenderTest {
     assertTrue(half.red in 0.3f..0.7f, "half faded halfway: ${half.red}")
   }
 
-  @Test
-  fun aDesignsStateVariantFadesItsGroup() {
+  test("a designs state variant fades its group") {
     val (bytes, notes) = treeFace(mapOf("state" to "inset.bottom", "alpha" to "0"))
     assertEquals(emptyList(), notes)
     assertTrue(play(bytes).isRed(125, 325), "opaque at rest")
     assertTrue(!play(bytes, inset(100f)).isRed(125, 325), "faded out in the inset")
   }
 
-  @Test
-  fun anEarlierStateHoldsALaterOneBack() {
+  test("an earlier state holds a later one back") {
     // Both states fully on: the first pose wins outright, and the second adds nothing.
     val first = WatchFaceState("first", 1f.rf)
     val second = WatchFaceState("second", 1f.rf)
@@ -162,32 +100,14 @@ class AdaptiveLayoutRenderTest {
     assertTrue(!image.isRed(125, 75) && !image.isRed(125, 325), "no blend past it")
   }
 
-  private fun expanded(slot: Int) = mapOf(WatchFaceStates.expandedName(slot) to 1f)
-
-  /** A square at (100, 300) that rises to y 150 while slot 2 is expanded, gated as [states] are. */
-  private fun expandingSquare(states: (WatchFaceState) -> WatchFaceState = { it }) = capture {
-    val expand = states(WatchFaceStates.expanded(slot = 2))
-    WatchFaceGroup(
-      x = 100f,
-      y = 300f,
-      width = 50f,
-      height = 50f,
-      poses = listOf(WatchFacePose(expand, y = 150f)),
-    ) {
-      Square()
-    }
-  }
-
-  @Test
-  fun aGroupMovesWhileItsSlotIsExpanded() {
+  test("a group moves while its slot is expanded") {
     val bytes = expandingSquare()
     assertTrue(play(bytes).isRed(125, 325), "at rest")
     assertTrue(play(bytes, expanded(2)).isRed(125, 175), "risen while slot 2 is expanded")
     assertTrue(play(bytes, expanded(3)).isRed(125, 325), "another slot's update leaves it be")
   }
 
-  @Test
-  fun anInsetOutranksAnExpandedSlotEvenWithoutAPose() {
+  test("an inset outranks an expanded slot even without a pose") {
     // The square has no inset pose, but an inset outranks slot 2: it yields, back to rest.
     val bytes = expandingSquare { expand ->
       WatchFaceStates.prioritized(WatchFaceStates.insetBottom(), expand)[1]
@@ -199,53 +119,7 @@ class AdaptiveLayoutRenderTest {
     )
   }
 
-  private fun scene(vararg content: WatchFaceNode) =
-    WatchFaceNode(
-      "scene",
-      "wff/scene",
-      mapOf("width" to "450", "height" to "450", "clipShape" to "NONE"),
-      mapOf("content" to content.toList()),
-    )
-
-  private fun treeFace(
-    vararg variants: Map<String, String>,
-  ): Pair<ByteArray, List<WatchFaceTreeNote>> {
-    val notes = mutableListOf<WatchFaceTreeNote>()
-    val root =
-      scene(
-        WatchFaceNode("states", "rc/layout-states", mapOf("insetBottom" to "100")),
-        WatchFaceNode(
-          "group",
-          "wff/group",
-          emptyMap(),
-          mapOf(
-            "content" to
-              listOf(
-                WatchFaceNode(
-                  "square",
-                  "wff/part-draw",
-                  mapOf(
-                    "shape" to "RECTANGLE",
-                    "x" to "100",
-                    "y" to "300",
-                    "width" to "50",
-                    "height" to "50",
-                    "fillColor" to "#ffff0000",
-                  ),
-                ),
-              ) +
-                variants.mapIndexed { i, variant ->
-                  WatchFaceNode("variant$i", "rc/state-variant", variant)
-                },
-          ),
-        ),
-      )
-    val bytes = runBlocking { captureRemoteWatchFace(root, size) { notes += it } }
-    return bytes to notes
-  }
-
-  @Test
-  fun aDesignsStateVariantMovesItsGroup() {
+  test("a designs state variant moves its group") {
     val (bytes, notes) = treeFace(mapOf("state" to "inset.bottom", "y" to "-150"))
     assertEquals(emptyList(), notes)
     // The design authors its pose for a 100 px strip, so 100 is the whole pose.
@@ -254,16 +128,14 @@ class AdaptiveLayoutRenderTest {
     assertTrue(play(bytes).isRed(125, 325), "and rests where it was drawn")
   }
 
-  @Test
-  fun aDesignsStateVariantMovesItsGroupWhileItsSlotIsExpanded() {
+  test("a designs state variant moves its group while its slot is expanded") {
     val (bytes, notes) = treeFace(mapOf("state" to "complication.2.expanded", "y" to "-150"))
     assertEquals(emptyList(), notes)
     assertTrue(play(bytes, expanded(2)).isRed(125, 175), "the group rose by its pose")
     assertTrue(play(bytes).isRed(125, 325), "and rests where it was drawn")
   }
 
-  @Test
-  fun aDesignsInsetOutranksItsExpandedSlot() {
+  test("a designs inset outranks its expanded slot") {
     // Slot 2's pose is listed first, but an inset ranks above an expanded slot: with both on, the
     // group takes its inset pose alone.
     val (bytes, notes) =
@@ -278,15 +150,13 @@ class AdaptiveLayoutRenderTest {
     assertTrue(!both.isRed(125, 75) && !both.isRed(125, 325), "with no blend of the two")
   }
 
-  @Test
-  fun aStateVariantForAnUnknownStateIsNoted() {
+  test("a state variant for an unknown state is noted") {
     val (bytes, notes) = treeFace(mapOf("state" to "expanded.2", "y" to "-150"))
     assertEquals(listOf("no layout state `expanded.2`"), notes.map { it.message }.distinct())
     assertTrue(play(bytes, inset(100f)).isRed(125, 325), "the group stays at rest")
   }
 
-  @Test
-  fun theAdaptiveTemplateClearsTheBottomStrip() {
+  test("the adaptive template clears the bottom strip") {
     val notes = mutableListOf<WatchFaceTreeNote>()
     val design = designTree(remoteCatalogDir.resolve("ui-builder/designs/adaptive-watch-face.json"))
     val bytes = runBlocking { captureRemoteWatchFace(design, size) { notes += it } }
@@ -300,8 +170,123 @@ class AdaptiveLayoutRenderTest {
     assertEquals(0, inset.litIn(strip.first, strip.second), "nothing is left in the strip")
     assertTrue(inset.litIn(160..290, 222..292) > 100, "the card rose above it")
   }
+}
 
-  private companion object {
-    const val RED = 0xFFFF0000
+private val size = 450
+
+private fun capture(content: @Composable () -> Unit): ByteArray = runBlocking {
+  captureRemoteWatchFace(size) {
+    RemoteWatchFace(backgroundColor = 0xFF000000, clipCircle = false) { content() }
   }
 }
+
+private fun play(bytes: ByteArray, values: Map<String, Float> = emptyMap()): ImageBitmap {
+  lateinit var image: ImageBitmap
+  runSkikoComposeUiTest(Size(size.toFloat(), size.toFloat()), Density(1f)) {
+    val named = mutableStateMapOf<String, RcNamedValue>()
+    values.forEach { (name, value) -> named["USER:$name"] = RcNamedValue.FloatValue(value) }
+    setContent { FrozenPlayer(bytes, named) }
+    waitForIdle()
+    image = onRoot().captureToImage()
+  }
+  return image
+}
+
+private fun inset(height: Float) = mapOf(WatchFaceStates.INSET_BOTTOM to height)
+
+private fun ImageBitmap.isRed(x: Int, y: Int): Boolean {
+  val c = toPixelMap()[x, y]
+  return c.red > 0.8f && c.green < 0.2f && c.blue < 0.2f
+}
+
+private fun ImageBitmap.litIn(x: IntRange, y: IntRange): Int {
+  val pixels = toPixelMap()
+  var lit = 0
+  for (px in x) for (py in y) {
+    val c = pixels[px, py]
+    if (c.red + c.green + c.blue > 0.2f) lit++
+  }
+  return lit
+}
+
+@Composable
+private fun Square() {
+  WatchFacePartDraw(WatchFaceShape.RECTANGLE, 0f, 0f, 50f, 50f, fill = WatchFacePaint.fill(RED))
+}
+
+/** A 50 x 50 square at (100, 300) that rises to y 150 in the bottom inset. */
+private fun risingSquare(windowStart: Float = 0f) = capture {
+  val inset = WatchFaceStates.insetBottom()
+  WatchFaceGroup(
+    x = 100f,
+    y = 300f,
+    width = 50f,
+    height = 50f,
+    poses = listOf(WatchFacePose(inset, y = 150f, windowStart = windowStart)),
+  ) {
+    Square()
+  }
+}
+
+private fun expanded(slot: Int) = mapOf(WatchFaceStates.expandedName(slot) to 1f)
+
+/** A square at (100, 300) that rises to y 150 while slot 2 is expanded, gated as [states] are. */
+private fun expandingSquare(states: (WatchFaceState) -> WatchFaceState = { it }) = capture {
+  val expand = states(WatchFaceStates.expanded(slot = 2))
+  WatchFaceGroup(
+    x = 100f,
+    y = 300f,
+    width = 50f,
+    height = 50f,
+    poses = listOf(WatchFacePose(expand, y = 150f)),
+  ) {
+    Square()
+  }
+}
+
+private fun scene(vararg content: WatchFaceNode) =
+  WatchFaceNode(
+    "scene",
+    "wff/scene",
+    mapOf("width" to "450", "height" to "450", "clipShape" to "NONE"),
+    mapOf("content" to content.toList()),
+  )
+
+private fun treeFace(
+  vararg variants: Map<String, String>,
+): Pair<ByteArray, List<WatchFaceTreeNote>> {
+  val notes = mutableListOf<WatchFaceTreeNote>()
+  val root =
+    scene(
+      WatchFaceNode("states", "rc/layout-states", mapOf("insetBottom" to "100")),
+      WatchFaceNode(
+        "group",
+        "wff/group",
+        emptyMap(),
+        mapOf(
+          "content" to
+            listOf(
+              WatchFaceNode(
+                "square",
+                "wff/part-draw",
+                mapOf(
+                  "shape" to "RECTANGLE",
+                  "x" to "100",
+                  "y" to "300",
+                  "width" to "50",
+                  "height" to "50",
+                  "fillColor" to "#ffff0000",
+                ),
+              ),
+            ) +
+              variants.mapIndexed { i, variant ->
+                WatchFaceNode("variant$i", "rc/state-variant", variant)
+              },
+        ),
+      ),
+    )
+  val bytes = runBlocking { captureRemoteWatchFace(root, size) { notes += it } }
+  return bytes to notes
+}
+
+private const val RED = 0xFFFF0000

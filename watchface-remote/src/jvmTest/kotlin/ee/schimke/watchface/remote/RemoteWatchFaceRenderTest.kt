@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalTestApi::class, ExperimentalComposeUiApi::class)
+
 package ee.schimke.watchface.remote
 
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -10,8 +12,8 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.unit.Density
+import de.infix.testBalloon.framework.core.testSuite
 import java.io.File
-import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
@@ -22,48 +24,8 @@ import org.jetbrains.skia.Image
  * Captures faces to `.rc` and plays them with rc-players' CMP player: the WFF templates straight
  * from their UI Builder design JSON (no WFF XML anywhere), and a face only Remote Compose can draw.
  */
-@OptIn(ExperimentalTestApi::class, ExperimentalComposeUiApi::class)
-class RemoteWatchFaceRenderTest {
-  private val size = 450
-
-  private fun play(bytes: ByteArray): ImageBitmap {
-    lateinit var image: ImageBitmap
-    runSkikoComposeUiTest(Size(size.toFloat(), size.toFloat()), Density(1f)) {
-      setContent { FrozenPlayer(bytes) }
-      waitForIdle()
-      image = onRoot().captureToImage()
-    }
-    return image
-  }
-
-  private fun ImageBitmap.distinctColours(): Int {
-    val map = toPixelMap()
-    return (0 until height step 3)
-      .flatMap { y -> (0 until width step 3).map { x -> map[x, y] } }
-      .distinct()
-      .size
-  }
-
-  private fun ImageBitmap.at(x: Int, y: Int) = toPixelMap()[x, y]
-
-  private fun save(name: String, image: ImageBitmap) {
-    val dir = System.getProperty("watchface.remote.renders") ?: return
-    val png = Image.makeFromBitmap(image.asSkiaBitmap()).encodeToData(EncodedImageFormat.PNG)!!
-    File(dir).apply { mkdirs() }.resolve("$name.png").writeBytes(png.bytes)
-  }
-
-  private fun template(
-    name: String,
-    dir: File = catalogDir,
-  ): Pair<ByteArray, List<WatchFaceTreeNote>> {
-    val notes = mutableListOf<WatchFaceTreeNote>()
-    val tree = designTree(dir.resolve("ui-builder/designs/$name.json"))
-    val bytes = runBlocking { captureRemoteWatchFace(tree, size) { notes += it } }
-    return bytes to notes
-  }
-
-  @Test
-  fun theAnalogTemplatePlaysWithoutWffXml() {
+val RemoteWatchFaceRenderTest by testSuite {
+  test("the analog template plays without wff xml") {
     val (bytes, notes) = template("analog-watch-face")
     val image = play(bytes)
     save("analog-watch-face", image)
@@ -74,8 +36,7 @@ class RemoteWatchFaceRenderTest {
     assertTrue(notes.none { it.message.contains("unknown") }, "$notes")
   }
 
-  @Test
-  fun theDigitalTemplatePlaysWithoutWffXml() {
+  test("the digital template plays without wff xml") {
     val (bytes, notes) = template("digital-watch-face")
     val image = play(bytes)
     save("digital-watch-face", image)
@@ -86,8 +47,7 @@ class RemoteWatchFaceRenderTest {
     assertTrue(notes.none { it.message.contains("unknown") }, "$notes")
   }
 
-  @Test
-  fun theRemoteTemplateMixesWffAndRemoteOnlyComponents() {
+  test("the remote template mixes wff and remote only components") {
     val (bytes, notes) = template("remote-watch-face", remoteCatalogDir)
     val image = play(bytes)
     save("remote-watch-face-template", image)
@@ -95,8 +55,7 @@ class RemoteWatchFaceRenderTest {
     assertTrue(notes.none { it.message.contains("unknown") }, "$notes")
   }
 
-  @Test
-  fun aRemoteOnlyFacePlays() {
+  test("a remote only face plays") {
     val bytes = runBlocking {
       captureRemoteWatchFace(size) {
         RemoteWatchFace(backgroundColor = 0xFF101418) {
@@ -135,21 +94,7 @@ class RemoteWatchFaceRenderTest {
     assertTrue(step.green > step.red, "no step progress ring at 3 o'clock: $step")
   }
 
-  private fun scene(vararg content: WatchFaceNode) =
-    WatchFaceNode(
-      "scene",
-      "wff/scene",
-      mapOf("width" to "450", "height" to "450", "clipShape" to "NONE"),
-      mapOf("content" to content.toList()),
-    )
-
-  private fun playTree(root: WatchFaceNode): ImageBitmap =
-    play(runBlocking { captureRemoteWatchFace(root, size) })
-
-  private fun ImageBitmap.isRed(x: Int, y: Int) = at(x, y).let { it.red > 0.8f && it.green < 0.2f }
-
-  @Test
-  fun aPartTurnsAroundItsOwnPivot() {
+  test("a part turns around its own pivot") {
     // A 100 x 20 bar at (300, 200) turned 90 degrees on its own centre (350, 210) stands upright.
     val part =
       WatchFaceNode(
@@ -170,8 +115,7 @@ class RemoteWatchFaceRenderTest {
     assertTrue(!image.isRed(310, 210), "the bar still lies flat")
   }
 
-  @Test
-  fun aPartWithoutASizeFillsItsEnclosingBox() {
+  test("a part without a size fills its enclosing box") {
     val part =
       WatchFaceNode(
         "fill",
@@ -190,8 +134,7 @@ class RemoteWatchFaceRenderTest {
     assertTrue(!image.isRed(350, 350), "the sizeless part overflowed its group")
   }
 
-  @Test
-  fun aCounterClockwiseArcSweepsTheOtherWay() {
+  test("a counter clockwise arc sweeps the other way") {
     // 0 to 90 counter-clockwise is the long way round, through nine o'clock and not three.
     val arc =
       WatchFaceNode(
@@ -216,8 +159,7 @@ class RemoteWatchFaceRenderTest {
     assertTrue(!image.isRed(359, 91), "the arc took the short way, through half past one")
   }
 
-  @Test
-  fun aTransparentPartDrawsNothing() {
+  test("a transparent part draws nothing") {
     val part =
       WatchFaceNode(
         "hidden",
@@ -235,8 +177,7 @@ class RemoteWatchFaceRenderTest {
     assertTrue(!playTree(scene(part)).isRed(225, 225), "an alpha 0 part was drawn")
   }
 
-  @Test
-  fun anInlineArcKeepsItsOwnBox() {
+  test("an inline arc keeps its own box") {
     // A 100 x 100 arc centred at (50, 50) of a part at (300, 300): its ring stays near (350, 300),
     // not on the part's 450 box.
     val arc =
@@ -261,8 +202,7 @@ class RemoteWatchFaceRenderTest {
     assertTrue(image.isRed(350, 305), "the arc is not in its own box")
   }
 
-  @Test
-  fun ambientOnlyContentIsHiddenInInteractiveMode() {
+  test("ambient only content is hidden in interactive mode") {
     // alpha 0 with an AMBIENT variant raising it: WFF's ambient-only text. Played interactive.
     val variant =
       WatchFaceNode(
@@ -288,8 +228,7 @@ class RemoteWatchFaceRenderTest {
     assertTrue(!playTree(scene(part)).isRed(225, 225), "ambient-only content shows interactive")
   }
 
-  @Test
-  fun aConfigurationWhoseDefaultHasNoBranchDrawsNothing() {
+  test("a configuration whose default has no branch draws nothing") {
     val shown =
       WatchFaceNode(
         "red",
@@ -326,8 +265,7 @@ class RemoteWatchFaceRenderTest {
     assertTrue(!playTree(root).isRed(225, 225), "the TRUE branch drew though the default is FALSE")
   }
 
-  @Test
-  fun anOmittedDefaultIsResolvedFromItsDeclaration() {
+  test("an omitted default is resolved from its declaration") {
     fun fill(id: String, color: String) =
       WatchFaceNode(id, "wff/part-draw", mapOf("shape" to "rectangle", "fillColor" to color))
     fun branch(component: String, id: String, color: String) =
@@ -385,8 +323,7 @@ class RemoteWatchFaceRenderTest {
     assertTrue(pixel.green > 0.8f && pixel.red < 0.2f, "not the first declared option: $pixel")
   }
 
-  @Test
-  fun aDigitalClockWithoutASizeCentresItsTextInItsGroup() {
+  test("a digital clock without a size centres its text in its group") {
     // A 200 x 100 group at (0, 0): the clock's text centres at (100, 50), not the face's centre.
     val text =
       WatchFaceNode(
@@ -409,8 +346,7 @@ class RemoteWatchFaceRenderTest {
     assertTrue(!image.isRed(225, 225), "the text sits at the face's centre")
   }
 
-  @Test
-  fun aTransparentClockHandDrawsNothing() {
+  test("a transparent clock hand draws nothing") {
     val hand =
       WatchFaceNode(
         "h",
@@ -429,8 +365,7 @@ class RemoteWatchFaceRenderTest {
     assertTrue(!playTree(scene(clock)).isRed(225, 225), "an alpha 0 hand was drawn")
   }
 
-  @Test
-  fun aHalfTransparentGroupFadesItsChildren() {
+  test("a half transparent group fades its children") {
     val part =
       WatchFaceNode(
         "red",
@@ -448,8 +383,7 @@ class RemoteWatchFaceRenderTest {
     assertTrue(red in 0.35f..0.65f, "the group's alpha 128 was not applied: red $red")
   }
 
-  @Test
-  fun complicationTextInsideAGroupStillReadsItsSlot() {
+  test("complication text inside a group still reads its slot") {
     val text =
       WatchFaceNode(
         "label",
@@ -474,8 +408,7 @@ class RemoteWatchFaceRenderTest {
     )
   }
 
-  @Test
-  fun startAndEndAlignedTextStayInsideTheirBox() {
+  test("start and end aligned text stay inside their box") {
     // A box from x 100 to 350: START text begins at 100, END text ends at 350.
     fun text(id: String, align: String, y: String) =
       WatchFaceNode(
@@ -501,8 +434,7 @@ class RemoteWatchFaceRenderTest {
     assertTrue(end.isNotEmpty() && end.max() <= 355 && end.min() > 150, "END: $end")
   }
 
-  @Test
-  fun aTransparentOrAmbientOnlyComplicationSlotIsHidden() {
+  test("a transparent or ambient only complication slot is hidden") {
     fun slot(id: String, alpha: String, vararg variants: WatchFaceNode): WatchFaceNode {
       val red =
         WatchFaceNode(
@@ -532,8 +464,7 @@ class RemoteWatchFaceRenderTest {
     )
   }
 
-  @Test
-  fun aRotationTransformReplacesTheStaticAngleUnlessItIsBy() {
+  test("a rotation transform replaces the static angle unless it is by") {
     // A 10 x 200 bar standing on the centre, angle 90, following the ticking second hand. The
     // clock is frozen at :32, so the hand reads 192 degrees: TO (the default) points it down,
     // slightly left of 6 o'clock; BY adds the 90 and points it left, above 9 o'clock.
@@ -571,8 +502,7 @@ class RemoteWatchFaceRenderTest {
     assertTrue(by.isRed(78, 194) && !by.isRed(194, 372), "BY dropped the static angle")
   }
 
-  @Test
-  fun aByRotationAddsToTheRotationBeforeIt() {
+  test("a by rotation adds to the rotation before it") {
     // The hand follows the ticking second (192 degrees at :32), then adds the minute (about
     // 51 degrees at 10:08:32): about 243 degrees, pointing down-left of 9 o'clock.
     val second =
@@ -608,8 +538,7 @@ class RemoteWatchFaceRenderTest {
     assertTrue(!image.isRed(342, 131), "only the minute rotation was drawn")
   }
 
-  @Test
-  fun aComplicationIsClippedToItsStatedBoundingBox() {
+  test("a complication is clipped to its stated bounding box") {
     val red =
       WatchFaceNode(
         "red",
@@ -636,8 +565,7 @@ class RemoteWatchFaceRenderTest {
     assertTrue(!image.isRed(120, 225) && !image.isRed(300, 225), "drawn past the bounding box")
   }
 
-  @Test
-  fun aSlotDrawsTheLayoutForItsDefaultType() {
+  test("a slot draws the layout for its default type") {
     fun layout(type: String, color: String) =
       WatchFaceNode(
         "body-$type",
@@ -675,8 +603,7 @@ class RemoteWatchFaceRenderTest {
     assertTrue(playTree(scene(slot("EMPTY"))).isRed(225, 225), "the EMPTY layout was not drawn")
   }
 
-  @Test
-  fun aComplicationSlotTurnsByItsOwnAngle() {
+  test("a complication slot turns by its own angle") {
     val red =
       WatchFaceNode(
         "red",
@@ -696,8 +623,7 @@ class RemoteWatchFaceRenderTest {
     assertTrue(!image.isRed(120, 225), "the slot still lies flat")
   }
 
-  @Test
-  fun aShapeWithoutATypeIsAnEllipse() {
+  test("a shape without a type is an ellipse") {
     val fill = WatchFaceNode("f", "wff/fill", mapOf("color" to "#ffff0000"))
     val shape =
       WatchFaceNode(
@@ -718,8 +644,7 @@ class RemoteWatchFaceRenderTest {
     assertTrue(!image.isRed(105, 105), "the untyped shape is not an ellipse")
   }
 
-  @Test
-  fun aComplicationsDrawingIsClippedToItsSlot() {
+  test("a complications drawing is clipped to its slot") {
     // A slot from x 100 to 350 whose drawing runs from x 0 to 450.
     val wide =
       WatchFaceNode(
@@ -747,8 +672,7 @@ class RemoteWatchFaceRenderTest {
     assertTrue(!image.isRed(50, 225) && !image.isRed(400, 225), "the drawing left its slot")
   }
 
-  @Test
-  fun aClocksVariantIsNotDrawnAsExtraTimeText() {
+  test("a clocks variant is not drawn as extra time text") {
     val text =
       WatchFaceNode(
         "t",
@@ -770,8 +694,7 @@ class RemoteWatchFaceRenderTest {
     assertTrue(white == 0, "a variant was drawn as time text: $white white pixels")
   }
 
-  @Test
-  fun aTextWithOnlyParametersShowsItsFirstParameter() {
+  test("a text with only parameters shows its first parameter") {
     val label =
       WatchFaceNode(
         "label",
@@ -794,8 +717,7 @@ class RemoteWatchFaceRenderTest {
     assertTrue(red > 20, "the parameter-only text drew nothing")
   }
 
-  @Test
-  fun formattedAndEscapedTemplateSpecifiersAreFilled() {
+  test("formatted and escaped template specifiers are filled") {
     // At the frozen 10:08, "%02d:%02d" reads "10:08" and "100%%" reads "100%".
     fun label(text: String, parameters: String? = null) =
       WatchFaceNode(
@@ -834,8 +756,7 @@ class RemoteWatchFaceRenderTest {
     )
   }
 
-  @Test
-  fun textIsClippedToItsBox() {
+  test("text is clipped to its box") {
     // 60 px text in a 100 x 20 box: nothing may spill above or below it.
     val label =
       WatchFaceNode(
@@ -864,8 +785,7 @@ class RemoteWatchFaceRenderTest {
     assertTrue(outside == 0, "the text spilled out of its box: $outside pixels")
   }
 
-  @Test
-  fun aNoneShapeDrawsNothingAndAGradientIsNoted() {
+  test("a none shape draws nothing and a gradient is noted") {
     val blank =
       WatchFaceNode("blank", "wff/part-draw", mapOf("shape" to "none", "fillColor" to "#ffff0000"))
     assertTrue(!playTree(scene(blank)).isRed(225, 225), "a none shape was drawn")
@@ -901,3 +821,54 @@ class RemoteWatchFaceRenderTest {
     assertTrue(notes.none { it.nodeId == "s" }, "the shape's expression was not played: $notes")
   }
 }
+
+private val size = 450
+
+private fun play(bytes: ByteArray): ImageBitmap {
+  lateinit var image: ImageBitmap
+  runSkikoComposeUiTest(Size(size.toFloat(), size.toFloat()), Density(1f)) {
+    setContent { FrozenPlayer(bytes) }
+    waitForIdle()
+    image = onRoot().captureToImage()
+  }
+  return image
+}
+
+private fun ImageBitmap.distinctColours(): Int {
+  val map = toPixelMap()
+  return (0 until height step 3)
+    .flatMap { y -> (0 until width step 3).map { x -> map[x, y] } }
+    .distinct()
+    .size
+}
+
+private fun ImageBitmap.at(x: Int, y: Int) = toPixelMap()[x, y]
+
+private fun save(name: String, image: ImageBitmap) {
+  val dir = System.getProperty("watchface.remote.renders") ?: return
+  val png = Image.makeFromBitmap(image.asSkiaBitmap()).encodeToData(EncodedImageFormat.PNG)!!
+  File(dir).apply { mkdirs() }.resolve("$name.png").writeBytes(png.bytes)
+}
+
+private fun template(
+  name: String,
+  dir: File = catalogDir,
+): Pair<ByteArray, List<WatchFaceTreeNote>> {
+  val notes = mutableListOf<WatchFaceTreeNote>()
+  val tree = designTree(dir.resolve("ui-builder/designs/$name.json"))
+  val bytes = runBlocking { captureRemoteWatchFace(tree, size) { notes += it } }
+  return bytes to notes
+}
+
+private fun scene(vararg content: WatchFaceNode) =
+  WatchFaceNode(
+    "scene",
+    "wff/scene",
+    mapOf("width" to "450", "height" to "450", "clipShape" to "NONE"),
+    mapOf("content" to content.toList()),
+  )
+
+private fun playTree(root: WatchFaceNode): ImageBitmap =
+  play(runBlocking { captureRemoteWatchFace(root, size) })
+
+private fun ImageBitmap.isRed(x: Int, y: Int) = at(x, y).let { it.red > 0.8f && it.green < 0.2f }

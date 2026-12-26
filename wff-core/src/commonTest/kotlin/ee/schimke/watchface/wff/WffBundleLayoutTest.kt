@@ -1,12 +1,11 @@
 package ee.schimke.watchface.wff
 
-import kotlin.test.Test
+import de.infix.testBalloon.framework.core.testSuite
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-class WffBundleLayoutTest {
-  @Test
-  fun producesExpectedPaths() {
+val WffBundleLayoutTest by testSuite {
+  test("produces expected paths") {
     val face = WffXmlParser.parse("""<WatchFace width="450" height="450"><Scene/></WatchFace>""")
     val bundle =
       WffBundle(
@@ -53,8 +52,7 @@ class WffBundleLayoutTest {
     assertTrue(strings.contains(">A &amp; co</string>"))
   }
 
-  @Test
-  fun watchFaceInfoRoundTripsThroughModel() {
+  test("watch face info round trips through model") {
     val xml =
       """<WatchFaceInfo><Preview value="@drawable/p"/><Editable value="false"/><Other value="x"/></WatchFaceInfo>"""
     val info = WffWatchFaceInfo.fromDocument(WffXmlParser.parse(xml))
@@ -64,8 +62,7 @@ class WffBundleLayoutTest {
     assertEquals(info, WffWatchFaceInfo.fromDocument(info.toDocument()))
   }
 
-  @Test
-  fun androidStringsAreEscaped() {
+  test("android strings are escaped") {
     assertEquals("It\\'s \\\"on\\\"", WffBundleLayout.androidStringEscape("It's \"on\""))
     assertEquals("\\@home", WffBundleLayout.androidStringEscape("@home"))
     assertEquals("a@b\\nc", WffBundleLayout.androidStringEscape("a@b\nc"))
@@ -78,8 +75,7 @@ class WffBundleLayoutTest {
    * 2 = Wear OS 5 = API 34, 3 = Wear OS 5.1 = API 35, 4 = Wear OS 6 = API 36. Version 5 is not in
    * Google's table; 36 is an assumption (see `WffBundleLayout.minSdkFor`).
    */
-  @Test
-  fun minSdkTableMatchesGoogleVersionTable() {
+  test("min sdk table matches google version table") {
     assertEquals(33, WffBundleLayout.minSdkFor(WffVersion.V1))
     assertEquals(34, WffBundleLayout.minSdkFor(WffVersion.V2))
     assertEquals(35, WffBundleLayout.minSdkFor(WffVersion.V3))

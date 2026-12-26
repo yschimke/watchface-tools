@@ -3,6 +3,7 @@ plugins {
   alias(libs.plugins.kotlin.compose)
   alias(libs.plugins.kotlin.serialization)
   alias(libs.plugins.ktfmt)
+  alias(libs.plugins.testballoon)
 }
 
 ktfmt { googleStyle() }
@@ -79,6 +80,9 @@ dependencies {
   implementation(libs.kotlinx.coroutines.android)
 
   testImplementation(libs.kotlin.test.junit)
+  testImplementation(libs.junit4)
+  testImplementation(libs.testballoon.framework.core)
+  testImplementation(libs.testballoon.robolectric)
   testImplementation(libs.kotlinx.coroutines.test)
   testImplementation(libs.okhttp.mockwebserver)
   testImplementation(libs.robolectric)

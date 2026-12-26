@@ -1,13 +1,12 @@
 package ee.schimke.watchface.wff
 
-import kotlin.test.Test
+import de.infix.testBalloon.framework.core.testSuite
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-class WatchFacePixelMetricsTest {
-  @Test
-  fun ambientOprRespectsCircularMaskAndWoP7Threshold() {
+val WatchFacePixelMetricsTest by testSuite {
+  test("ambient opr respects circular mask and wo P7 threshold") {
     val w = 10
     val h = 10
     val black = IntArray(w * h) { 0xFF000000.toInt() }
@@ -42,8 +41,7 @@ class WatchFacePixelMetricsTest {
     assertTrue(brightReport.averageLuminance > 0.15)
   }
 
-  @Test
-  fun burnInCountsOnlyPixelsLitAcrossAllFrames() {
+  test("burn in counts only pixels lit across all frames") {
     val w = 4
     val h = 4
     val frame1 = IntArray(w * h) { 0xFF000000.toInt() }
@@ -63,8 +61,7 @@ class WatchFacePixelMetricsTest {
     assertEquals(2.0 / 16.0, report.averageOnPixelRatio)
   }
 
-  @Test
-  fun frameDiffComputesDirtyPixelsAndTightBoundingBox() {
+  test("frame diff computes dirty pixels and tight bounding box") {
     val w = 10
     val h = 10
     val prev = IntArray(w * h) { 0xFF000000.toInt() }

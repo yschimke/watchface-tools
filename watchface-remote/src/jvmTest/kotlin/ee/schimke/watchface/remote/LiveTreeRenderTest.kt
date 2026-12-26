@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalTestApi::class)
+
 package ee.schimke.watchface.remote
 
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,6 +20,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.unit.Density
+import de.infix.testBalloon.framework.core.testSuite
 import ee.schimke.composeai.rcplayer.compose.LocalRcAnimationClock
 import ee.schimke.composeai.rcplayer.compose.LocalRcTimeSource
 import ee.schimke.composeai.rcplayer.compose.RcAnimationClock
@@ -25,7 +28,6 @@ import ee.schimke.composeai.rcplayer.compose.RcComposePlayer
 import ee.schimke.composeai.rcplayer.runtime.RcNamedValue
 import ee.schimke.composeai.rcplayer.runtime.RcTimeSnapshot
 import ee.schimke.composeai.rcplayer.runtime.RcTimeSource
-import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
@@ -35,124 +37,15 @@ import kotlinx.coroutines.runBlocking
  * conditions, user configurations, ambient variants beyond alpha, gradients, bitmaps and bitmap
  * fonts. Each face is played at a frozen 10:08:32 with the named values a host would set.
  */
-@OptIn(ExperimentalTestApi::class)
-class LiveTreeRenderTest {
-  private val size = 450
-
-  private val clock =
-    object : RcTimeSource {
-      override fun currentTimeMillis(): Long = 1_766_052_512_000L
-
-      override fun snapshot(epochMillis: Long): RcTimeSnapshot =
-        RcTimeSnapshot(
-          epochMillis = epochMillis,
-          year = 2025,
-          month = 12,
-          dayOfMonth = 18,
-          dayOfYear = 352,
-          hour = 10,
-          minute = 8,
-          second = 32,
-          isoDayOfWeek = 4,
-          offsetSeconds = 0,
-        )
-    }
-
-  private fun play(
-    root: WatchFaceNode,
-    named: Map<String, RcNamedValue> = emptyMap(),
-    images: Map<String, ImageBitmap> = emptyMap(),
-    animationSeconds: Float? = null,
-  ): PixelMap {
-    val bytes = runBlocking { captureRemoteWatchFace(root, size, images = images) }
-    lateinit var image: ImageBitmap
-    runSkikoComposeUiTest(Size(size.toFloat(), size.toFloat()), Density(1f)) {
-      setContent {
-        val values = mutableStateMapOf<String, RcNamedValue>().apply { putAll(named) }
-        val animation = animationSeconds?.let { seconds -> RcAnimationClock { seconds } }
-        CompositionLocalProvider(
-          LocalRcTimeSource provides clock,
-          LocalRcAnimationClock provides animation,
-        ) {
-          RcComposePlayer(bytes, Modifier.fillMaxSize(), namedValues = values)
-        }
-      }
-      waitForIdle()
-      image = onRoot().captureToImage()
-    }
-    return image.toPixelMap()
-  }
-
-  private fun notesOf(root: WatchFaceNode): List<WatchFaceTreeNote> {
-    val notes = mutableListOf<WatchFaceTreeNote>()
-    runBlocking { captureRemoteWatchFace(root, size) { notes += it } }
-    return notes
-  }
-
-  private fun float(value: Float) = RcNamedValue.FloatValue(value)
-
-  private fun Color.isRed() = red > 0.8f && green < 0.2f && blue < 0.2f
-
-  private fun Color.isGreen() = green > 0.8f && red < 0.2f && blue < 0.2f
-
-  private fun Color.isBlue() = blue > 0.8f && red < 0.2f && green < 0.2f
-
-  private fun Color.isBlack() = red < 0.05f && green < 0.05f && blue < 0.05f
-
-  private fun scene(vararg content: WatchFaceNode, face: List<WatchFaceNode> = emptyList()) =
-    WatchFaceNode(
-      "scene",
-      "wff/scene",
-      mapOf("width" to "450", "height" to "450", "clipShape" to "NONE"),
-      mapOf("content" to content.toList(), "face" to face),
-    )
-
-  private fun rect(
-    id: String,
-    props: Map<String, String> = emptyMap(),
-    variants: List<WatchFaceNode> = emptyList(),
-  ) =
-    WatchFaceNode(
-      id,
-      "wff/part-draw",
-      mapOf(
-        "x" to "0",
-        "y" to "200",
-        "width" to "50",
-        "height" to "50",
-        "shape" to "rectangle",
-        "fillColor" to "#ffff0000",
-      ) + props,
-      mapOf("variants" to variants),
-    )
-
-  private fun transform(
-    target: String,
-    value: String,
-    mode: String? = null,
-    vararg more: Pair<String, String>,
-  ) =
-    WatchFaceNode(
-      "t-$target",
-      "wff/transform",
-      buildMap {
-        put("target", target)
-        put("value", value)
-        mode?.let { put("mode", it) }
-        putAll(more)
-      },
-    )
-
-  @Test
-  fun aTransformMovesAPartByAnExpression() {
+val LiveTreeRenderTest by testSuite {
+  test("a transform moves a part by an expression") {
     // x follows [SECOND] * 10: 320 at the frozen 10:08:32.
     val image = play(scene(rect("bar", variants = listOf(transform("x", "[SECOND] * 10")))))
     assertTrue(image[340, 225].isRed(), "the bar did not move to x 320: ${image[340, 225]}")
     assertTrue(image[25, 225].isBlack(), "the bar stayed at x 0")
   }
 
-  @Test
-  fun aCustomFillWithKeepsByAdding() {
+  test("a custom fill with keeps by adding") {
     // `fillWith="custom"` is the transform's own value: BY still adds it to the static x.
     val image =
       play(
@@ -168,15 +61,13 @@ class LiveTreeRenderTest {
     assertTrue(image[110, 225].isBlack(), "custom BY replaced x instead of adding to it")
   }
 
-  @Test
-  fun aByTransformAddsToTheStaticValue() {
+  test("a by transform adds to the static value") {
     val image = play(scene(rect("bar", mapOf("x" to "100"), listOf(transform("x", "50", "BY")))))
     assertTrue(image[175, 225].isRed(), "BY did not add 50 to x 100: ${image[175, 225]}")
     assertTrue(image[110, 225].isBlack(), "the bar stayed at x 100")
   }
 
-  @Test
-  fun widthAndAlphaTransformsAndExpressionAttributesPlay() {
+  test("width and alpha transforms and expression attributes play") {
     val wide = play(scene(rect("bar", variants = listOf(transform("width", "[MINUTE] * 50")))))
     assertTrue(wide[380, 225].isRed(), "width [MINUTE] * 50 is 400 at 10:08: ${wide[380, 225]}")
     val faded = play(scene(rect("bar", variants = listOf(transform("alpha", "128")))))
@@ -186,27 +77,7 @@ class LiveTreeRenderTest {
     assertTrue(expressed[25, 325].isRed(), "y [HOUR_0_23] * 30 is 300: ${expressed[25, 325]}")
   }
 
-  /** A ring arc round the whole face, from twelve o'clock, filled by [transforms]. */
-  private fun arc(vararg transforms: WatchFaceNode) =
-    WatchFaceNode(
-      "ring",
-      "wff/part-draw",
-      mapOf(
-        "x" to "25",
-        "y" to "25",
-        "width" to "400",
-        "height" to "400",
-        "shape" to "arc",
-        "startAngle" to "0",
-        "endAngle" to "360",
-        "strokeColor" to "#ffff0000",
-        "strokeWidth" to "20",
-      ),
-      mapOf("variants" to transforms.toList()),
-    )
-
-  @Test
-  fun fillWithBatterySweepsAnArcLive() {
+  test("fill with battery sweeps an arc live") {
     val battery = WatchFaceNode("fill", "wff/transform", mapOf("fillWith" to "battery"))
     // The preview battery is 76%: the arc reaches past nine o'clock (270) but not 300.
     val full = play(scene(arc(battery)))
@@ -218,25 +89,25 @@ class LiveTreeRenderTest {
     assertTrue(!low[415, 225].isRed(), "a 20% arc should stop before three o'clock")
   }
 
-  @Test
-  fun aFillPresetWinsOverAnExplicitTarget() {
+  testSuite("a fill preset wins over an explicit target") {
     // A preset sets endAngle whatever `target` says: the arc fills rather than turning, and a
     // startAngle target cannot recurse into the preset's own start.
     for (target in listOf("angle", "startAngle")) {
-      val battery =
-        WatchFaceNode(
-          "fill",
-          "wff/transform",
-          mapOf("fillWith" to "battery", "target" to target),
-        )
-      val low = play(scene(arc(battery)), mapOf(WatchFaceData.BATTERY to float(20f)))
-      assertTrue(low[225, 35].isRed(), "target $target: the arc starts at twelve")
-      assertTrue(!low[415, 225].isRed(), "target $target: a 20% fill stops before three o'clock")
+      test("$target") {
+        val battery =
+          WatchFaceNode(
+            "fill",
+            "wff/transform",
+            mapOf("fillWith" to "battery", "target" to target),
+          )
+        val low = play(scene(arc(battery)), mapOf(WatchFaceData.BATTERY to float(20f)))
+        assertTrue(low[225, 35].isRed(), "target $target: the arc starts at twelve")
+        assertTrue(!low[415, 225].isRed(), "target $target: a 20% fill stops before three o'clock")
+      }
     }
   }
 
-  @Test
-  fun startAndEndAngleTransformsDriveAnArc() {
+  test("start and end angle transforms drive an arc") {
     // endAngle follows the second hand: 192 degrees at 32 seconds, so past six o'clock only.
     val image = play(scene(arc(transform("endAngle", "[SECOND] * 6"))))
     assertTrue(image[225, 415].isRed(), "the arc should reach six o'clock: ${image[225, 415]}")
@@ -247,8 +118,7 @@ class LiveTreeRenderTest {
     assertTrue(started[35, 225].isRed(), "the arc should still pass nine o'clock")
   }
 
-  @Test
-  fun aThicknessTransformWidensAStroke() {
+  test("a thickness transform widens a stroke") {
     val stroke =
       WatchFaceNode(
         "stroke",
@@ -275,8 +145,7 @@ class LiveTreeRenderTest {
     assertTrue(image[225, 90].isRed(), "the stroke did not thicken: ${image[225, 90]}")
   }
 
-  @Test
-  fun aConditionDrawsTheFirstBranchThatHolds() {
+  test("a condition draws the first branch that holds") {
     fun branch(id: String, component: String, color: String, expression: String? = null) =
       WatchFaceNode(
         id,
@@ -327,8 +196,7 @@ class LiveTreeRenderTest {
     assertTrue(image[25, 225].isBlue(), "the default should draw: ${image[25, 225]}")
   }
 
-  @Test
-  fun aNamedConditionExpressionIsRead() {
+  test("a named condition expression is read") {
     assertEquals(
       listOf("late" to "[SECOND] > 30"),
       namedExpressions(
@@ -351,57 +219,7 @@ class LiveTreeRenderTest {
     )
   }
 
-  private val themes =
-    WatchFaceNode(
-      "configs",
-      "wff/user-configurations",
-      slots =
-        mapOf(
-          "content" to
-            listOf(
-              WatchFaceNode(
-                "theme",
-                "wff/color-configuration",
-                mapOf("id" to "theme", "defaultValue" to "red"),
-                mapOf(
-                  "options" to
-                    listOf(
-                      WatchFaceNode(
-                        "r",
-                        "wff/color-option",
-                        mapOf("id" to "red", "colors" to "#ff0000 #0000ff"),
-                      ),
-                      WatchFaceNode(
-                        "g",
-                        "wff/color-option",
-                        mapOf("id" to "green", "colors" to "#00ff00 #ff0000"),
-                      ),
-                    ),
-                ),
-              ),
-              WatchFaceNode(
-                "layout",
-                "wff/list-configuration",
-                mapOf("id" to "layout"),
-                mapOf(
-                  "options" to
-                    listOf(
-                      WatchFaceNode("a", "wff/list-option", mapOf("id" to "plain")),
-                      WatchFaceNode("b", "wff/list-option", mapOf("id" to "busy")),
-                    ),
-                ),
-              ),
-              WatchFaceNode(
-                "seconds",
-                "wff/boolean-configuration",
-                mapOf("id" to "seconds", "defaultValue" to "FALSE"),
-              ),
-            ),
-        ),
-    )
-
-  @Test
-  fun aColourConfigurationIsLive() {
+  test("a colour configuration is live") {
     val part = rect("bar", mapOf("fillColor" to "[CONFIGURATION.theme.0]"))
     assertTrue(
       play(scene(part, face = listOf(themes)))[25, 225].isRed(),
@@ -426,8 +244,7 @@ class LiveTreeRenderTest {
     assertTrue(set[25, 225].isBlue(), "a host-set colour did not win: ${set[25, 225]}")
   }
 
-  @Test
-  fun aRecaptureWithAnotherDefaultUsesItsOwnDefault() {
+  test("a recapture with another default uses its own default") {
     val sector =
       WatchFaceNode(
         "sector",
@@ -463,8 +280,7 @@ class LiveTreeRenderTest {
     )
   }
 
-  @Test
-  fun anRcComponentFollowsAConfigurationColour() {
+  test("an rc component follows a configuration colour") {
     val sector =
       WatchFaceNode(
         "sector",
@@ -492,8 +308,7 @@ class LiveTreeRenderTest {
     )
   }
 
-  @Test
-  fun listAndBooleanScenesFollowTheirConfiguration() {
+  test("list and boolean scenes follow their configuration") {
     fun option(id: String, component: String, color: String) =
       WatchFaceNode(
         id,
@@ -543,15 +358,7 @@ class LiveTreeRenderTest {
     )
   }
 
-  private fun ambient(target: String, value: String) =
-    WatchFaceNode(
-      "v-$target",
-      "wff/variant",
-      mapOf("mode" to "AMBIENT", "target" to target, "value" to value),
-    )
-
-  @Test
-  fun ambientVariantsRecolourResizeAndDim() {
+  test("ambient variants recolour resize and dim") {
     val part =
       rect(
         "bar",
@@ -573,8 +380,7 @@ class LiveTreeRenderTest {
     assertTrue(dim.red in 0.35f..0.65f, "the ambient alpha 128 was not applied: $dim")
   }
 
-  @Test
-  fun ambientTextVariantsChangeColourAndSize() {
+  test("ambient text variants change colour and size") {
     val text =
       WatchFaceNode(
         "label",
@@ -598,8 +404,7 @@ class LiveTreeRenderTest {
     assertTrue(blue > 400, "ambient text should be large and blue: $blue blue pixels")
   }
 
-  @Test
-  fun aGradientPaintsAcrossItsShape() {
+  test("a gradient paints across its shape") {
     val gradient =
       WatchFaceNode(
         "lg",
@@ -674,73 +479,7 @@ class LiveTreeRenderTest {
     assertTrue(notesOf(scene(part)).none { "gradient" in it.message }, "a typed gradient was noted")
   }
 
-  /** A disc filled with a red-to-blue sweep from [start] to [end], centred on the face. */
-  private fun sweptDisc(start: String, end: String, direction: String = "CLOCKWISE") =
-    scene(
-      WatchFaceNode(
-        "disc",
-        "wff/part-draw",
-        mapOf("x" to "25", "y" to "25", "width" to "400", "height" to "400"),
-        mapOf(
-          "content" to
-            listOf(
-              WatchFaceNode(
-                "s",
-                "wff/shape",
-                mapOf("shape" to "ellipse"),
-                mapOf(
-                  "content" to
-                    listOf(
-                      WatchFaceNode(
-                        "f",
-                        "wff/fill",
-                        slots =
-                          mapOf(
-                            "content" to
-                              listOf(
-                                WatchFaceNode(
-                                  "sg",
-                                  "wff/sweep-gradient",
-                                  mapOf(
-                                    "centerX" to "200",
-                                    "centerY" to "200",
-                                    "startAngle" to start,
-                                    "endAngle" to end,
-                                    "direction" to direction,
-                                    "colors" to "#ffff0000 #ff00ff00 #ff0000ff",
-                                  ),
-                                ),
-                              ),
-                          ),
-                      ),
-                    ),
-                ),
-              ),
-            ),
-        ),
-      ),
-    )
-
-  /** The face's colours round a circle of radius 150, every 10°. */
-  private fun PixelMap.ring(): List<Color> =
-    (0 until 36).map { i ->
-      val a = Math.toRadians(i * 10.0 + 5.0)
-      this[(225 + 150 * kotlin.math.sin(a)).toInt(), (225 - 150 * kotlin.math.cos(a)).toInt()]
-    }
-
-  private fun assertSameRing(expected: List<Color>, actual: List<Color>, message: String) {
-    for ((i, pair) in expected.zip(actual).withIndex()) {
-      val (e, a) = pair
-      val close =
-        kotlin.math.abs(e.red - a.red) < 0.06f &&
-          kotlin.math.abs(e.green - a.green) < 0.06f &&
-          kotlin.math.abs(e.blue - a.blue) < 0.06f
-      assertTrue(close, "$message at ${i * 10 + 5}°: expected $e, drew $a")
-    }
-  }
-
-  @Test
-  fun aSweepGradientWithLiveAnglesTurnsAsTheyChange() {
+  test("a sweep gradient with live angles turns as they change") {
     // 96° and 276° at the frozen 10:08:32.
     for (direction in listOf("CLOCKWISE", "COUNTER_CLOCKWISE")) {
       val live = sweptDisc("[SECOND] * 3", "[SECOND] * 3 + 180", direction)
@@ -759,8 +498,7 @@ class LiveTreeRenderTest {
     )
   }
 
-  @Test
-  fun aGyroOffsetsAPartByTheWristsTilt() {
+  test("a gyro offsets a part by the wrists tilt") {
     val gyro = WatchFaceNode("g", "wff/gyro", mapOf("x" to "[ACCELEROMETER_ANGLE_X] * 5"))
     val part = rect("bar", variants = listOf(gyro))
     assertTrue(play(scene(part))[25, 225].isRed(), "a flat watch leaves the part in place")
@@ -771,8 +509,7 @@ class LiveTreeRenderTest {
     )
   }
 
-  @Test
-  fun templateParametersAreExpressionsAndHostValues() {
+  test("template parameters are expressions and host values") {
     fun label(text: String, parameters: String? = null) =
       WatchFaceNode(
         "label",
@@ -803,8 +540,7 @@ class LiveTreeRenderTest {
     assertEquals(pixels(label("Dec")), pixels(label("%s", "[MONTH_S]")), "a month name")
   }
 
-  @Test
-  fun bitmapsAreNamedHostBitmaps() {
+  test("bitmaps are named host bitmaps") {
     val image =
       WatchFaceNode(
         "img",
@@ -837,8 +573,7 @@ class LiveTreeRenderTest {
     assertTrue(!play(scene(photos))[225, 225].isBlack(), "the photo placeholder did not draw")
   }
 
-  @Test
-  fun aDesignsOwnImagesAreDrawnInPlaceOfThePlaceholders() {
+  test("a designs own images are drawn in place of the placeholders") {
     val red =
       org.jetbrains.skia
         .Bitmap()
@@ -876,8 +611,7 @@ class LiveTreeRenderTest {
    * ([RcNamedValue.Image]) under its name, with no capture again, and draws in place of the
    * placeholder; a hand or glyph bitmap the same way under its resource name.
    */
-  @Test
-  fun aHostSetsAPhotoAndABitmapResourceByName() {
+  test("a host sets a photo and a bitmap resource by name") {
     val png =
       org.jetbrains.skia.Image.makeFromBitmap(
           org.jetbrains.skia.Bitmap().apply {
@@ -921,8 +655,7 @@ class LiveTreeRenderTest {
     assertTrue(drawn[225, 225].isRed(), "the host's bitmap was not drawn: ${drawn[225, 225]}")
   }
 
-  @Test
-  fun aHandBitmapIsANamedBitmapWithABarUntilSet() {
+  test("a hand bitmap is a named bitmap with a bar until set") {
     val hand =
       WatchFaceNode(
         "h",
@@ -949,8 +682,7 @@ class LiveTreeRenderTest {
     )
   }
 
-  @Test
-  fun aTintedHalfTransparentImageFadesOnce() {
+  test("a tinted half transparent image fades once") {
     val hand =
       WatchFaceNode(
         "h",
@@ -974,8 +706,7 @@ class LiveTreeRenderTest {
     assertTrue(red in 0.4f..0.6f, "the hand should be about 50% red, not faded twice: $red")
   }
 
-  @Test
-  fun bitmapFontTextDrawsItsGlyphs() {
+  test("bitmap font text draws its glyphs") {
     fun glyph(name: String) =
       WatchFaceNode(
         "g$name",
@@ -1022,31 +753,7 @@ class LiveTreeRenderTest {
     assertTrue(image[150, 225].isBlack(), "the glyphs are not centred")
   }
 
-  private fun animation(vararg props: Pair<String, String>) =
-    WatchFaceNode("anim", "wff/animation", mapOf("duration" to "1") + props)
-
-  /** The bar moved to x 300 by a transform that plays [animation]. */
-  private fun movedBar(animation: WatchFaceNode) =
-    scene(
-      rect(
-        "bar",
-        variants =
-          listOf(
-            WatchFaceNode(
-              "t",
-              "wff/transform",
-              mapOf("target" to "x", "value" to "300"),
-              mapOf("content" to listOf(animation)),
-            ),
-          ),
-      ),
-    )
-
-  /** Where the 50 px bar's left edge is along y 225, to the nearest 10 px. */
-  private fun PixelMap.barX(): Int? = (0..440 step 10).firstOrNull { this[it + 5, 225].isRed() }
-
-  @Test
-  fun aRepeatingAnimationPlaysAgainFromTheStart() {
+  test("a repeating animation plays again from the start") {
     val repeating = movedBar(animation("repeat" to "-1"))
     assertTrue(notesOf(repeating).none { it.nodeId == "anim" }, "${notesOf(repeating)}")
     // Half way through the second play: back at x 150, not settled at 300.
@@ -1057,8 +764,7 @@ class LiveTreeRenderTest {
     assertEquals(300, play(twice, animationSeconds = 3.5f).barX())
   }
 
-  @Test
-  fun anAnimationAdvancesInFramesAtItsFps() {
+  test("an animation advances in frames at its fps") {
     val stepped = movedBar(animation("fps" to "2"))
     assertTrue(notesOf(stepped).none { it.nodeId == "anim" }, "${notesOf(stepped)}")
     // At two frames a second, 0.75 s in still shows the frame at 0.5 s.
@@ -1067,38 +773,7 @@ class LiveTreeRenderTest {
     assertEquals(300, play(stepped, animationSeconds = 1.2f).barX())
   }
 
-  /** A stick from the centre to twelve o'clock, turned from 10° to 350° by [animation]. */
-  private fun turnedStick(animation: WatchFaceNode) =
-    scene(
-      WatchFaceNode(
-        "stick",
-        "wff/part-draw",
-        mapOf(
-          "x" to "200",
-          "y" to "25",
-          "width" to "50",
-          "height" to "200",
-          "pivotY" to "1",
-          "angle" to "10",
-          "shape" to "rectangle",
-          "fillColor" to "#ffff0000",
-        ),
-        mapOf(
-          "variants" to
-            listOf(
-              WatchFaceNode(
-                "t",
-                "wff/transform",
-                mapOf("target" to "angle", "value" to "350"),
-                mapOf("content" to listOf(animation)),
-              ),
-            ),
-        ),
-      ),
-    )
-
-  @Test
-  fun anAngleTurnsTheWayItsAnimationSays() {
+  test("an angle turns the way its animation says") {
     val back = turnedStick(animation("angleDirection" to "COUNTER_CLOCKWISE"))
     assertTrue(notesOf(back).none { it.nodeId == "anim" }, "${notesOf(back)}")
     // Counter-clockwise from 10° to 350° is 20° back through twelve: half way it points up.
@@ -1116,8 +791,7 @@ class LiveTreeRenderTest {
    * Once a counter-clockwise play from 10° to 350° ends, the angle rests at -10°, where it turned
    * to, as the reference renderer settles it, not at 350°: a transform after it starts from there.
    */
-  @Test
-  fun aTurnedAngleSettlesWhereItTurnedTo() {
+  test("a turned angle settles where it turned to") {
     val back = turnedStick(animation("angleDirection" to "COUNTER_CLOCKWISE"))
     val stick = back.slots.getValue("content").single()
     val then =
@@ -1139,8 +813,7 @@ class LiveTreeRenderTest {
     assertTrue(!image[70, 240].isRed(), "the second turn started from 350°")
   }
 
-  @Test
-  fun anAnimationOfALiveValueNotesWhatOnlyItsFirstPlayHas() {
+  test("an animation of a live value notes what only its first play has") {
     val animation = animation("fps" to "2")
     val notes =
       notesOf(
@@ -1162,8 +835,7 @@ class LiveTreeRenderTest {
     assertTrue(notes.any { it.nodeId == "anim" && "fps" in it.message }, "$notes")
   }
 
-  @Test
-  fun whatCannotBePlayedIsNoted() {
+  test("what cannot be played is noted") {
     val notes =
       notesOf(
         scene(
@@ -1175,15 +847,7 @@ class LiveTreeRenderTest {
     assertTrue(notes.any { it.nodeId == "b" && "numberformat" in it.message }, "$notes")
   }
 
-  private fun PixelMap.reds(xs: IntRange, ys: IntRange): Int = xs.sumOf { x ->
-    ys.count { y -> this[x, y].isRed() }
-  }
-
-  private fun slotText(text: String) =
-    mapOf("watchface.complication.1.text" to RcNamedValue.Text(text))
-
-  @Test
-  fun aCircularPartTextInAComplicationShowsTheSlotTextAlongItsArc() {
+  test("a circular part text in a complication shows the slot text along its arc") {
     val text =
       WatchFaceNode(
         "rim",
@@ -1240,8 +904,7 @@ class LiveTreeRenderTest {
    * A complication's monochromatic image is tinted by its part's `tintColor`, as WFF tints it: a
    * white icon the provider sends draws in the face's accent.
    */
-  @Test
-  fun aSlotsMonochromaticImageTakesItsTint() {
+  test("a slots monochromatic image takes its tint") {
     val white =
       org.jetbrains.skia.Image.makeFromBitmap(
           org.jetbrains.skia.Bitmap().apply {
@@ -1295,8 +958,7 @@ class LiveTreeRenderTest {
     assertTrue(image[225, 225].isRed(), "the slot's icon was not tinted: ${image[225, 225]}")
   }
 
-  @Test
-  fun aCounterClockwiseCircularTextReadsAlongTheBottomInsideTheRim() {
+  test("a counter clockwise circular text reads along the bottom inside the rim") {
     val text =
       WatchFaceNode(
         "rim",
@@ -1317,8 +979,7 @@ class LiveTreeRenderTest {
     assertEquals(0, image.reds(0..449, 0..300), "the text left the bottom of the face")
   }
 
-  @Test
-  fun centredCircularTextAcrossTwelveSitsAtTwelve() {
+  test("centred circular text across twelve sits at twelve") {
     // Clockwise from 300 to 60 crosses twelve: its middle is 0, not the 180 an average gives.
     val text =
       WatchFaceNode(
@@ -1338,21 +999,7 @@ class LiveTreeRenderTest {
     assertEquals(0, image.reds(0..449, 300..449), "the text went to six o'clock")
   }
 
-  private fun curved(vararg more: Pair<String, String>) =
-    WatchFaceNode(
-      "curve",
-      "rc/curved-text",
-      mapOf(
-        "text" to "FIXED",
-        "radius" to "150",
-        "angle" to "90",
-        "fontSize" to "40",
-        "color" to "#ffff0000",
-      ) + more,
-    )
-
-  @Test
-  fun curvedTextWithASourceShowsTheHostSetText() {
+  test("curved text with a source shows the host set text") {
     val image = play(scene(curved("source" to "complication.1.text")), slotText("WWWW"))
     // Centred on three o'clock at radius 150: about x 375.
     val shown = image.reds(340..410, 150..300)
@@ -1364,8 +1011,7 @@ class LiveTreeRenderTest {
     )
   }
 
-  @Test
-  fun curvedTextWithoutASourceDrawsItsFixedTextAsBefore() {
+  test("curved text without a source draws its fixed text as before") {
     val fixed = play(scene(curved()))
     assertTrue(fixed.reds(340..410, 150..300) > 40, "the fixed text is not drawn")
     val blank = play(scene(curved("source" to "")))
@@ -1374,8 +1020,7 @@ class LiveTreeRenderTest {
     }
   }
 
-  @Test
-  fun amPmSourcesAreTextsAndNoNoteIsMade() {
+  test("am pm sources are texts and no note is made") {
     fun text(params: String) =
       WatchFaceNode(
         "clock",
@@ -1394,8 +1039,7 @@ class LiveTreeRenderTest {
     )
   }
 
-  @Test
-  fun anRcTextComponentWithoutAFamilyDrawsAsBefore() {
+  test("an rc text component without a family draws as before") {
     fun value(vararg more: Pair<String, String>) =
       WatchFaceNode(
         "v",
@@ -1410,8 +1054,7 @@ class LiveTreeRenderTest {
     assertEquals(emptyList(), notesOf(scene(value("family" to "google_sans_flex_500"))))
   }
 
-  @Test
-  fun liveCurvedTextIsCentredInTheTypefaceItIsDrawnIn() {
+  test("live curved text is centred in the typeface it is drawn in") {
     // Live curved text in a named family is centred on its anchor at three o'clock. The text is
     // measured in that family (measuredTextWidth); this test player measures every family in its
     // default face, so the check guards the centring rather than the family's own advances.
@@ -1443,22 +1086,7 @@ class LiveTreeRenderTest {
     assertTrue(kotlin.math.abs(middle - 90) < 2.5, "the text is centred on $middle, not 90")
   }
 
-  private fun disc(color: String, variants: List<WatchFaceNode> = emptyList()) =
-    WatchFaceNode(
-      "disc",
-      "rc/sector",
-      mapOf(
-        "innerRadius" to "0",
-        "outerRadius" to "200",
-        "startAngle" to "0",
-        "sweepAngle" to "360",
-        "color" to color,
-      ),
-      mapOf("variants" to variants),
-    )
-
-  @Test
-  fun anRcComponentInAHalfTransparentGroupIsHalfTransparent() {
+  test("an rc component in a half transparent group is half transparent") {
     val group =
       WatchFaceNode(
         "half",
@@ -1475,8 +1103,7 @@ class LiveTreeRenderTest {
     assertTrue(play(scene(disc("#ffff0000")))[225, 100].isRed(), "alone it is opaque")
   }
 
-  @Test
-  fun anRcComponentsColourTakesItsAmbientVariant() {
+  test("an rc components colour takes its ambient variant") {
     val sector = disc("#ffff0000", variants = listOf(ambient("color", "#ff0000ff")))
     assertTrue(notesOf(scene(sector)).isEmpty(), "the ambient colour is played")
     assertTrue(play(scene(sector))[225, 100].isRed(), "interactive is red")
@@ -1495,8 +1122,7 @@ class LiveTreeRenderTest {
     assertTrue(notesOf(scene(sized)).any { "outerRadius" in it.message }, "not noted")
   }
 
-  @Test
-  fun tappingAPhotoShowsTheDesignsNextPhoto() {
+  test("tapping a photo shows the designs next photo") {
     fun solid(color: Int) =
       org.jetbrains.skia
         .Bitmap()
@@ -1554,8 +1180,7 @@ class LiveTreeRenderTest {
     assertTrue(notesOf(scene(photo)).any { "TAP" in it.message }, "one photo's TAP is noted")
   }
 
-  @Test
-  fun aShadedRcColourFollowsItsAmbientVariant() {
+  test("a shaded rc colour follows its ambient variant") {
     // A diamond index paints one half in its colour and the other in a shade of it.
     val indices =
       WatchFaceNode(
@@ -1579,8 +1204,7 @@ class LiveTreeRenderTest {
     assertEquals(0, ambientMode, "a shaded half stayed red in ambient")
   }
 
-  @Test
-  fun aPhotoAtALivePositionIsTappedWhereItIsDrawn() {
+  test("a photo at a live position is tapped where it is drawn") {
     fun solid(color: Int) =
       org.jetbrains.skia
         .Bitmap()
@@ -1630,8 +1254,7 @@ class LiveTreeRenderTest {
     assertTrue(after[240, 350].isGreen(), "a tap where it is drawn missed: ${after[240, 350]}")
   }
 
-  @Test
-  fun aNoneRcColourShowsItsAmbientColourInAmbient() {
+  test("a none rc colour shows its ambient colour in ambient") {
     val polygon =
       WatchFaceNode(
         "poly",
@@ -1645,3 +1268,336 @@ class LiveTreeRenderTest {
     assertTrue(night.isRed(), "the ambient colour of a `none` colour did not fill: $night")
   }
 }
+
+private val size = 450
+
+private val clock =
+  object : RcTimeSource {
+    override fun currentTimeMillis(): Long = 1_766_052_512_000L
+
+    override fun snapshot(epochMillis: Long): RcTimeSnapshot =
+      RcTimeSnapshot(
+        epochMillis = epochMillis,
+        year = 2025,
+        month = 12,
+        dayOfMonth = 18,
+        dayOfYear = 352,
+        hour = 10,
+        minute = 8,
+        second = 32,
+        isoDayOfWeek = 4,
+        offsetSeconds = 0,
+      )
+  }
+
+private fun play(
+  root: WatchFaceNode,
+  named: Map<String, RcNamedValue> = emptyMap(),
+  images: Map<String, ImageBitmap> = emptyMap(),
+  animationSeconds: Float? = null,
+): PixelMap {
+  val bytes = runBlocking { captureRemoteWatchFace(root, size, images = images) }
+  lateinit var image: ImageBitmap
+  runSkikoComposeUiTest(Size(size.toFloat(), size.toFloat()), Density(1f)) {
+    setContent {
+      val values = mutableStateMapOf<String, RcNamedValue>().apply { putAll(named) }
+      val animation = animationSeconds?.let { seconds -> RcAnimationClock { seconds } }
+      CompositionLocalProvider(
+        LocalRcTimeSource provides clock,
+        LocalRcAnimationClock provides animation,
+      ) {
+        RcComposePlayer(bytes, Modifier.fillMaxSize(), namedValues = values)
+      }
+    }
+    waitForIdle()
+    image = onRoot().captureToImage()
+  }
+  return image.toPixelMap()
+}
+
+private fun notesOf(root: WatchFaceNode): List<WatchFaceTreeNote> {
+  val notes = mutableListOf<WatchFaceTreeNote>()
+  runBlocking { captureRemoteWatchFace(root, size) { notes += it } }
+  return notes
+}
+
+private fun float(value: Float) = RcNamedValue.FloatValue(value)
+
+private fun Color.isRed() = red > 0.8f && green < 0.2f && blue < 0.2f
+
+private fun Color.isGreen() = green > 0.8f && red < 0.2f && blue < 0.2f
+
+private fun Color.isBlue() = blue > 0.8f && red < 0.2f && green < 0.2f
+
+private fun Color.isBlack() = red < 0.05f && green < 0.05f && blue < 0.05f
+
+private fun scene(vararg content: WatchFaceNode, face: List<WatchFaceNode> = emptyList()) =
+  WatchFaceNode(
+    "scene",
+    "wff/scene",
+    mapOf("width" to "450", "height" to "450", "clipShape" to "NONE"),
+    mapOf("content" to content.toList(), "face" to face),
+  )
+
+private fun rect(
+  id: String,
+  props: Map<String, String> = emptyMap(),
+  variants: List<WatchFaceNode> = emptyList(),
+) =
+  WatchFaceNode(
+    id,
+    "wff/part-draw",
+    mapOf(
+      "x" to "0",
+      "y" to "200",
+      "width" to "50",
+      "height" to "50",
+      "shape" to "rectangle",
+      "fillColor" to "#ffff0000",
+    ) + props,
+    mapOf("variants" to variants),
+  )
+
+private fun transform(
+  target: String,
+  value: String,
+  mode: String? = null,
+  vararg more: Pair<String, String>,
+) =
+  WatchFaceNode(
+    "t-$target",
+    "wff/transform",
+    buildMap {
+      put("target", target)
+      put("value", value)
+      mode?.let { put("mode", it) }
+      putAll(more)
+    },
+  )
+
+/** A ring arc round the whole face, from twelve o'clock, filled by [transforms]. */
+private fun arc(vararg transforms: WatchFaceNode) =
+  WatchFaceNode(
+    "ring",
+    "wff/part-draw",
+    mapOf(
+      "x" to "25",
+      "y" to "25",
+      "width" to "400",
+      "height" to "400",
+      "shape" to "arc",
+      "startAngle" to "0",
+      "endAngle" to "360",
+      "strokeColor" to "#ffff0000",
+      "strokeWidth" to "20",
+    ),
+    mapOf("variants" to transforms.toList()),
+  )
+
+private val themes =
+  WatchFaceNode(
+    "configs",
+    "wff/user-configurations",
+    slots =
+      mapOf(
+        "content" to
+          listOf(
+            WatchFaceNode(
+              "theme",
+              "wff/color-configuration",
+              mapOf("id" to "theme", "defaultValue" to "red"),
+              mapOf(
+                "options" to
+                  listOf(
+                    WatchFaceNode(
+                      "r",
+                      "wff/color-option",
+                      mapOf("id" to "red", "colors" to "#ff0000 #0000ff"),
+                    ),
+                    WatchFaceNode(
+                      "g",
+                      "wff/color-option",
+                      mapOf("id" to "green", "colors" to "#00ff00 #ff0000"),
+                    ),
+                  ),
+              ),
+            ),
+            WatchFaceNode(
+              "layout",
+              "wff/list-configuration",
+              mapOf("id" to "layout"),
+              mapOf(
+                "options" to
+                  listOf(
+                    WatchFaceNode("a", "wff/list-option", mapOf("id" to "plain")),
+                    WatchFaceNode("b", "wff/list-option", mapOf("id" to "busy")),
+                  ),
+              ),
+            ),
+            WatchFaceNode(
+              "seconds",
+              "wff/boolean-configuration",
+              mapOf("id" to "seconds", "defaultValue" to "FALSE"),
+            ),
+          ),
+      ),
+  )
+
+private fun ambient(target: String, value: String) =
+  WatchFaceNode(
+    "v-$target",
+    "wff/variant",
+    mapOf("mode" to "AMBIENT", "target" to target, "value" to value),
+  )
+
+/** A disc filled with a red-to-blue sweep from [start] to [end], centred on the face. */
+private fun sweptDisc(start: String, end: String, direction: String = "CLOCKWISE") =
+  scene(
+    WatchFaceNode(
+      "disc",
+      "wff/part-draw",
+      mapOf("x" to "25", "y" to "25", "width" to "400", "height" to "400"),
+      mapOf(
+        "content" to
+          listOf(
+            WatchFaceNode(
+              "s",
+              "wff/shape",
+              mapOf("shape" to "ellipse"),
+              mapOf(
+                "content" to
+                  listOf(
+                    WatchFaceNode(
+                      "f",
+                      "wff/fill",
+                      slots =
+                        mapOf(
+                          "content" to
+                            listOf(
+                              WatchFaceNode(
+                                "sg",
+                                "wff/sweep-gradient",
+                                mapOf(
+                                  "centerX" to "200",
+                                  "centerY" to "200",
+                                  "startAngle" to start,
+                                  "endAngle" to end,
+                                  "direction" to direction,
+                                  "colors" to "#ffff0000 #ff00ff00 #ff0000ff",
+                                ),
+                              ),
+                            ),
+                        ),
+                    ),
+                  ),
+              ),
+            ),
+          ),
+      ),
+    ),
+  )
+
+/** The face's colours round a circle of radius 150, every 10°. */
+private fun PixelMap.ring(): List<Color> =
+  (0 until 36).map { i ->
+    val a = Math.toRadians(i * 10.0 + 5.0)
+    this[(225 + 150 * kotlin.math.sin(a)).toInt(), (225 - 150 * kotlin.math.cos(a)).toInt()]
+  }
+
+private fun assertSameRing(expected: List<Color>, actual: List<Color>, message: String) {
+  for ((i, pair) in expected.zip(actual).withIndex()) {
+    val (e, a) = pair
+    val close =
+      kotlin.math.abs(e.red - a.red) < 0.06f &&
+        kotlin.math.abs(e.green - a.green) < 0.06f &&
+        kotlin.math.abs(e.blue - a.blue) < 0.06f
+    assertTrue(close, "$message at ${i * 10 + 5}°: expected $e, drew $a")
+  }
+}
+
+private fun animation(vararg props: Pair<String, String>) =
+  WatchFaceNode("anim", "wff/animation", mapOf("duration" to "1") + props)
+
+/** The bar moved to x 300 by a transform that plays [animation]. */
+private fun movedBar(animation: WatchFaceNode) =
+  scene(
+    rect(
+      "bar",
+      variants =
+        listOf(
+          WatchFaceNode(
+            "t",
+            "wff/transform",
+            mapOf("target" to "x", "value" to "300"),
+            mapOf("content" to listOf(animation)),
+          ),
+        ),
+    ),
+  )
+
+/** Where the 50 px bar's left edge is along y 225, to the nearest 10 px. */
+private fun PixelMap.barX(): Int? = (0..440 step 10).firstOrNull { this[it + 5, 225].isRed() }
+
+/** A stick from the centre to twelve o'clock, turned from 10° to 350° by [animation]. */
+private fun turnedStick(animation: WatchFaceNode) =
+  scene(
+    WatchFaceNode(
+      "stick",
+      "wff/part-draw",
+      mapOf(
+        "x" to "200",
+        "y" to "25",
+        "width" to "50",
+        "height" to "200",
+        "pivotY" to "1",
+        "angle" to "10",
+        "shape" to "rectangle",
+        "fillColor" to "#ffff0000",
+      ),
+      mapOf(
+        "variants" to
+          listOf(
+            WatchFaceNode(
+              "t",
+              "wff/transform",
+              mapOf("target" to "angle", "value" to "350"),
+              mapOf("content" to listOf(animation)),
+            ),
+          ),
+      ),
+    ),
+  )
+
+private fun PixelMap.reds(xs: IntRange, ys: IntRange): Int = xs.sumOf { x ->
+  ys.count { y -> this[x, y].isRed() }
+}
+
+private fun slotText(text: String) =
+  mapOf("watchface.complication.1.text" to RcNamedValue.Text(text))
+
+private fun curved(vararg more: Pair<String, String>) =
+  WatchFaceNode(
+    "curve",
+    "rc/curved-text",
+    mapOf(
+      "text" to "FIXED",
+      "radius" to "150",
+      "angle" to "90",
+      "fontSize" to "40",
+      "color" to "#ffff0000",
+    ) + more,
+  )
+
+private fun disc(color: String, variants: List<WatchFaceNode> = emptyList()) =
+  WatchFaceNode(
+    "disc",
+    "rc/sector",
+    mapOf(
+      "innerRadius" to "0",
+      "outerRadius" to "200",
+      "startAngle" to "0",
+      "sweepAngle" to "360",
+      "color" to color,
+    ),
+    mapOf("variants" to variants),
+  )

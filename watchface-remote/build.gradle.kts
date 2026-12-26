@@ -6,6 +6,7 @@ plugins {
   alias(libs.plugins.compose.multiplatform)
   alias(libs.plugins.kotlin.compose)
   alias(libs.plugins.ktfmt)
+  alias(libs.plugins.testballoon)
   id("watchface.maven-publishing")
 }
 
@@ -30,7 +31,10 @@ kotlin {
       api(libs.rc.creation.compose)
       @Suppress("DEPRECATION") api(compose.runtime)
     }
-    commonTest.dependencies { implementation(libs.kotlin.test) }
+    commonTest.dependencies {
+      implementation(libs.kotlin.test)
+      implementation(libs.testballoon.framework.core)
+    }
     jvmTest.dependencies {
       implementation(libs.rc.player.compose)
       implementation(libs.rc.player.protocol)

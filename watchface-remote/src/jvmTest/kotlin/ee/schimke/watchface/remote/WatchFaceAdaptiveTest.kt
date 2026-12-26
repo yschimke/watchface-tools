@@ -1,28 +1,17 @@
 package ee.schimke.watchface.remote
 
-import kotlin.test.Test
+import de.infix.testBalloon.framework.core.testSuite
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-class WatchFaceAdaptiveTest {
-  private fun scene(vararg content: WatchFaceNode) =
-    WatchFaceNode("scene", "wff/scene", emptyMap(), mapOf("content" to content.toList()))
-
-  private fun variant(state: String) =
-    WatchFaceNode("v-$state", "rc/state-variant", mapOf("state" to state, "y" to "0"))
-
-  private fun group(vararg variants: WatchFaceNode) =
-    WatchFaceNode("g", "wff/group", emptyMap(), mapOf("content" to variants.toList()))
-
-  @Test
-  fun aFaceWithoutStatesHasNothingForTheHost() {
+val WatchFaceAdaptiveTest by testSuite {
+  test("a face without states has nothing for the host") {
     val adaptive = WatchFaceAdaptive.of(scene(group()))
     assertTrue(adaptive.isEmpty)
     assertEquals("{\n  \"channels\": []\n}\n", adaptive.toJson())
   }
 
-  @Test
-  fun itListsTheStatesTheVariantsNameWithTheirDeclaredTimings() {
+  test("it lists the states the variants name with their declared timings") {
     val adaptive =
       WatchFaceAdaptive.of(
         scene(
@@ -60,8 +49,7 @@ class WatchFaceAdaptiveTest {
     )
   }
 
-  @Test
-  fun aDeclarationWithoutVariantsClaimsNoInset() {
+  test("a declaration without variants claims no inset") {
     val adaptive =
       WatchFaceAdaptive.of(
         scene(WatchFaceNode("states", "rc/layout-states", mapOf("insetBottom" to "150"))),
@@ -69,8 +57,7 @@ class WatchFaceAdaptiveTest {
     assertTrue(adaptive.isEmpty)
   }
 
-  @Test
-  fun theAdaptiveTemplateDeclaresItsBottomInset() {
+  test("the adaptive template declares its bottom inset") {
     val design = designTree(remoteCatalogDir.resolve("ui-builder/designs/adaptive-watch-face.json"))
     assertEquals(
       WatchFaceAdaptive(WatchFaceAdaptive.Inset(150f, 250)),
@@ -78,8 +65,7 @@ class WatchFaceAdaptiveTest {
     )
   }
 
-  @Test
-  fun anEditableFacePublishesItsSettingsAndReadsTheEditingChannelsFirst() {
+  test("an editable face publishes its settings and reads the editing channels first") {
     val adaptive =
       WatchFaceAdaptive.of(
         scene(
@@ -111,3 +97,12 @@ class WatchFaceAdaptiveTest {
     )
   }
 }
+
+private fun scene(vararg content: WatchFaceNode) =
+  WatchFaceNode("scene", "wff/scene", emptyMap(), mapOf("content" to content.toList()))
+
+private fun variant(state: String) =
+  WatchFaceNode("v-$state", "rc/state-variant", mapOf("state" to state, "y" to "0"))
+
+private fun group(vararg variants: WatchFaceNode) =
+  WatchFaceNode("g", "wff/group", emptyMap(), mapOf("content" to variants.toList()))

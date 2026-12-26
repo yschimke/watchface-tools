@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalTestApi::class)
+
 package ee.schimke.watchface.remote
 
 import androidx.compose.ui.geometry.Size
@@ -9,7 +11,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.unit.Density
-import kotlin.test.Test
+import de.infix.testBalloon.framework.core.testSuite
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
@@ -19,73 +21,8 @@ import kotlinx.coroutines.runBlocking
  * must draw exactly what a part text of the expected literal draws, at the frozen 10:08:32 on
  * Thursday 2025-12-18. The expressions read the clock, so the player computes them.
  */
-@OptIn(ExperimentalTestApi::class)
-class TextFunctionsRenderTest {
-  private val size = 450
-
-  private fun text(props: Map<String, String>) =
-    WatchFaceNode(
-      "scene",
-      "wff/scene",
-      mapOf("width" to "450", "height" to "450", "clipShape" to "NONE"),
-      mapOf(
-        "content" to
-          listOf(
-            WatchFaceNode(
-              "label",
-              "wff/part-text",
-              mapOf(
-                "x" to "0",
-                "y" to "180",
-                "width" to "450",
-                "height" to "90",
-                "fontSize" to "36",
-                "color" to "#ffff0000",
-              ) + props,
-            ),
-          ),
-      ),
-    )
-
-  private fun play(root: WatchFaceNode): PixelMap {
-    val bytes = runBlocking { captureRemoteWatchFace(root, size) }
-    lateinit var image: ImageBitmap
-    runSkikoComposeUiTest(Size(size.toFloat(), size.toFloat()), Density(1f)) {
-      setContent { FrozenPlayer(bytes) }
-      waitForIdle()
-      image = onRoot().captureToImage()
-    }
-    return image.toPixelMap()
-  }
-
-  private fun notesOf(root: WatchFaceNode): List<WatchFaceTreeNote> {
-    val notes = mutableListOf<WatchFaceTreeNote>()
-    runBlocking { captureRemoteWatchFace(root, size) { notes += it } }
-    return notes
-  }
-
-  private fun reds(image: PixelMap): Int =
-    (0 until size).sumOf { x ->
-      (0 until size).count { y -> image[x, y].let { it.red > 0.5f && it.green < 0.3f } }
-    }
-
-  /** Each expression in [cases] plays as its expected text, and makes no note. */
-  private fun assertPlays(cases: List<Pair<String, String>>) {
-    val failures = mutableListOf<String>()
-    for ((expression, expected) in cases) {
-      val live = text(mapOf("text" to "%s", "parameters" to expression))
-      assertEquals(emptyList(), notesOf(live), expression)
-      val drawn = play(live)
-      val wanted = play(text(mapOf("text" to expected)))
-      assertTrue(reds(wanted) > 20, "`$expected` drew nothing")
-      val same = (0 until size).all { x -> (0 until size).all { y -> drawn[x, y] == wanted[x, y] } }
-      if (!same) failures += "$expression did not draw `$expected`"
-    }
-    assertEquals(emptyList(), failures)
-  }
-
-  @Test
-  fun numberFormatPlaysDecimalFormatPatterns() =
+val TextFunctionsRenderTest by testSuite {
+  test("number format plays decimal format patterns") {
     assertPlays(
       listOf(
         "numberFormat('00', [MINUTE])" to "08",
@@ -110,9 +47,9 @@ class TextFunctionsRenderTest {
         "numberFormat('#%', [SECOND] / 64)" to "50%",
       ),
     )
+  }
 
-  @Test
-  fun subTextAndTextLengthPlayOnLiveText() =
+  test("sub text and text length play on live text") {
     assertPlays(
       listOf(
         "subText('abcdef', [SECOND] - 31, [MINUTE] - 4)" to "bcd",
@@ -122,9 +59,9 @@ class TextFunctionsRenderTest {
         "textLength([MONTH_F]) + [MINUTE]" to "16",
       ),
     )
+  }
 
-  @Test
-  fun icuTextFormatsTheClock() =
+  test("icu text formats the clock") {
     assertPlays(
       listOf(
         "icuText('HH:mm:ss')" to "10:08:32",
@@ -141,9 +78,9 @@ class TextFunctionsRenderTest {
         "icuText(\"'o''clock' HH ''\")" to "o'clock 10 '",
       ),
     )
+  }
 
-  @Test
-  fun icuBestTextUsesEnglishFormats() =
+  test("icu best text uses english formats") {
     assertPlays(
       listOf(
         "icuBestText('yyyy MMM d EE a h:mm')" to "Thu, Dec 18, 2025, 10:08 AM",
@@ -151,9 +88,9 @@ class TextFunctionsRenderTest {
         "icuBestText('MMMMEEEEd')" to "Thursday, December 18",
       ),
     )
+  }
 
-  @Test
-  fun bitwiseOperatorsPlay() =
+  test("bitwise operators play") {
     assertPlays(
       listOf(
         "[SECOND] & 7" to "0",
@@ -164,4 +101,68 @@ class TextFunctionsRenderTest {
         "[SECOND] >> 3" to "4",
       ),
     )
+  }
+}
+
+private val size = 450
+
+private fun text(props: Map<String, String>) =
+  WatchFaceNode(
+    "scene",
+    "wff/scene",
+    mapOf("width" to "450", "height" to "450", "clipShape" to "NONE"),
+    mapOf(
+      "content" to
+        listOf(
+          WatchFaceNode(
+            "label",
+            "wff/part-text",
+            mapOf(
+              "x" to "0",
+              "y" to "180",
+              "width" to "450",
+              "height" to "90",
+              "fontSize" to "36",
+              "color" to "#ffff0000",
+            ) + props,
+          ),
+        ),
+    ),
+  )
+
+private fun play(root: WatchFaceNode): PixelMap {
+  val bytes = runBlocking { captureRemoteWatchFace(root, size) }
+  lateinit var image: ImageBitmap
+  runSkikoComposeUiTest(Size(size.toFloat(), size.toFloat()), Density(1f)) {
+    setContent { FrozenPlayer(bytes) }
+    waitForIdle()
+    image = onRoot().captureToImage()
+  }
+  return image.toPixelMap()
+}
+
+private fun notesOf(root: WatchFaceNode): List<WatchFaceTreeNote> {
+  val notes = mutableListOf<WatchFaceTreeNote>()
+  runBlocking { captureRemoteWatchFace(root, size) { notes += it } }
+  return notes
+}
+
+private fun reds(image: PixelMap): Int =
+  (0 until size).sumOf { x ->
+    (0 until size).count { y -> image[x, y].let { it.red > 0.5f && it.green < 0.3f } }
+  }
+
+/** Each expression in [cases] plays as its expected text, and makes no note. */
+private fun assertPlays(cases: List<Pair<String, String>>) {
+  val failures = mutableListOf<String>()
+  for ((expression, expected) in cases) {
+    val live = text(mapOf("text" to "%s", "parameters" to expression))
+    assertEquals(emptyList(), notesOf(live), expression)
+    val drawn = play(live)
+    val wanted = play(text(mapOf("text" to expected)))
+    assertTrue(reds(wanted) > 20, "`$expected` drew nothing")
+    val same = (0 until size).all { x -> (0 until size).all { y -> drawn[x, y] == wanted[x, y] } }
+    if (!same) failures += "$expression did not draw `$expected`"
+  }
+  assertEquals(emptyList(), failures)
 }

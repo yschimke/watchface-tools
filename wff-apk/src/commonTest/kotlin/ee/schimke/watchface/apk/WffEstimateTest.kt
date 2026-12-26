@@ -1,5 +1,6 @@
 package ee.schimke.watchface.apk
 
+import de.infix.testBalloon.framework.core.testSuite
 import ee.schimke.watchface.packager.CheckStatus
 import ee.schimke.watchface.packager.ContributorKind
 import ee.schimke.watchface.packager.FindingSeverity
@@ -12,7 +13,6 @@ import ee.schimke.watchface.packager.ReportMode
 import ee.schimke.watchface.packager.WffEstimate
 import ee.schimke.watchface.packager.WffMemoryEstimator
 import ee.schimke.watchface.wff.WffBundleLayout
-import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
@@ -20,66 +20,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** The cheap report: runs on the JVM and under Kotlin/Wasm (`wasmJsBrowserTest`). */
-class WffEstimateTest {
-  /** A PNG with only the signature and IHDR, which is all the estimate reads. */
-  private fun png(w: Int, h: Int, colourType: Int = 6): ByteArray {
-    fun be32(v: Int) = listOf(v ushr 24, v ushr 16, v ushr 8, v).map { (it and 0xff).toByte() }
-    val bytes =
-      listOf(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13).map { it.toByte() } +
-        "IHDR".encodeToByteArray().toList() +
-        be32(w) +
-        be32(h) +
-        listOf(8, colourType, 0, 0, 0, 0, 0, 0, 0).map { it.toByte() }
-    return bytes.toByteArray()
-  }
-
-  private fun jpeg(w: Int, h: Int, components: Int): ByteArray =
-    listOf(
-        0xff,
-        0xd8, // SOI
-        0xff,
-        0xe0,
-        0x00,
-        0x04,
-        0x00,
-        0x00, // APP0, empty
-        0xff,
-        0xc0,
-        0x00,
-        0x11,
-        0x08,
-        h shr 8,
-        h and 0xff,
-        w shr 8,
-        w and 0xff,
-        components,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-      )
-      .map { it.toByte() }
-      .toByteArray()
-
-  private fun face(scene: String) =
-    """<WatchFace width="450" height="450"><Scene>$scene</Scene></WatchFace>"""
-
-  private fun bundle(scene: String, vararg drawables: Pair<String, ByteArray>) =
-    TestBundles.bundle().toMutableMap().also { b ->
-      b[WffBundleLayout.WATCH_FACE_PATH] = face(scene).encodeToByteArray()
-      for ((name, bytes) in drawables) b["res/drawable/$name"] = bytes
-    }
-
-  private val caseScene =
-    """<PartImage x="0" y="0" width="450" height="450"><Image resource="case_steel"/></PartImage>"""
-
-  @Test
-  fun readsImageHeaders() {
+val WffEstimateTest by testSuite {
+  test("reads image headers") {
     assertEquals(ImageHeader("png", 300, 200, true), WffMemoryEstimator.imageHeader(png(300, 200)))
     assertEquals(
       ImageHeader("png", 3, 4, false),
@@ -95,8 +37,7 @@ class WffEstimateTest {
     assertNull(WffMemoryEstimator.imageHeader(png(3, 3).copyOf(20)))
   }
 
-  @Test
-  fun aMissingAssetIsAnErrorWithTheElementPathAndTheClosestName() {
+  test("a missing asset is an error with the element path and the closest name") {
     // The real case_steel failure: the face names a drawable the bundle does not ship.
     val report = WffEstimate.report(bundle(caseScene, "case_steel_1.png" to png(450, 450)))
     assertEquals(ReportMode.ESTIMATE, report.mode)
@@ -112,8 +53,7 @@ class WffEstimateTest {
     assertEquals(450, missing.renderedMaxWidth)
   }
 
-  @Test
-  fun anOversizedImageIsSuggestedToBeDownscaledToItsDrawnSize() {
+  test("an oversized image is suggested to be downscaled to its drawn size") {
     val report = WffEstimate.report(bundle(caseScene, "case_steel.png" to png(1024, 1024)))
     assertTrue(report.passed, report.toJson())
     val memory = report.check(MEMORY_FOOTPRINT)!!
@@ -131,8 +71,7 @@ class WffEstimateTest {
     )
   }
 
-  @Test
-  fun anImageHiddenInAmbientCostsNothingThereAndContributorsAreSortedByCost() {
+  test("an image hidden in ambient costs nothing there and contributors are sorted by cost") {
     val scene =
       """<PartImage x="0" y="0" width="450" height="450"><Variant mode="AMBIENT" target="alpha" value="0"/><Image resource="big"/></PartImage>""" +
         """<PartImage x="0" y="0" width="10" height="10"><Image resource="small"/></PartImage>"""
@@ -149,8 +88,7 @@ class WffEstimateTest {
     assertEquals(400L, contributors.first { it.resource == "drawable/small" }.ambientBytes)
   }
 
-  @Test
-  fun anUnreferencedDrawableIsReportedButCostsNoMemory() {
+  test("an unreferenced drawable is reported but costs no memory") {
     val report = WffEstimate.report(bundle("", "leftover.png" to png(100, 100)))
     val c = report.check(MEMORY_FOOTPRINT)!!.contributors!!.single()
     assertEquals("drawable/leftover", c.resource)
@@ -158,8 +96,7 @@ class WffEstimateTest {
     assertTrue("not referenced" in c.suggestion!!)
   }
 
-  @Test
-  fun overTheAmbientLimitIsAnErrorNamingTheLargest() {
+  test("over the ambient limit is an error naming the largest") {
     val report = WffEstimate.report(bundle(caseScene, "case_steel.png" to png(2000, 2000)))
     val memory = report.check(MEMORY_FOOTPRINT)!!
     val error = memory.findings.single { it.severity == FindingSeverity.ERROR }
@@ -171,8 +108,7 @@ class WffEstimateTest {
     assertFalse(report.passed)
   }
 
-  @Test
-  fun theEstimateRunsWffCoreAndSkipsGooglesValidators() {
+  test("the estimate runs wff core and skips googles validators") {
     val report = WffEstimate.report(TestBundles.bundle())
     assertEquals(CheckStatus.PASSED, report.check(WFF_SCHEMA)!!.status)
     for (id in listOf(WFF_XSD, PUSH_VALIDATOR)) {
@@ -187,8 +123,7 @@ class WffEstimateTest {
     assertNotNull(report.minimumWffVersion)
   }
 
-  @Test
-  fun contributorsSerializeEveryField() {
+  test("contributors serialize every field") {
     val json = WffEstimate.report(bundle(caseScene, "case_steel.png" to png(1024, 1024))).toJson()
     assertTrue(
       "{\"resource\":\"drawable/case_steel\",\"kind\":\"image\",\"format\":\"png\",\"width\":1024," +
@@ -199,8 +134,7 @@ class WffEstimateTest {
     )
   }
 
-  @Test
-  fun anAnimationThumbnailIsAReferenceNotALeftover() {
+  test("an animation thumbnail is a reference not a leftover") {
     val scene =
       """<PartAnimatedImage x="0" y="0" width="100" height="100"><AnimatedImage resource="anim" format="WEBP" thumbnail="thumb"/></PartAnimatedImage>"""
     val report =
@@ -218,8 +152,7 @@ class WffEstimateTest {
     )
   }
 
-  @Test
-  fun bitmapGlyphsCostOnlyWhereTextUsesTheirFont() {
+  test("bitmap glyphs cost only where text uses their font") {
     val fonts =
       """<BitmapFonts><BitmapFont name="digits"><Character name="0" resource="glyph" width="2000" height="2000"/></BitmapFont></BitmapFonts>"""
     fun face(scene: String) =
@@ -245,8 +178,7 @@ class WffEstimateTest {
     assertEquals(drawn.activeBytes, drawn.ambientBytes)
   }
 
-  @Test
-  fun aTintOnTheContainerTintsTheImage() {
+  test("a tint on the container tints the image") {
     val scene =
       """<PartImage x="0" y="0" width="450" height="450" tintColor="#ffffff"><Image resource="hand"/></PartImage>"""
     val report = WffEstimate.report(bundle(scene, "hand.png" to png(450, 450)))
@@ -255,8 +187,7 @@ class WffEstimateTest {
     assertNull(hand.suggestion, "a tinted image is not full-colour in ambient")
   }
 
-  @Test
-  fun aDrawableTheManifestUsesIsNotALeftover() {
+  test("a drawable the manifest uses is not a leftover") {
     val b = bundle("", "icon.png" to png(48, 48)).toMutableMap()
     b[WffBundleLayout.MANIFEST_PATH] =
       b.getValue(WffBundleLayout.MANIFEST_PATH)
@@ -267,8 +198,7 @@ class WffEstimateTest {
     assertTrue(contributors.none { it.resource == "drawable/icon" }, "$contributors")
   }
 
-  @Test
-  fun aScaledContainerDrawsTheImageLarger() {
+  test("a scaled container draws the image larger") {
     val scaled =
       """<PartImage x="0" y="0" width="100" height="100" scaleX="4" scaleY="4"><Image resource="art"/></PartImage>"""
     val c =
@@ -290,8 +220,7 @@ class WffEstimateTest {
     assertFalse("downscale" in a.suggestion.orEmpty(), "${a.suggestion}")
   }
 
-  @Test
-  fun aDynamicSizeLeavesTheDrawnSizeUnknown() {
+  test("a dynamic size leaves the drawn size unknown") {
     val inner = """<Image resource="art"/>"""
     val box = """x="0" y="0" width="100" height="100""""
     val scenes =
@@ -332,8 +261,7 @@ class WffEstimateTest {
     assertTrue("downscale" in m.suggestion.orEmpty(), "${m.suggestion}")
   }
 
-  @Test
-  fun oneUseOfUnknownSizeSuppressesTheDownscale() {
+  test("one use of unknown size suppresses the downscale") {
     val scene =
       """<PartImage x="0" y="0" width="100" height="100"><Image resource="art"/></PartImage>""" +
         """<PartImage x="0" y="0" width="100" height="100"><Transform target="scaleX" value="4"/><Image resource="art"/></PartImage>"""
@@ -346,3 +274,60 @@ class WffEstimateTest {
     assertFalse("downscale" in c.suggestion.orEmpty(), "${c.suggestion}")
   }
 }
+
+/** A PNG with only the signature and IHDR, which is all the estimate reads. */
+private fun png(w: Int, h: Int, colourType: Int = 6): ByteArray {
+  fun be32(v: Int) = listOf(v ushr 24, v ushr 16, v ushr 8, v).map { (it and 0xff).toByte() }
+  val bytes =
+    listOf(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13).map { it.toByte() } +
+      "IHDR".encodeToByteArray().toList() +
+      be32(w) +
+      be32(h) +
+      listOf(8, colourType, 0, 0, 0, 0, 0, 0, 0).map { it.toByte() }
+  return bytes.toByteArray()
+}
+
+private fun jpeg(w: Int, h: Int, components: Int): ByteArray =
+  listOf(
+      0xff,
+      0xd8, // SOI
+      0xff,
+      0xe0,
+      0x00,
+      0x04,
+      0x00,
+      0x00, // APP0, empty
+      0xff,
+      0xc0,
+      0x00,
+      0x11,
+      0x08,
+      h shr 8,
+      h and 0xff,
+      w shr 8,
+      w and 0xff,
+      components,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+    )
+    .map { it.toByte() }
+    .toByteArray()
+
+private fun face(scene: String) =
+  """<WatchFace width="450" height="450"><Scene>$scene</Scene></WatchFace>"""
+
+private fun bundle(scene: String, vararg drawables: Pair<String, ByteArray>) =
+  TestBundles.bundle().toMutableMap().also { b ->
+    b[WffBundleLayout.WATCH_FACE_PATH] = face(scene).encodeToByteArray()
+    for ((name, bytes) in drawables) b["res/drawable/$name"] = bytes
+  }
+
+private val caseScene =
+  """<PartImage x="0" y="0" width="450" height="450"><Image resource="case_steel"/></PartImage>"""

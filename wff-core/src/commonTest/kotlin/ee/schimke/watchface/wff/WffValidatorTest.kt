@@ -1,14 +1,11 @@
 package ee.schimke.watchface.wff
 
-import kotlin.test.Test
+import de.infix.testBalloon.framework.core.testSuite
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-class WffValidatorTest {
-  private fun parse(xml: String) = WffXmlParser.parse(xml)
-
-  @Test
-  fun minimalFacePassesAtV1() {
+val WffValidatorTest by testSuite {
+  test("minimal face passes at V1") {
     val doc =
       parse(
         """<WatchFace width="450" height="450"><Scene><Group name="g" x="0" y="0" width="1" height="1"/></Scene></WatchFace>""",
@@ -17,8 +14,7 @@ class WffValidatorTest {
     assertEquals(WffVersion.V1, WffValidator.minimumVersion(doc))
   }
 
-  @Test
-  fun v2OnlyConstructFailsAtV1() {
+  test("v2 only construct fails at V1") {
     val doc =
       parse(
         """<WatchFace width="450" height="450">
@@ -39,8 +35,7 @@ class WffValidatorTest {
     assertEquals(WffVersion.V2, WffValidator.minimumVersion(doc))
   }
 
-  @Test
-  fun newerAttributeIsAnErrorOnAnOlderTarget() {
+  test("newer attribute is an error on an older target") {
     // Group@blendMode arrived in format version 5.
     val doc =
       parse(
@@ -53,8 +48,7 @@ class WffValidatorTest {
     assertEquals(WffVersion.V5, WffValidator.minimumVersion(doc))
   }
 
-  @Test
-  fun generatedSchemaCoversTheLatestVersion() {
+  test("generated schema covers the latest version") {
     assertEquals(GENERATED_LATEST_VERSION, WffVersion.LATEST.number)
     val listOption = WffSchema.elements.getValue("UserConfigurations.ListConfiguration.ListOption")
     assertEquals(WffVersion.V5, listOption.attribute("childSettingIds")?.sinceVersion)
@@ -65,8 +59,7 @@ class WffValidatorTest {
     )
   }
 
-  @Test
-  fun missingRequiredAttributeAndPaths() {
+  test("missing required attribute and paths") {
     val doc =
       parse(
         """<WatchFace width="1" height="1"><Scene>
@@ -79,8 +72,7 @@ class WffValidatorTest {
     assertEquals("/WatchFace/Scene/Group[2]/PartText/Variant", d.path)
   }
 
-  @Test
-  fun disallowedChildIsErrorUnknownElementIsWarning() {
+  test("disallowed child is error unknown element is warning") {
     val doc =
       parse(
         """<WatchFace width="1" height="1"><Scene><Stroke color="#fff" thickness="1"/><Mystery a="b"><Inner/></Mystery></Scene></WatchFace>""",
@@ -101,20 +93,22 @@ class WffValidatorTest {
     assertTrue(WffXmlParser.parse(doc.toXml()).toXml().contains("<Mystery a=\"b\">"))
   }
 
-  @Test
-  fun wrongRootIsReported() {
+  test("wrong root is reported") {
     val d = WffValidator.check(parse("<Other/>"), WffVersion.V1).single()
     assertEquals(WffDiagnosticCode.UNEXPECTED_ROOT, d.code)
   }
 
-  @Test
-  fun schemaIsSelfConsistent() {
+  testSuite("schema is self consistent") {
     for (spec in WffSchema.elements.values) {
-      for (id in spec.childIds) {
-        assertTrue(id in WffSchema.elements, "${spec.id} references unknown child $id")
+      test("$spec") {
+        for (id in spec.childIds) {
+          assertTrue(id in WffSchema.elements, "${spec.id} references unknown child $id")
+        }
+        val names = spec.childIds.map { WffSchema.elements.getValue(it).name }
+        assertEquals(names.size, names.toSet().size, "${spec.id} has ambiguous child names $names")
       }
-      val names = spec.childIds.map { WffSchema.elements.getValue(it).name }
-      assertEquals(names.size, names.toSet().size, "${spec.id} has ambiguous child names $names")
     }
   }
 }
+
+private fun parse(xml: String) = WffXmlParser.parse(xml)

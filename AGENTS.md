@@ -13,6 +13,14 @@ Rules for every coding agent working in this repository.
   `build:`, `ci:`, `chore:`). Use `feat:`/`fix:` only for changes that affect the published library.
 - **Run `./gradlew ktfmtFormat` before committing** Kotlin changes and stage the result.
 - Run Gradle through `build-brief` when it is installed (`build-brief ./gradlew :wff-core:jvmTest`).
+- **Write tests with TestBalloon**: `val FooTest by testSuite { test("what it does") { … } }`, in a
+  module that applies `alias(libs.plugins.testballoon)`. Loop around `test`, not inside one, so each
+  case is a test with its own name; keep it short in a Robolectric test, where it becomes a directory
+  name. State a test changes goes in a `testFixture`, never in a file-level value, which every test
+  shares. Robolectric tests go in a `RobolectricTestSuiteContent` class registered in its package's
+  `RobolectricSuites.kt`, not in the same file. `--tests` needs a trailing wildcard (`'*FooTest*'`).
+- `wff-apk`, `wff-core` and `wff-packager` run their JVM tests concurrently
+  (`ConcurrentTestSession`), so a test there can't write to a shared file or set a system property.
 - `wff-core` `commonMain` must stay free of JVM-only code and of dependencies: the browser editor
   runs it under Kotlin/Wasm. Check with `./gradlew :wff-core:compileKotlinWasmJs`.
 - Likewise `wff-apk` `commonMain` (the pure-Kotlin APK packager the browser runs): no JVM-only code

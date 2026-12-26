@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalTestApi::class, ExperimentalComposeUiApi::class)
+
 package ee.schimke.watchface.remote
 
 import androidx.compose.runtime.Composable
@@ -10,6 +12,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.unit.Density
+import de.infix.testBalloon.framework.core.testSuite
 import ee.schimke.watchface.remote.generated.AnalogWatchFace
 import ee.schimke.watchface.remote.generated.ComponentActivityRings
 import ee.schimke.watchface.remote.generated.ComponentArc
@@ -65,7 +68,6 @@ import ee.schimke.watchface.remote.generated.DressWatchFace
 import ee.schimke.watchface.remote.generated.LCDWatchFace
 import ee.schimke.watchface.remote.generated.RemoteComposeWatchFace
 import kotlin.math.abs
-import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
@@ -77,52 +79,8 @@ import kotlinx.coroutines.runBlocking
  * [RemoteWatchFaceTree] draws for the same design: the source export and the run-time interpreter
  * are one mapping.
  */
-@OptIn(ExperimentalTestApi::class, ExperimentalComposeUiApi::class)
-class GeneratedSourceTest {
-  private val size = 450
-
-  private fun play(bytes: ByteArray): ImageBitmap {
-    lateinit var image: ImageBitmap
-    runSkikoComposeUiTest(Size(size.toFloat(), size.toFloat()), Density(1f)) {
-      setContent { FrozenPlayer(bytes) }
-      waitForIdle()
-      image = onRoot().captureToImage()
-    }
-    return image
-  }
-
-  /** The share of sampled pixels whose colour differs noticeably between [a] and [b]. */
-  private fun difference(a: ImageBitmap, b: ImageBitmap): Double {
-    val pa = a.toPixelMap()
-    val pb = b.toPixelMap()
-    var differ = 0
-    var total = 0
-    for (y in 0 until size step 2) for (x in 0 until size step 2) {
-      val ca = pa[x, y]
-      val cb = pb[x, y]
-      total++
-      if (abs(ca.red - cb.red) + abs(ca.green - cb.green) + abs(ca.blue - cb.blue) > 0.15f) differ++
-    }
-    return differ.toDouble() / total
-  }
-
-  private fun assertSame(
-    name: String,
-    generated: ByteArray,
-    tree: WatchFaceNode,
-    tolerance: Double = 0.01,
-  ) {
-    val a = play(generated)
-    val b = play(runBlocking { captureRemoteWatchFace(tree, size) })
-    val d = difference(a, b)
-    assertTrue(
-      d <= tolerance,
-      "$name: generated source and interpreter differ on ${"%.2f".format(d * 100)}%",
-    )
-  }
-
-  @Test
-  fun theGeneratedAnalogFaceMatchesTheInterpreter() {
+val GeneratedSourceTest by testSuite {
+  test("the generated analog face matches the interpreter") {
     assertSame(
       "analog",
       runBlocking { captureRemoteWatchFace(size) { AnalogWatchFace() } },
@@ -130,8 +88,7 @@ class GeneratedSourceTest {
     )
   }
 
-  @Test
-  fun theGeneratedDigitalFaceMatchesTheInterpreter() {
+  test("the generated digital face matches the interpreter") {
     assertSame(
       "digital",
       runBlocking { captureRemoteWatchFace(size) { DigitalWatchFace() } },
@@ -139,8 +96,7 @@ class GeneratedSourceTest {
     )
   }
 
-  @Test
-  fun theGeneratedRemoteFaceMatchesTheInterpreter() {
+  test("the generated remote face matches the interpreter") {
     assertSame(
       "remote",
       runBlocking { captureRemoteWatchFace(size) { RemoteComposeWatchFace() } },
@@ -148,19 +104,20 @@ class GeneratedSourceTest {
     )
   }
 
-  @Test
-  fun theGeneratedArchetypeFacesMatchTheInterpreter() {
+  testSuite("the generated archetype faces match the interpreter") {
     for ((name, face) in
       listOf<Pair<String, @Composable () -> Unit>>(
         "dive-watch-face" to { DiveWatchFace() },
         "dress-watch-face" to { DressWatchFace() },
         "lcd-watch-face" to { LCDWatchFace() },
       )) {
-      assertSame(
-        name,
-        runBlocking { captureRemoteWatchFace(size) { face() } },
-        designTree(remoteCatalogDir.resolve("ui-builder/designs/$name.json")),
-      )
+      test("$name $face") {
+        assertSame(
+          name,
+          runBlocking { captureRemoteWatchFace(size) { face() } },
+          designTree(remoteCatalogDir.resolve("ui-builder/designs/$name.json")),
+        )
+      }
     }
   }
 
@@ -170,8 +127,7 @@ class GeneratedSourceTest {
    * properties: each draws what the interpreter draws for the same node, so the published call and
    * the registry's own draw agree on every parameter and default.
    */
-  @Test
-  fun everyPublishedCallMatchesTheInterpreter() {
+  testSuite("every published call matches the interpreter") {
     val generated =
       mapOf<String, @Composable () -> Unit>(
         "rc/arc" to { ComponentArc() },
@@ -223,16 +179,66 @@ class GeneratedSourceTest {
         "rc/activity-rings" to { ComponentActivityRings() },
         "rc/daylight-dial" to { ComponentDaylightDial() },
       )
-    assertEquals(WatchFaceFeatures.components.map { it.id }.toSet(), generated.keys)
-    val scene = designTree(remoteCatalogDir.resolve("ui-builder/designs/remote-watch-face.json"))
+
+    test("every component is covered") {
+      assertEquals(WatchFaceFeatures.components.map { it.id }.toSet(), generated.keys)
+    }
+
+    val scene = testFixture {
+      designTree(remoteCatalogDir.resolve("ui-builder/designs/remote-watch-face.json"))
+    }
     for ((id, call) in generated) {
-      assertSame(
-        id,
-        runBlocking { captureRemoteWatchFace(size) { call() } },
-        scene.copy(slots = mapOf("content" to listOf(WatchFaceNode("component", id)))),
-        // One call drawn two ways: not a pixel may differ.
-        tolerance = 0.0,
-      )
+      test(id) {
+        assertSame(
+          id,
+          captureRemoteWatchFace(size) { call() },
+          scene().copy(slots = mapOf("content" to listOf(WatchFaceNode("component", id)))),
+          // One call drawn two ways: not a pixel may differ.
+          tolerance = 0.0,
+        )
+      }
     }
   }
+}
+
+private val size = 450
+
+private fun play(bytes: ByteArray): ImageBitmap {
+  lateinit var image: ImageBitmap
+  runSkikoComposeUiTest(Size(size.toFloat(), size.toFloat()), Density(1f)) {
+    setContent { FrozenPlayer(bytes) }
+    waitForIdle()
+    image = onRoot().captureToImage()
+  }
+  return image
+}
+
+/** The share of sampled pixels whose colour differs noticeably between [a] and [b]. */
+private fun difference(a: ImageBitmap, b: ImageBitmap): Double {
+  val pa = a.toPixelMap()
+  val pb = b.toPixelMap()
+  var differ = 0
+  var total = 0
+  for (y in 0 until size step 2) for (x in 0 until size step 2) {
+    val ca = pa[x, y]
+    val cb = pb[x, y]
+    total++
+    if (abs(ca.red - cb.red) + abs(ca.green - cb.green) + abs(ca.blue - cb.blue) > 0.15f) differ++
+  }
+  return differ.toDouble() / total
+}
+
+private fun assertSame(
+  name: String,
+  generated: ByteArray,
+  tree: WatchFaceNode,
+  tolerance: Double = 0.01,
+) {
+  val a = play(generated)
+  val b = play(runBlocking { captureRemoteWatchFace(tree, size) })
+  val d = difference(a, b)
+  assertTrue(
+    d <= tolerance,
+    "$name: generated source and interpreter differ on ${"%.2f".format(d * 100)}%",
+  )
 }
