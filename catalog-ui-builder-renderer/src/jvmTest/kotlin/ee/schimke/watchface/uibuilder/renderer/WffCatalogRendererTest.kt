@@ -12,8 +12,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 val WffCatalogRendererTest by testSuite {
-
-test("catalog templates load as watch faces and decode environment preview params") {
+  test("catalog templates load as watch faces and decode environment preview params") {
     val analog = loadTemplate("analog-watch-face.json")
     val digital = loadTemplate("digital-watch-face.json")
     assertTrue(analog.isWatchFace())
@@ -57,11 +56,10 @@ test("catalog templates load as watch faces and decode environment preview param
   }
 }
 
-  private val json = Json { ignoreUnknownKeys = true }
+private val json = Json { ignoreUnknownKeys = true }
 
-  private fun loadTemplate(name: String): UiBuilderDocument {
-    val file = java.io.File("../ui-builder-catalog/ui-builder/designs/$name")
-    assertTrue(file.isFile, "Missing catalog template: ${file.absolutePath}")
-    return json.decodeFromString(UiBuilderDocument.serializer(), file.readText())
-  }
-
+private fun loadTemplate(name: String): UiBuilderDocument {
+  val file = java.io.File("../ui-builder-catalog/ui-builder/designs/$name")
+  assertTrue(file.isFile, "Missing catalog template: ${file.absolutePath}")
+  return json.decodeFromString(UiBuilderDocument.serializer(), file.readText())
+}
