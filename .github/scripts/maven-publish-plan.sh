@@ -154,6 +154,8 @@ if write_manifest_path:
 #
 #   * `build-logic/src/test/**` is build-logic's own test suite. It is not on the plugin classpath
 #     and cannot reach an artifact.
+#   * The Gradle wrapper and `build-logic/settings.gradle.kts` choose what runs the build, not what
+#     goes in an artifact.
 #   * `gradle/libs.versions.toml` is diffed entry by entry. A changed alias dirties only the
 #     published modules whose build scripts name it. If a changed alias is named by anything that
 #     reaches every module — build-logic, the root build, settings, a build script outside a
@@ -162,7 +164,8 @@ if write_manifest_path:
 # Everything else under SHARED still publishes everything.
 SHARED = re.compile(r"^(build-logic/|gradle/|gradlew|settings\.gradle\.kts$|build\.gradle\.kts$)")
 CATALOG = "gradle/libs.versions.toml"
-SHARED_IGNORED = re.compile(r"^build-logic/src/test/")
+SHARED_IGNORED = re.compile(
+    r"^(build-logic/src/test/|gradle/wrapper/|gradlew(\.bat)?$|build-logic/settings\.gradle\.kts$)")
 
 # Test source sets, relative to a module directory: `src/test`, and the KMP / Android `…Test` ones
 # (`src/commonTest`, `src/jvmTest`, `src/androidUnitTest`). None of them is packaged into a published

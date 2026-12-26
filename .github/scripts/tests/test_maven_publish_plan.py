@@ -272,10 +272,15 @@ class PlanTest(unittest.TestCase):
         self.commit("root")
         self.assertPlan(MODULES)
 
-    def test_wrapper_publishes_everything(self) -> None:
+    def test_wrapper_publishes_nothing(self) -> None:
         self.write("gradle/wrapper/gradle-wrapper.properties", "distributionUrl=gradle-10.zip\n")
         self.commit("wrapper")
-        self.assertPlan(MODULES)
+        self.assertPlan([])
+
+    def test_build_logic_settings_publishes_nothing(self) -> None:
+        self.write("build-logic/settings.gradle.kts", "rootProject.name = \"build-logic\"\n")
+        self.commit("build-logic settings")
+        self.assertPlan([])
 
     def test_missing_baseline_tag_publishes_everything(self) -> None:
         self.baseline({m: "0.9.0" for m in MODULES})

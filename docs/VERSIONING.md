@@ -49,7 +49,7 @@ The baseline is read from Maven Central (`maven-metadata.xml`) and written to an
    its test source sets (`src/test`, `src/jvmTest`, ... anything ending in `Test`) do not count;
 2. **a module it depends on publishes**, transitively (`wff-apk` and `wff-packager` depend on `wff-core`, and `wff-packager` on `wff-apk`), so a
    POM never names a sibling version that was not uploaded; or
-3. **a shared build input changed**: `build-logic/` (not its tests), `gradle/`, the wrapper,
+3. **a shared build input changed**: `build-logic/` (not its tests or settings), `gradle/` (not the wrapper),
    `settings.gradle.kts` or the root `build.gradle.kts`. The version catalog is diffed entry by
    entry instead: a changed alias dirties only the published modules whose build scripts name it.
    `push-app` publishes nothing, so an alias only it uses (and the root's `apply false` plugin
