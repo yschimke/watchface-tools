@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.21.1](https://github.com/yschimke/watchface-tools/compare/v0.21.0...v0.21.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* build the published libraries for Kotlin 2.2 ([#189](https://github.com/yschimke/watchface-tools/issues/189)) ([2554e21](https://github.com/yschimke/watchface-tools/commit/2554e21fa99577bbadd9267d262cb3689e84e2b2))
+
 ## [0.21.0](https://github.com/yschimke/watchface-tools/compare/v0.20.0...v0.21.0) (2026-12-20)
 
 
