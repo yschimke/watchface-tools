@@ -48,7 +48,6 @@ application {
 }
 
 tasks.test {
-  useJUnitPlatform()
   // The wear-os-samples live with wff-core's JVM tests.
   systemProperty(
     "wff.samples.dir",

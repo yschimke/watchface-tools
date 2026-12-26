@@ -23,6 +23,9 @@ gradlePlugin {
   }
 }
 
-dependencies { testImplementation(kotlin("test-junit5")) }
+dependencies {
+  testImplementation(platform(libs.junit.bom))
+  testImplementation(kotlin("test-junit5"))
+}
 
 tasks.test { useJUnitPlatform() }
