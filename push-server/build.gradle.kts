@@ -34,7 +34,6 @@ tasks.named<Tar>("distTar") {
 }
 
 tasks.test {
-  useJUnitPlatform()
   systemProperty(
     "wff.samples.dir",
     project(":wff-core")

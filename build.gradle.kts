@@ -11,6 +11,30 @@ plugins {
   alias(libs.plugins.tapmoc) apply false
 }
 
+// Every JVM and Android unit test runs on JUnit 6. `kotlin.test` maps to Jupiter in the JVM modules;
+// the Android ones are JUnit 4 (Robolectric 4.18's runner) and run on the vintage engine, without
+// which the platform leaves them out and still reports success.
+val junitBom = libs.junit.bom
+val junitVintageEngine = libs.junit.vintage.engine
+val junitPlatformLauncher = libs.junit.platform.launcher
+
+subprojects {
+  // Not compose-preview's own render tasks (`composePreviewRender`, ...), which are JUnit 4.
+  tasks.withType<Test>().configureEach {
+    if (!name.startsWith("composePreview")) useJUnitPlatform()
+  }
+  configurations
+    .matching { it.name == "testRuntimeOnly" || it.name == "jvmTestRuntimeOnly" }
+    .configureEach {
+      val dependencies = project.dependencies
+      dependencies.add(name, dependencies.platform(junitBom))
+      dependencies.add(name, junitPlatformLauncher)
+    }
+  pluginManager.withPlugin("com.android.application") {
+    dependencies.add("testRuntimeOnly", junitVintageEngine)
+  }
+}
+
 // The publish task path for each module this build publishes, as `<task>\t<module dir>` rows. The
 // release job runs this instead of keeping a task list in YAML that goes stale.
 //
