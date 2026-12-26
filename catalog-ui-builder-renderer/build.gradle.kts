@@ -3,6 +3,7 @@ import java.util.zip.ZipFile
 
 plugins {
   alias(libs.plugins.ktfmt)
+  alias(libs.plugins.testballoon)
   alias(libs.plugins.kotlin.multiplatform)
   alias(libs.plugins.kotlin.serialization)
   alias(libs.plugins.compose.multiplatform)
@@ -36,7 +37,10 @@ kotlin {
       @Suppress("DEPRECATION") implementation(compose.material3)
       implementation(libs.kotlinx.serialization.json)
     }
-    commonTest.dependencies { implementation(libs.kotlin.test) }
+    commonTest.dependencies {
+      implementation(libs.kotlin.test)
+      implementation(libs.testballoon.framework.core)
+    }
   }
 }
 

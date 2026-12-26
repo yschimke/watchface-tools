@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalTestApi::class, ExperimentalComposeUiApi::class)
+
 package ee.schimke.watchface.remote
 
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -14,6 +16,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.unit.Density
+import de.infix.testBalloon.framework.core.testSuite
 import ee.schimke.composeai.rccreation.compose.state.RemoteString
 import ee.schimke.composeai.rccreation.compose.state.rs
 import java.io.File
@@ -21,7 +24,6 @@ import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
-import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
@@ -35,67 +37,10 @@ import org.jetbrains.skia.Image
  * zone, keep a stopwatch, and spell the time in words — each played from its design node at the
  * frozen clock, Thursday 2025-12-18 10:08:32 UTC.
  */
-@OptIn(ExperimentalTestApi::class, ExperimentalComposeUiApi::class)
-class NewPrimitivesTest {
-  private val size = 450
-
-  private fun play(bytes: ByteArray): ImageBitmap {
-    lateinit var image: ImageBitmap
-    runSkikoComposeUiTest(Size(size.toFloat(), size.toFloat()), Density(1f)) {
-      setContent { FrozenPlayer(bytes) }
-      waitForIdle()
-      image = onRoot().captureToImage()
-    }
-    return image
-  }
-
-  private fun scene(vararg content: WatchFaceNode) =
-    WatchFaceNode(
-      "scene",
-      "wff/scene",
-      mapOf("width" to "450", "height" to "450", "clipShape" to "NONE"),
-      mapOf("content" to content.toList()),
-    )
-
-  private fun node(id: String, properties: Map<String, String>): ImageBitmap {
-    val notes = mutableListOf<WatchFaceTreeNote>()
-    val bytes = runBlocking {
-      captureRemoteWatchFace(scene(WatchFaceNode("n", id, properties)), size) { notes += it }
-    }
-    assertEquals(emptyList(), notes, "$id: notes")
-    return play(bytes)
-  }
-
-  private val rendersDir: File? = System.getProperty("watchface.remote.renders")?.let(::File)
-
-  private fun save(name: String, image: ImageBitmap) {
-    val dir = rendersDir ?: return
-    val png = Image.makeFromBitmap(image.asSkiaBitmap()).encodeToData(EncodedImageFormat.PNG)!!
-    File(dir, "primitives").apply { mkdirs() }.resolve("$name.png").writeBytes(png.bytes)
-  }
-
-  private fun ImageBitmap.onCircle(degrees: Float, radius: Float): Color {
-    val r = degrees * PI / 180.0
-    return toPixelMap()[(225 + radius * sin(r)).toInt(), (225 - radius * cos(r)).toInt()]
-  }
-
-  /** Whether any pixel within [r] of the point at [degrees] on a circle of [radius] is lit. */
-  private fun ImageBitmap.litNear(degrees: Float, radius: Float, r: Int = 6): Boolean {
-    val a = degrees * PI / 180.0
-    val cx = (225 + radius * sin(a)).toInt()
-    val cy = (225 - radius * cos(a)).toInt()
-    val map = toPixelMap()
-    return (-r..r).any { dx -> (-r..r).any { dy -> map[cx + dx, cy + dy].isLit() } }
-  }
-
-  private fun Color.isLit() = red + green + blue > 1.2f
-
-  private fun ImageBitmap.pixels() = toPixelMap().buffer.toList()
+val NewPrimitivesTest by testSuite {
 
   // A ring turned by a value.
-
-  @Test
-  fun aLabelRingTurnsWithItsValue() {
+  test("a label ring turns with its value") {
     fun ring(rotation: String, sweep: String = "360") =
       node(
         "rc/scale-labels",
@@ -116,8 +61,7 @@ class NewPrimitivesTest {
     assertTrue(back.litNear(270f, 150f), "a negative sweep turns it anticlockwise")
   }
 
-  @Test
-  fun anUprightLabelStaysLevelAsTheRingTurns() {
+  test("an upright label stays level as the ring turns") {
     // A label carried a quarter turn round draws exactly as one placed at three o'clock.
     val turned =
       node(
@@ -153,8 +97,7 @@ class NewPrimitivesTest {
     assertNotEquals(placed.pixels(), radial.pixels())
   }
 
-  @Test
-  fun aScaleTurnsWithItsValue() {
+  test("a scale turns with its value") {
     val image =
       node(
         "rc/scale",
@@ -172,8 +115,7 @@ class NewPrimitivesTest {
     assertTrue(!image.litNear(0f, 152f, 3))
   }
 
-  @Test
-  fun unboundRingsDrawAsBefore() {
+  test("unbound rings draw as before") {
     // A blank rotation is no rotation: the same drawing as the composable with none.
     val viaTree = node("rc/scale-labels", mapOf("rotation" to ""))
     val direct =
@@ -204,9 +146,7 @@ class NewPrimitivesTest {
   }
 
   // Polygons and stars.
-
-  @Test
-  fun aPolygonFillsItsCentreAndStarsHaveValleys() {
+  test("a polygon fills its centre and stars have valleys") {
     val hexagon = node("rc/polygon", mapOf("radius" to "150", "color" to "#FFFFFFFF"))
     assertTrue(hexagon.onCircle(0f, 0f).isLit())
     assertTrue(hexagon.onCircle(0f, 140f).isLit(), "a corner points at twelve")
@@ -220,8 +160,7 @@ class NewPrimitivesTest {
     assertTrue(!star.onCircle(36f, 100f).isLit(), "a valley")
   }
 
-  @Test
-  fun roundingCutsTheCorners() {
+  test("rounding cuts the corners") {
     fun square(rounding: String) =
       node(
         "rc/polygon",
@@ -255,9 +194,7 @@ class NewPrimitivesTest {
   }
 
   // Repeated shapes.
-
-  @Test
-  fun aRepeatPlacesCopiesRoundTheRingAndTurnsWithAValue() {
+  test("a repeat places copies round the ring and turns with a value") {
     fun dots(rotation: String) =
       node(
         "rc/repeat",
@@ -279,8 +216,7 @@ class NewPrimitivesTest {
     assertTrue(!turned.onCircle(0f, 150f).isLit())
   }
 
-  @Test
-  fun aWovenGridAlternatesItsCopies() {
+  test("a woven grid alternates its copies") {
     val weave =
       node(
         "rc/repeat",
@@ -303,24 +239,7 @@ class NewPrimitivesTest {
     assertTrue(map[300, 225].isLit() && !map[275, 200].isLit())
   }
 
-  // Another time zone, the stopwatch and the time in words.
-
-  private fun textAt(value: RemoteString): ImageBitmap =
-    play(
-      runBlocking {
-        captureRemoteWatchFace(size) {
-          RemoteWatchFace(backgroundColor = 0xFF000000) {
-            WatchFaceText(value, 0f, 175f, 450f, 100f, fontSize = 36f)
-          }
-        }
-      },
-    )
-
-  private fun assertShows(expected: String, value: RemoteString) =
-    assertEquals(textAt(expected.rs).pixels(), textAt(value).pixels(), "should show $expected")
-
-  @Test
-  fun aZoneSuffixReadsTheClockAtThatOffset() {
+  test("a zone suffix reads the clock at that offset") {
     // 10:08 UTC, the device at UTC.
     assertShows("15", valueText("hour24@+5:30", 0))
     assertShows("38", valueText("minute@+5:30", 0))
@@ -335,8 +254,7 @@ class NewPrimitivesTest {
     assertEquals(-480, WatchFaceZone.parseOffset("-8"))
   }
 
-  @Test
-  fun aZonedHourHandPointsAtThatZonesHour() {
+  test("a zoned hour hand points at that zones hour") {
     // 15:38 at +5:30: the hour hand of a 12-hour dial just past half past three.
     val image =
       node(
@@ -348,8 +266,7 @@ class NewPrimitivesTest {
     assertTrue(!image.onCircle(300f, 150f).isLit())
   }
 
-  @Test
-  fun theTimeReadsInWords() {
+  test("the time reads in words") {
     assertShows("five past ten", WatchFaceWords.sentence())
     assertShows("eight minutes past ten", WatchFaceWords.sentence(exact = true))
     // 15:38 at +5:30.
@@ -373,15 +290,13 @@ class NewPrimitivesTest {
     assertShows("ten", lines[2])
   }
 
-  @Test
-  fun timeWordsDrawFromTheirNode() {
+  test("time words draw from their node") {
     val image = node("rc/time-words", mapOf("case" to "sentence"))
     save("time-words", image)
     assertTrue(image.toPixelMap().let { map -> (165 until 285).any { y -> map[225, y].isLit() } })
   }
 
-  @Test
-  fun aPusherInAHiddenBranchDoesNothing() {
+  test("a pusher in a hidden branch does nothing") {
     // The pusher sits in the TRUE branch of a boolean setting whose default is FALSE.
     val pusher =
       WatchFaceNode(
@@ -472,8 +387,7 @@ class NewPrimitivesTest {
     )
   }
 
-  @Test
-  fun aPusherStartsStopsAndResetsTheStopwatch() {
+  test("a pusher starts stops and resets the stopwatch") {
     val bytes = runBlocking {
       captureRemoteWatchFace(size) {
         RemoteWatchFace(backgroundColor = 0xFF000000) {
@@ -534,8 +448,7 @@ class NewPrimitivesTest {
     assertTrue(shows("0", shots[4], 100), "a second tap stops it")
   }
 
-  @Test
-  fun aFaceComposesFromTheNewPrimitives() {
+  test("a face composes from the new primitives") {
     // A reader face: the hour numerals turn past a fixed index at twelve, a woven ring of capsules
     // turns with the seconds, the time is spelt out on a scalloped centre, a second zone reads
     // +5:30, and a stopwatch register with its pusher sits at six.
@@ -635,3 +548,74 @@ class NewPrimitivesTest {
     assertTrue(image.toPixelMap()[225, 30].red > 0.8f, "the fixed index at twelve")
   }
 }
+
+private val size = 450
+
+private fun play(bytes: ByteArray): ImageBitmap {
+  lateinit var image: ImageBitmap
+  runSkikoComposeUiTest(Size(size.toFloat(), size.toFloat()), Density(1f)) {
+    setContent { FrozenPlayer(bytes) }
+    waitForIdle()
+    image = onRoot().captureToImage()
+  }
+  return image
+}
+
+private fun scene(vararg content: WatchFaceNode) =
+  WatchFaceNode(
+    "scene",
+    "wff/scene",
+    mapOf("width" to "450", "height" to "450", "clipShape" to "NONE"),
+    mapOf("content" to content.toList()),
+  )
+
+private fun node(id: String, properties: Map<String, String>): ImageBitmap {
+  val notes = mutableListOf<WatchFaceTreeNote>()
+  val bytes = runBlocking {
+    captureRemoteWatchFace(scene(WatchFaceNode("n", id, properties)), size) { notes += it }
+  }
+  assertEquals(emptyList(), notes, "$id: notes")
+  return play(bytes)
+}
+
+private val rendersDir: File? = System.getProperty("watchface.remote.renders")?.let(::File)
+
+private fun save(name: String, image: ImageBitmap) {
+  val dir = rendersDir ?: return
+  val png = Image.makeFromBitmap(image.asSkiaBitmap()).encodeToData(EncodedImageFormat.PNG)!!
+  File(dir, "primitives").apply { mkdirs() }.resolve("$name.png").writeBytes(png.bytes)
+}
+
+private fun ImageBitmap.onCircle(degrees: Float, radius: Float): Color {
+  val r = degrees * PI / 180.0
+  return toPixelMap()[(225 + radius * sin(r)).toInt(), (225 - radius * cos(r)).toInt()]
+}
+
+/** Whether any pixel within [r] of the point at [degrees] on a circle of [radius] is lit. */
+private fun ImageBitmap.litNear(degrees: Float, radius: Float, r: Int = 6): Boolean {
+  val a = degrees * PI / 180.0
+  val cx = (225 + radius * sin(a)).toInt()
+  val cy = (225 - radius * cos(a)).toInt()
+  val map = toPixelMap()
+  return (-r..r).any { dx -> (-r..r).any { dy -> map[cx + dx, cy + dy].isLit() } }
+}
+
+private fun Color.isLit() = red + green + blue > 1.2f
+
+private fun ImageBitmap.pixels() = toPixelMap().buffer.toList()
+
+// Another time zone, the stopwatch and the time in words.
+
+private fun textAt(value: RemoteString): ImageBitmap =
+  play(
+    runBlocking {
+      captureRemoteWatchFace(size) {
+        RemoteWatchFace(backgroundColor = 0xFF000000) {
+          WatchFaceText(value, 0f, 175f, 450f, 100f, fontSize = 36f)
+        }
+      }
+    },
+  )
+
+private fun assertShows(expected: String, value: RemoteString) =
+  assertEquals(textAt(expected.rs).pixels(), textAt(value).pixels(), "should show $expected")

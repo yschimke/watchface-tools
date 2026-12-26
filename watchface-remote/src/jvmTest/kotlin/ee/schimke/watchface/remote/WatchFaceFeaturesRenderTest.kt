@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalTestApi::class, ExperimentalComposeUiApi::class)
+
 package ee.schimke.watchface.remote
 
 import androidx.compose.runtime.Composable
@@ -12,9 +14,9 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.unit.Density
+import de.infix.testBalloon.framework.core.testSuite
 import ee.schimke.composeai.rccreation.compose.state.rs
 import java.io.File
-import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
@@ -32,74 +34,8 @@ import org.jetbrains.skia.Surface
  * declared defaults — and the surveyed archetype faces composed from them, at the frozen clock
  * (Thursday 2025-12-18, 10:08:32).
  */
-@OptIn(ExperimentalTestApi::class, ExperimentalComposeUiApi::class)
-class WatchFaceFeaturesRenderTest {
-  private val size = 450
-
-  private fun play(bytes: ByteArray): ImageBitmap {
-    lateinit var image: ImageBitmap
-    runSkikoComposeUiTest(Size(size.toFloat(), size.toFloat()), Density(1f)) {
-      setContent { FrozenPlayer(bytes) }
-      waitForIdle()
-      image = onRoot().captureToImage()
-    }
-    return image
-  }
-
-  private fun face(background: Long = 0xFF15191E, content: @Composable () -> Unit): ImageBitmap =
-    play(
-      runBlocking {
-        captureRemoteWatchFace(size) { RemoteWatchFace(backgroundColor = background) { content() } }
-      },
-    )
-
-  private val rendersDir: File? = System.getProperty("watchface.remote.renders")?.let(::File)
-
-  private fun save(name: String, image: ImageBitmap) {
-    val dir = rendersDir ?: return
-    val png = Image.makeFromBitmap(image.asSkiaBitmap()).encodeToData(EncodedImageFormat.PNG)!!
-    File(dir, "features").apply { mkdirs() }.resolve("$name.png").writeBytes(png.bytes)
-  }
-
-  private fun ImageBitmap.distinctColours(): Int {
-    val map = toPixelMap()
-    return (0 until height step 3)
-      .flatMap { y -> (0 until width step 3).map { x -> map[x, y] } }
-      .distinct()
-      .size
-  }
-
-  private fun ImageBitmap.at(x: Number, y: Number): Color = toPixelMap()[x.toInt(), y.toInt()]
-
-  private fun Color.luma() = 0.299f * red + 0.587f * green + 0.114f * blue
-
-  /** The brightest pixel in a box: where a glyph's ink is. */
-  private fun ImageBitmap.peak(x0: Number, y0: Number, x1: Number, y1: Number): Float {
-    val map = toPixelMap()
-    var best = 0f
-    for (y in y0.toInt() until y1.toInt()) for (x in x0.toInt() until x1.toInt()) {
-      best = maxOf(best, map[x, y].luma())
-    }
-    return best
-  }
-
-  private fun featureFace(id: String?, properties: Map<String, String> = emptyMap()): ImageBitmap {
-    val notes = mutableListOf<WatchFaceTreeNote>()
-    val content = listOfNotNull(id?.let { WatchFaceNode("feature", it, properties) })
-    val root =
-      WatchFaceNode(
-        "scene",
-        "wff/scene",
-        mapOf("width" to "450", "height" to "450", "clipShape" to "NONE"),
-        mapOf("content" to content),
-      )
-    val bytes = runBlocking { captureRemoteWatchFace(root, size) { notes += it } }
-    assertEquals(emptyList(), notes.filter { it.nodeId == "feature" }, "$id: notes")
-    return play(bytes)
-  }
-
-  @Test
-  fun everyFeatureDrawsFromItsDesignNode() {
+val WatchFaceFeaturesRenderTest by testSuite {
+  test("every feature draws from its design node") {
     val renders = mutableListOf<Pair<String, ImageBitmap>>()
     val blank = featureFace(null).distinctColours()
     for (feature in WatchFaceFeatures.all) {
@@ -114,12 +50,7 @@ class WatchFaceFeaturesRenderTest {
     rendersDir?.let { contactSheet(renders, File(it, "features/all-features.png")) }
   }
 
-  private fun text(value: ee.schimke.composeai.rccreation.compose.state.RemoteString) = face {
-    WatchFaceText(value, 0f, 175f, 450f, 100f, fontSize = 80f)
-  }
-
-  @Test
-  fun anUnpaddedNumberKeepsEveryDigit() {
+  test("an unpadded number keeps every digit") {
     // The 18th, unpadded: both digits, as plain text would draw them (not a truncated "8").
     val day = text(WatchFaceTime.digits(WatchFaceTime.dayOfMonth(), 1))
     val literal = text("18".rs)
@@ -129,16 +60,14 @@ class WatchFaceFeaturesRenderTest {
     assertEquals(hourLiteral.toPixelMap().buffer.toList(), hour.toPixelMap().buffer.toList())
   }
 
-  @Test
-  fun theWeekdayIsCountedFromSunday() {
+  test("the weekday is counted from sunday") {
     // 2025-12-18 is a Thursday; the player publishes ISO day 4.
     val day = text(WatchFaceTime.dayOfWeekShort())
     val literal = text("Thu".rs)
     assertEquals(literal.toPixelMap().buffer.toList(), day.toPixelMap().buffer.toList())
   }
 
-  @Test
-  fun theMoonIsAWaningCrescentTwoDaysBeforeNew() {
+  test("the moon is a waning crescent two days before new") {
     // 2025-12-18 is 0.94 of a synodic month after the reference new moon (the next is 12-20):
     // waning, lit only in a sliver on the left.
     val image = face { RemoteMoonPhase(centerX = 225f, centerY = 225f, radius = 100f) }
@@ -150,8 +79,7 @@ class WatchFaceFeaturesRenderTest {
     assertTrue(image.at(225 - 40, 225).luma() < 0.3f, "a crescent's middle is dark")
   }
 
-  @Test
-  fun theWordClockSaysFivePastTen() {
+  test("the word clock says five past ten") {
     val image = face { RemoteWordClock() }
     save("word-clock-10-08", image)
     // Row 2 holds TWENTY (unlit) then FIVE (lit); row 0 holds HALF (unlit). Cells are 30 px from
@@ -166,8 +94,7 @@ class WatchFaceFeaturesRenderTest {
     assertTrue(cell(8, 1) < 0.4f, "O'CLOCK is lit")
   }
 
-  @Test
-  fun theSegmentDisplayShowsTenOhEight() {
+  test("the segment display shows ten oh eight") {
     val image = face { RemoteSegmentTime(blinkColon = false) }
     save("segment-time-10-08", image)
     // Segment a (top) of each digit: off for 1, on for 0, 0 and 8. Lit segments are dark ink.
@@ -181,8 +108,7 @@ class WatchFaceFeaturesRenderTest {
     for (digit in 1..3) assertTrue(top(digit) < 0.3f, "digit $digit has no top segment")
   }
 
-  @Test
-  fun segmentSecondsStayOnTheFaceAndThePanel() {
+  test("segment seconds stay on the face and the panel") {
     val background = 0xFF5D6B52
     val image = face(background) { RemoteSegmentTime(showSeconds = true, blinkColon = false) }
     save("segment-time-seconds", image)
@@ -205,8 +131,7 @@ class WatchFaceFeaturesRenderTest {
     )
   }
 
-  @Test
-  fun degenerateDesignValuesDrawWithoutHangingOrThrowing() {
+  test("degenerate design values draw without hanging or throwing") {
     // A zero radius once looped forever in the hobnail pattern; a zero density threw.
     for (pattern in listOf("hobnail", "wave", "concentric")) {
       featureFace("rc/guilloche-dial", mapOf("pattern" to pattern, "radius" to "0"))
@@ -217,8 +142,7 @@ class WatchFaceFeaturesRenderTest {
     featureFace("rc/tick-ring", mapOf("count" to "0"))
   }
 
-  @Test
-  fun theBinaryClockCountsTenHours() {
+  test("the binary clock counts ten hours") {
     val image = face { RemoteBinaryClock() }
     save("binary-clock-10-08-32", image)
     // Column 0 is the tens of hours (1 → bottom dot lit); column 1 the units (0 → none lit).
@@ -231,8 +155,7 @@ class WatchFaceFeaturesRenderTest {
     assertTrue(dot(3, 0).blue < 0.5f, "minute units bit 0 is lit")
   }
 
-  @Test
-  fun everyPropertyDefaultIsWellFormed() {
+  test("every property default is well formed") {
     for (feature in WatchFaceFeatures.components) {
       assertTrue(feature.id.startsWith("rc/"), feature.id)
       assertTrue(WatchFaceComponents[feature.id] != null, "${feature.id} is not in the catalog")
@@ -261,21 +184,21 @@ class WatchFaceFeaturesRenderTest {
     assertEquals(48, WatchFaceFeatures.components.size)
   }
 
-  @Test
-  fun theArchetypeTemplatesPlayFromTheirDesignJson() {
+  testSuite("the archetype templates play from their design json") {
     for (name in listOf("dive-watch-face", "dress-watch-face", "lcd-watch-face")) {
-      val notes = mutableListOf<WatchFaceTreeNote>()
-      val tree = designTree(remoteCatalogDir.resolve("ui-builder/designs/$name.json"))
-      val image = play(runBlocking { captureRemoteWatchFace(tree, size) { notes += it } })
-      save("template-$name", image)
-      assertEquals(emptyList(), notes, "$name: notes")
-      assertTrue(image.distinctColours() > 10, "the $name template drew almost nothing")
+      test("$name") {
+        val notes = mutableListOf<WatchFaceTreeNote>()
+        val tree = designTree(remoteCatalogDir.resolve("ui-builder/designs/$name.json"))
+        val image = play(runBlocking { captureRemoteWatchFace(tree, size) { notes += it } })
+        save("template-$name", image)
+        assertEquals(emptyList(), notes, "$name: notes")
+        assertTrue(image.distinctColours() > 10, "the $name template drew almost nothing")
+      }
     }
   }
 
   /** The surveyed archetypes, each composed from the feature components. */
-  @Test
-  fun theArchetypeFacesPlay() {
+  test("the archetype faces play") {
     val faces =
       listOf(
         "dress" to
@@ -501,28 +424,96 @@ class WatchFaceFeaturesRenderTest {
     }
     rendersDir?.let { contactSheet(renders, File(it, "features/all-faces.png")) }
   }
+}
 
-  /** Thumbnails of [renders] in a grid, labelled: the evidence a PR embeds. */
-  private fun contactSheet(renders: List<Pair<String, ImageBitmap>>, file: File) {
-    val columns = 6
-    val thumb = 200f
-    val label = 26f
-    val rows = (renders.size + columns - 1) / columns
-    val surface =
-      Surface.makeRasterN32Premul((columns * thumb).toInt(), (rows * (thumb + label)).toInt())
-    val canvas = surface.canvas
-    canvas.clear(0xFF0B0D10.toInt())
-    val typeface = FontMgr.default.legacyMakeTypeface("", FontStyle.NORMAL)
-    val font = Font(typeface, 15f)
-    val ink = Paint().apply { color = 0xFFDDDDDD.toInt() }
-    renders.forEachIndexed { i, (name, image) ->
-      val x = (i % columns) * thumb
-      val y = (i / columns) * (thumb + label)
-      val skia = Image.makeFromBitmap(image.asSkiaBitmap())
-      canvas.drawImageRect(skia, Rect.makeXYWH(x + 6f, y + 4f, thumb - 12f, thumb - 12f))
-      canvas.drawString(name, x + 8f, y + thumb + 12f, font, ink)
-    }
-    file.parentFile.mkdirs()
-    file.writeBytes(surface.makeImageSnapshot().encodeToData(EncodedImageFormat.PNG)!!.bytes)
+private val size = 450
+
+private fun play(bytes: ByteArray): ImageBitmap {
+  lateinit var image: ImageBitmap
+  runSkikoComposeUiTest(Size(size.toFloat(), size.toFloat()), Density(1f)) {
+    setContent { FrozenPlayer(bytes) }
+    waitForIdle()
+    image = onRoot().captureToImage()
   }
+  return image
+}
+
+private fun face(background: Long = 0xFF15191E, content: @Composable () -> Unit): ImageBitmap =
+  play(
+    runBlocking {
+      captureRemoteWatchFace(size) { RemoteWatchFace(backgroundColor = background) { content() } }
+    },
+  )
+
+private val rendersDir: File? = System.getProperty("watchface.remote.renders")?.let(::File)
+
+private fun save(name: String, image: ImageBitmap) {
+  val dir = rendersDir ?: return
+  val png = Image.makeFromBitmap(image.asSkiaBitmap()).encodeToData(EncodedImageFormat.PNG)!!
+  File(dir, "features").apply { mkdirs() }.resolve("$name.png").writeBytes(png.bytes)
+}
+
+private fun ImageBitmap.distinctColours(): Int {
+  val map = toPixelMap()
+  return (0 until height step 3)
+    .flatMap { y -> (0 until width step 3).map { x -> map[x, y] } }
+    .distinct()
+    .size
+}
+
+private fun ImageBitmap.at(x: Number, y: Number): Color = toPixelMap()[x.toInt(), y.toInt()]
+
+private fun Color.luma() = 0.299f * red + 0.587f * green + 0.114f * blue
+
+/** The brightest pixel in a box: where a glyph's ink is. */
+private fun ImageBitmap.peak(x0: Number, y0: Number, x1: Number, y1: Number): Float {
+  val map = toPixelMap()
+  var best = 0f
+  for (y in y0.toInt() until y1.toInt()) for (x in x0.toInt() until x1.toInt()) {
+    best = maxOf(best, map[x, y].luma())
+  }
+  return best
+}
+
+private fun featureFace(id: String?, properties: Map<String, String> = emptyMap()): ImageBitmap {
+  val notes = mutableListOf<WatchFaceTreeNote>()
+  val content = listOfNotNull(id?.let { WatchFaceNode("feature", it, properties) })
+  val root =
+    WatchFaceNode(
+      "scene",
+      "wff/scene",
+      mapOf("width" to "450", "height" to "450", "clipShape" to "NONE"),
+      mapOf("content" to content),
+    )
+  val bytes = runBlocking { captureRemoteWatchFace(root, size) { notes += it } }
+  assertEquals(emptyList(), notes.filter { it.nodeId == "feature" }, "$id: notes")
+  return play(bytes)
+}
+
+private fun text(value: ee.schimke.composeai.rccreation.compose.state.RemoteString) = face {
+  WatchFaceText(value, 0f, 175f, 450f, 100f, fontSize = 80f)
+}
+
+/** Thumbnails of [renders] in a grid, labelled: the evidence a PR embeds. */
+private fun contactSheet(renders: List<Pair<String, ImageBitmap>>, file: File) {
+  val columns = 6
+  val thumb = 200f
+  val label = 26f
+  val rows = (renders.size + columns - 1) / columns
+  val surface =
+    Surface.makeRasterN32Premul((columns * thumb).toInt(), (rows * (thumb + label)).toInt())
+  val canvas = surface.canvas
+  canvas.clear(0xFF0B0D10.toInt())
+  val typeface = FontMgr.default.legacyMakeTypeface("", FontStyle.NORMAL)
+  val font = Font(typeface, 15f)
+  val ink = Paint().apply { color = 0xFFDDDDDD.toInt() }
+  renders.forEachIndexed { i, (name, image) ->
+    val x = (i % columns) * thumb
+    val y = (i / columns) * (thumb + label)
+    val skia = Image.makeFromBitmap(image.asSkiaBitmap())
+    canvas.drawImageRect(skia, Rect.makeXYWH(x + 6f, y + 4f, thumb - 12f, thumb - 12f))
+    canvas.drawString(name, x + 8f, y + thumb + 12f, font, ink)
+  }
+  file.parentFile.mkdirs()
+  file.writeBytes(surface.makeImageSnapshot().encodeToData(EncodedImageFormat.PNG)!!.bytes)
 }

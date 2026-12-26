@@ -4,6 +4,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 plugins {
   alias(libs.plugins.kotlin.multiplatform)
   alias(libs.plugins.ktfmt)
+  alias(libs.plugins.testballoon)
   id("watchface.maven-publishing")
 }
 
@@ -28,6 +29,9 @@ kotlin {
     commonMain.dependencies {
       // Deliberately empty: commonMain stays dependency-free so the browser editor can emit XML.
     }
-    commonTest.dependencies { implementation(libs.kotlin.test) }
+    commonTest.dependencies {
+      implementation(libs.kotlin.test)
+      implementation(libs.testballoon.framework.core)
+    }
   }
 }

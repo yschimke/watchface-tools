@@ -1,5 +1,6 @@
 package ee.schimke.watchface.apk
 
+import de.infix.testBalloon.framework.core.testSuite
 import ee.schimke.watchface.packager.PackageTarget
 import ee.schimke.watchface.packager.PackagingException
 import ee.schimke.watchface.wff.WffResourceFile
@@ -9,19 +10,8 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 /** Structure of what the builder writes, checked by readers that share no code with it. */
-/**
- * The cases, as suspending bodies: JVM and browser tests run the same list (a common `@Test` cannot
- * return the browser's promise, so each platform has its own thin runner).
- */
-object ApkStructureCases {
-  private val options = WffApkOptions(TestBundles.pushTarget, versionCode = 7)
-
-  private suspend fun build(
-    bundle: Map<String, ByteArray> = TestBundles.bundle(),
-    opts: WffApkOptions = options,
-  ): WffApk = WffApkBuilder.build(bundle, opts, generateDebugApkSigner())
-
-  suspend fun entriesAreTheAllowedSetAndArscIsStoredAndAligned() {
+val ApkStructureTest by testSuite {
+  test("entries are the allowed set and arsc is stored and aligned") {
     val apk = build()
     val zip = ReadZip(apk.apk)
     assertEquals(
@@ -53,7 +43,7 @@ object ApkStructureCases {
     )
   }
 
-  suspend fun signingBlockSitsBeforeTheCentralDirectory() {
+  test("signing block sits before the central directory") {
     val apk = build().apk
     val zip = ReadZip(apk)
     val cd = zip.centralDirectoryOffset
@@ -72,7 +62,7 @@ object ApkStructureCases {
     assertEquals(listOf(0x7109871a, 0xf05368c0.toInt()), ids)
   }
 
-  suspend fun v3CanBeLeftOut() {
+  test("v3 can be left out") {
     val apk = build(opts = WffApkOptions(TestBundles.pushTarget, 7, signV3 = false)).apk
     val cd = ReadZip(apk).centralDirectoryOffset
     val start = cd - apk.u32At(cd - 24) - 8
@@ -80,7 +70,7 @@ object ApkStructureCases {
     assertEquals(cd - 24, start + 16 + apk.u32At(start + 8), "only one pair")
   }
 
-  suspend fun resultReportsPackageAndCertificate() {
+  test("result reports package and certificate") {
     val signer = generateDebugApkSigner()
     val r = WffApkBuilder.build(TestBundles.bundle(), options, signer)
     assertEquals("com.example.market.watchfacepush.face", r.packageName)
@@ -89,7 +79,7 @@ object ApkStructureCases {
     assertEquals(64, r.signerCertificateSha256.length)
   }
 
-  suspend fun aPinnedCertificateThatDoesNotMatchFailsBeforeSigning() {
+  test("a pinned certificate that does not match fails before signing") {
     val e =
       assertFailsWith<PackagingException> {
         build(
@@ -107,7 +97,7 @@ object ApkStructureCases {
     )
   }
 
-  suspend fun pushRulesRejectABadFaceNameAndAFaceWithoutItsManifestVersion() {
+  test("push rules reject a bad face name and a face without its manifest version") {
     val e =
       assertFailsWith<PackagingException> {
         build(
@@ -130,7 +120,7 @@ object ApkStructureCases {
     )
   }
 
-  suspend fun unsupportedResourcesAreNamedNotGuessed() {
+  test("unsupported resources are named not guessed") {
     val e =
       assertFailsWith<PackagingException> {
         build(
@@ -152,7 +142,7 @@ object ApkStructureCases {
     assertTrue("only res/xml and res/raw XML" in xml.message!!, xml.message)
   }
 
-  suspend fun stringsAndQualifiedFilesLandInTheTable() {
+  test("strings and qualified files land in the table") {
     val bundle =
       TestBundles.bundle(
         extraFiles =
@@ -183,7 +173,7 @@ object ApkStructureCases {
     assertTrue(zip.entries.any { it.name == "res/drawable-night/preview.png" })
   }
 
-  suspend fun buildingTwiceWithTheSameSignerGivesTheSameEntries() {
+  test("building twice with the same signer gives the same entries") {
     val signer = generateDebugApkSigner()
     val a = ReadZip(WffApkBuilder.build(TestBundles.bundle(), options, signer).apk)
     val b = ReadZip(WffApkBuilder.build(TestBundles.bundle(), options, signer).apk)
@@ -198,21 +188,11 @@ object ApkStructureCases {
       )
     }
   }
-
-  val cases: List<Pair<String, suspend () -> Unit>> =
-    listOf(
-      "entriesAreTheAllowedSetAndArscIsStoredAndAligned" to
-        ::entriesAreTheAllowedSetAndArscIsStoredAndAligned,
-      "signingBlockSitsBeforeTheCentralDirectory" to ::signingBlockSitsBeforeTheCentralDirectory,
-      "v3CanBeLeftOut" to ::v3CanBeLeftOut,
-      "resultReportsPackageAndCertificate" to ::resultReportsPackageAndCertificate,
-      "aPinnedCertificateThatDoesNotMatchFailsBeforeSigning" to
-        ::aPinnedCertificateThatDoesNotMatchFailsBeforeSigning,
-      "pushRulesRejectABadFaceNameAndAFaceWithoutItsManifestVersion" to
-        ::pushRulesRejectABadFaceNameAndAFaceWithoutItsManifestVersion,
-      "unsupportedResourcesAreNamedNotGuessed" to ::unsupportedResourcesAreNamedNotGuessed,
-      "stringsAndQualifiedFilesLandInTheTable" to ::stringsAndQualifiedFilesLandInTheTable,
-      "buildingTwiceWithTheSameSignerGivesTheSameEntries" to
-        ::buildingTwiceWithTheSameSignerGivesTheSameEntries,
-    )
 }
+
+private val options = WffApkOptions(TestBundles.pushTarget, versionCode = 7)
+
+private suspend fun build(
+  bundle: Map<String, ByteArray> = TestBundles.bundle(),
+  opts: WffApkOptions = options,
+): WffApk = WffApkBuilder.build(bundle, opts, generateDebugApkSigner())

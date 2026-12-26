@@ -1,12 +1,12 @@
 package ee.schimke.watchface.apk
 
+import de.infix.testBalloon.framework.core.testSuite
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlin.coroutines.suspendCoroutine
 import kotlin.js.JsAny
 import kotlin.js.JsString
 import kotlin.js.Promise
-import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -55,21 +55,21 @@ private suspend fun <T : JsAny?> Promise<T>.await(): T = suspendCoroutine { c ->
 }
 
 /** The browser is the only place the WebCrypto actuals and the browser's inflater can be tried. */
-class BrowserCryptoTest {
-  @Test
-  fun sha256AgreesWithWebCrypto(): Promise<JsAny?> = runAsync {
+val BrowserCryptoTest by testSuite {
+  testSuite("sha256 agrees with web crypto") {
     for (size in listOf(0, 1, 63, 64, 65, 1000, 70_000)) {
-      val data = ByteArray(size) { (it * 7 + 3).toByte() }
-      assertEquals(
-        jsSha256Hex(data.toHex()).await().toString(),
-        Sha256.digest(data).toHex(),
-        "size $size",
-      )
+      test("$size bytes") {
+        val data = ByteArray(size) { (it * 7 + 3).toByte() }
+        assertEquals(
+          jsSha256Hex(data.toHex()).await().toString(),
+          Sha256.digest(data).toHex(),
+          "size $size",
+        )
+      }
     }
   }
 
-  @Test
-  fun deflateInflatesInTheBrowser(): Promise<JsAny?> = runAsync {
+  test("deflate inflates in the browser") {
     val text = buildString {
       repeat(3000) { append("<Part x=\"${it % 37}\"/>\n") }
     }
@@ -81,8 +81,7 @@ class BrowserCryptoTest {
     }
   }
 
-  @Test
-  fun theApkSignatureVerifiesUnderWebCrypto(): Promise<JsAny?> = runAsync {
+  test("the apk signature verifies under web crypto") {
     val signer = generateDebugApkSigner()
     val apk =
       WffApkBuilder.build(TestBundles.bundle(), WffApkOptions(TestBundles.pushTarget, 3), signer)
@@ -119,8 +118,7 @@ class BrowserCryptoTest {
    * Builds the sample face in the browser and publishes it for external verification: the same
    * bytes can be fed to apksigner, aapt2 and Google's validators on the JVM.
    */
-  @Test
-  fun publishesTheBrowserBuiltApkForExternalChecks(): Promise<JsAny?> = runAsync {
+  test("publishes the browser built apk for external checks") {
     val apk =
       WffApkBuilder.build(
           TestBundles.bundle(),

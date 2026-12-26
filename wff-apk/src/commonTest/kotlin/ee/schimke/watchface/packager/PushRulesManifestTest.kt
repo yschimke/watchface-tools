@@ -1,12 +1,11 @@
 package ee.schimke.watchface.packager
 
+import de.infix.testBalloon.framework.core.testSuite
 import ee.schimke.watchface.wff.WffXmlParser
-import kotlin.test.Test
 import kotlin.test.assertTrue
 
-class PushRulesManifestTest {
-  @Test
-  fun rejectsResourceReferenceInFormatVersionProperty() {
+val PushRulesManifestTest by testSuite {
+  test("rejects resource reference in format version property") {
     val manifest =
       WffXmlParser.parse(
         """
@@ -27,8 +26,7 @@ class PushRulesManifestTest {
     )
   }
 
-  @Test
-  fun acceptsLiteralIntegerFormatVersionProperty() {
+  test("accepts literal integer format version property") {
     val manifest =
       WffXmlParser.parse(
         """

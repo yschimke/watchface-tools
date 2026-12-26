@@ -1,6 +1,7 @@
 plugins {
   alias(libs.plugins.kotlin.jvm)
   alias(libs.plugins.ktfmt)
+  alias(libs.plugins.testballoon)
   application
 }
 
@@ -20,7 +21,7 @@ dependencies {
   implementation(project(":wff-packager"))
 
   testImplementation(libs.kotlin.test)
-  testImplementation(kotlin("test-junit5"))
+  testImplementation(libs.testballoon.framework.core)
 }
 
 application {

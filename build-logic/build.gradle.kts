@@ -1,4 +1,7 @@
-plugins { `kotlin-dsl` }
+plugins {
+  `kotlin-dsl`
+  alias(libs.plugins.testballoon)
+}
 
 dependencies {
   // The Kotlin Gradle plugin and the publish plugin share one classpath here so the publish plugin
@@ -25,7 +28,9 @@ gradlePlugin {
 
 dependencies {
   testImplementation(platform(libs.junit.bom))
-  testImplementation(kotlin("test-junit5"))
+  testImplementation(kotlin("test"))
+  testImplementation(libs.testballoon.framework.core)
+  testRuntimeOnly(libs.junit.platform.launcher)
 }
 
 tasks.test { useJUnitPlatform() }

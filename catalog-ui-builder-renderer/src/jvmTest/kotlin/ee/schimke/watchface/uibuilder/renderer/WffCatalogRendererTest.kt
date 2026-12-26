@@ -1,7 +1,7 @@
 package ee.schimke.watchface.uibuilder.renderer
 
+import de.infix.testBalloon.framework.core.testSuite
 import ee.schimke.composeai.uibuilder.export.UiBuilderDocument
-import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
@@ -11,18 +11,8 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-class WffCatalogRendererTest {
-
-  private val json = Json { ignoreUnknownKeys = true }
-
-  private fun loadTemplate(name: String): UiBuilderDocument {
-    val file = java.io.File("../ui-builder-catalog/ui-builder/designs/$name")
-    assertTrue(file.isFile, "Missing catalog template: ${file.absolutePath}")
-    return json.decodeFromString(UiBuilderDocument.serializer(), file.readText())
-  }
-
-  @Test
-  fun `catalog templates load as watch faces and decode environment preview params`() {
+val WffCatalogRendererTest by testSuite {
+  test("catalog templates load as watch faces and decode environment preview params") {
     val analog = loadTemplate("analog-watch-face.json")
     val digital = loadTemplate("digital-watch-face.json")
     assertTrue(analog.isWatchFace())
@@ -64,4 +54,12 @@ class WffCatalogRendererTest {
     assertEquals(WffValue.Num(4200.0), evaluateWffExpression("[STEP_COUNT]", context))
     assertEquals(WffValue.Num(88.0), evaluateWffExpression("[HEART_RATE]", context))
   }
+}
+
+private val json = Json { ignoreUnknownKeys = true }
+
+private fun loadTemplate(name: String): UiBuilderDocument {
+  val file = java.io.File("../ui-builder-catalog/ui-builder/designs/$name")
+  assertTrue(file.isFile, "Missing catalog template: ${file.absolutePath}")
+  return json.decodeFromString(UiBuilderDocument.serializer(), file.readText())
 }

@@ -18,6 +18,8 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.wear.compose.material3.AppScaffold
 import androidx.wear.compose.material3.MaterialTheme
+import de.infix.testBalloon.framework.core.JUnit4RulesContext
+import de.infix.testBalloon.integration.robolectric.RobolectricTestSuiteContent
 import ee.schimke.watchface.push.data.FakePushServer
 import ee.schimke.watchface.push.data.PreviewArt
 import ee.schimke.watchface.push.link.LinkState
@@ -30,13 +32,6 @@ import ee.schimke.watchface.push.ui.LinkScreen
 import ee.schimke.watchface.push.ui.LocalPreviewPainter
 import ee.schimke.watchface.push.ui.ServerScreen
 import java.io.File
-import org.junit.Rule
-import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.ParameterizedRobolectricTestRunner
-import org.robolectric.RuntimeEnvironment
-import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 
 /**
  * Every screen's first frame on a small (192dp) and a large (227dp) round watch, as the app shows
@@ -44,32 +39,130 @@ import org.robolectric.annotation.GraphicsMode
  * writes `<screenshotDir>/gallery/<size>/<screen>.png` when `-PscreenshotDir` is given (the PR's
  * before/after table).
  */
-@RunWith(ParameterizedRobolectricTestRunner::class)
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [36])
-class ScreenGalleryTest(private val size: String) {
-  companion object {
-    @JvmStatic
-    @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")
-    fun sizes() = listOf(arrayOf<Any>("small"), arrayOf<Any>("large"))
-  }
+internal class ScreenGalleryContent(size: String) :
+  RobolectricTestSuiteContent({
+    testFixture { Gallery(size) } asContextForEach
+      {
+        test("public list") {
+          list("01-public-list", false, DesignsState.Ready(server.publicDesigns, singleSlotFull))
+        }
 
-  @get:Rule val rule = createComposeRule()
+        test("public list scrolled") {
+          list(
+            "02-public-list-scrolled",
+            false,
+            DesignsState.Ready(server.publicDesigns, singleSlotFull),
+            scroll = true,
+          )
+        }
 
-  private val server = FakePushServer(FAKE_HOST, previewPng = PreviewArt::render)
-  private val designs = server.designs
-  private val singleSlotFull =
+        test("public empty") {
+          list("03-public-empty", false, DesignsState.Ready(emptyList(), null))
+        }
+
+        test("linked list") {
+          list("04-linked-list", true, DesignsState.Ready(designs, singleSlotFull))
+        }
+
+        test("linked empty") {
+          list("05-linked-empty", true, DesignsState.Ready(emptyList(), singleSlotFull))
+        }
+
+        test("list error") {
+          list(
+            "06-list-error",
+            false,
+            DesignsState.Error("This server has no public faces. Sign in for your designs."),
+          )
+        }
+
+        test("list loading") {
+          val state = mutableStateOf<DesignsState>(DesignsState.Loading)
+          shot("07-list-loading") { List(state, linked = false) }
+        }
+
+        test("link waiting") {
+          val state = mutableStateOf<LinkState>(LinkState.Requesting)
+          shot(
+            "08-link-code",
+            loaded = {
+              state.value = LinkState.Waiting("AB7K-92QX", "https://ui.coo.ee/link?code=AB7K-92QX")
+            },
+          ) {
+            LinkScreen(state.value, server = "https://ui.coo.ee", onRetry = {}, onChangeServer = {})
+          }
+        }
+
+        test("link expired") {
+          val state = mutableStateOf<LinkState>(LinkState.Requesting)
+          shot("09-link-expired", loaded = { state.value = LinkState.Expired }) {
+            LinkScreen(state.value, server = "https://ui.coo.ee", onRetry = {}, onChangeServer = {})
+          }
+        }
+
+        test("server picker") {
+          shot("10-server") {
+            ServerScreen(
+              current = "https://faces.example.org",
+              presets = listOf("https://ui.coo.ee", "https://preview.coo.ee"),
+              onSelect = { true },
+              onDone = {},
+            )
+          }
+        }
+
+        test("detail replace") {
+          detail("11-detail-replace", InstallUi.Idle)
+        }
+
+        test("detail needs newer wff") {
+          shot("12-detail-needs-wff") {
+            DesignDetailScreen(
+              design = designs[2],
+              push = singleSlotFull,
+              deviceWff = 4,
+              pushSupported = true,
+              install = InstallUi.Idle,
+              onInstall = {},
+              onRequestActivation = {},
+              onDismissResult = {},
+            )
+          }
+        }
+
+        test("detail installing") {
+          detail(
+            "13-detail-installing",
+            InstallUi.Working(designs[0].id),
+            PushState(emptyList(), 1),
+          )
+        }
+
+        test("detail failed") {
+          detail(
+            "14-detail-failed",
+            InstallUi.Finished(designs[0].id, InstallResult.ChecksumMismatch),
+            PushState(emptyList(), 1),
+          )
+        }
+      }
+  })
+
+/** The Compose rule, sample data and screenshot writer for one watch [size]. */
+internal class Gallery(private val size: String) : JUnit4RulesContext() {
+  val rule = rule(createComposeRule())
+
+  val server = FakePushServer(FAKE_HOST, previewPng = PreviewArt::render)
+  val designs = server.designs
+  val singleSlotFull =
     PushState(listOf(InstalledFace("slot1", designs[1].packageName, 1)), remainingSlots = 0)
 
-  private fun shot(
+  fun shot(
     name: String,
     scroll: Boolean = false,
     loaded: (() -> Unit)? = null,
     content: @Composable () -> Unit,
   ) {
-    RuntimeEnvironment.setQualifiers(
-      if (size == "small") "w192dp-h192dp-round-xhdpi" else "w227dp-h227dp-round-xhdpi",
-    )
     rule.setContent {
       val painters = remember {
         designs.associate {
@@ -99,7 +192,7 @@ class ScreenGalleryTest(private val size: String) {
   }
 
   @Composable
-  private fun List(state: MutableState<DesignsState>, linked: Boolean) =
+  fun List(state: MutableState<DesignsState>, linked: Boolean) =
     DesignListScreen(
       state = state.value,
       accountName = if (linked) "demo@example.com" else null,
@@ -112,78 +205,12 @@ class ScreenGalleryTest(private val size: String) {
       linked = linked,
     )
 
-  private fun list(name: String, linked: Boolean, ready: DesignsState, scroll: Boolean = false) {
+  fun list(name: String, linked: Boolean, ready: DesignsState, scroll: Boolean = false) {
     val state = mutableStateOf<DesignsState>(DesignsState.Loading)
     shot(name, scroll, loaded = { state.value = ready }) { List(state, linked) }
   }
 
-  @Test
-  fun publicList() =
-    list("01-public-list", false, DesignsState.Ready(server.publicDesigns, singleSlotFull))
-
-  @Test
-  fun publicListScrolled() =
-    list(
-      "02-public-list-scrolled",
-      false,
-      DesignsState.Ready(server.publicDesigns, singleSlotFull),
-      scroll = true,
-    )
-
-  @Test fun publicEmpty() = list("03-public-empty", false, DesignsState.Ready(emptyList(), null))
-
-  @Test fun linkedList() = list("04-linked-list", true, DesignsState.Ready(designs, singleSlotFull))
-
-  @Test
-  fun linkedEmpty() = list("05-linked-empty", true, DesignsState.Ready(emptyList(), singleSlotFull))
-
-  @Test
-  fun listError() =
-    list(
-      "06-list-error",
-      false,
-      DesignsState.Error("This server has no public faces. Sign in for your designs."),
-    )
-
-  @Test
-  fun listLoading() {
-    val state = mutableStateOf<DesignsState>(DesignsState.Loading)
-    shot("07-list-loading") { List(state, linked = false) }
-  }
-
-  @Test
-  fun linkWaiting() {
-    val state = mutableStateOf<LinkState>(LinkState.Requesting)
-    shot(
-      "08-link-code",
-      loaded = {
-        state.value = LinkState.Waiting("AB7K-92QX", "https://ui.coo.ee/link?code=AB7K-92QX")
-      },
-    ) {
-      LinkScreen(state.value, server = "https://ui.coo.ee", onRetry = {}, onChangeServer = {})
-    }
-  }
-
-  @Test
-  fun linkExpired() {
-    val state = mutableStateOf<LinkState>(LinkState.Requesting)
-    shot("09-link-expired", loaded = { state.value = LinkState.Expired }) {
-      LinkScreen(state.value, server = "https://ui.coo.ee", onRetry = {}, onChangeServer = {})
-    }
-  }
-
-  @Test
-  fun serverPicker() =
-    shot("10-server") {
-      ServerScreen(
-        current = "https://faces.example.org",
-        presets = listOf("https://ui.coo.ee", "https://preview.coo.ee"),
-        onSelect = { true },
-        onDone = {},
-      )
-    }
-
-  private fun detail(name: String, install: InstallUi, push: PushState = singleSlotFull) =
+  fun detail(name: String, install: InstallUi, push: PushState = singleSlotFull) =
     shot(name) {
       DesignDetailScreen(
         design = designs[0],
@@ -196,33 +223,4 @@ class ScreenGalleryTest(private val size: String) {
         onDismissResult = {},
       )
     }
-
-  @Test fun detailReplace() = detail("11-detail-replace", InstallUi.Idle)
-
-  @Test
-  fun detailNeedsNewerWff() =
-    shot("12-detail-needs-wff") {
-      DesignDetailScreen(
-        design = designs[2],
-        push = singleSlotFull,
-        deviceWff = 4,
-        pushSupported = true,
-        install = InstallUi.Idle,
-        onInstall = {},
-        onRequestActivation = {},
-        onDismissResult = {},
-      )
-    }
-
-  @Test
-  fun detailInstalling() =
-    detail("13-detail-installing", InstallUi.Working(designs[0].id), PushState(emptyList(), 1))
-
-  @Test
-  fun detailFailed() =
-    detail(
-      "14-detail-failed",
-      InstallUi.Finished(designs[0].id, InstallResult.ChecksumMismatch),
-      PushState(emptyList(), 1),
-    )
 }

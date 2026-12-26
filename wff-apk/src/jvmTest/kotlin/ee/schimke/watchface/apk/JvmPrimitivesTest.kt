@@ -1,62 +1,44 @@
 package ee.schimke.watchface.apk
 
+import de.infix.testBalloon.framework.core.testSuite
 import java.io.ByteArrayInputStream
 import java.security.MessageDigest
 import java.util.Random
 import java.util.zip.CRC32
 import java.util.zip.Inflater
 import java.util.zip.ZipInputStream
-import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /** The pure-Kotlin primitives against the JDK's. */
-class JvmPrimitivesTest {
-  private val random = Random(42)
-
-  private fun inflate(data: ByteArray, size: Int): ByteArray {
-    val inf = Inflater(true)
-    inf.setInput(data)
-    val out = ByteArray(size)
-    var n = 0
-    while (!inf.finished()) {
-      val got = inf.inflate(out, n, size - n)
-      n += got
-      if (got == 0 && !inf.finished()) break
-    }
-    assertTrue(inf.finished(), "stream not terminated")
-    inf.end()
-    return out
-  }
-
-  @Test
-  fun sha256MatchesTheJdkAcrossSizes() {
+val JvmPrimitivesTest by testSuite {
+  testSuite("sha256 matches the jdk across sizes") {
     for (size in listOf(0, 1, 55, 56, 57, 63, 64, 65, 119, 120, 1000, 100_003)) {
-      val data = ByteArray(size).also(random::nextBytes)
-      assertContentEquals(
-        MessageDigest.getInstance("SHA-256").digest(data),
-        Sha256.digest(data),
-        "size $size",
-      )
+      test("$size") {
+        val data = ByteArray(size).also(Random(42)::nextBytes)
+        assertContentEquals(
+          MessageDigest.getInstance("SHA-256").digest(data),
+          Sha256.digest(data),
+          "size $size",
+        )
+      }
     }
   }
 
-  @Test
-  fun crc32MatchesTheJdk() {
-    val data = ByteArray(10_000).also(random::nextBytes)
+  test("crc32 matches the jdk") {
+    val data = ByteArray(10_000).also(Random(42)::nextBytes)
     assertEquals(CRC32().apply { update(data) }.value.toInt(), Crc32.of(data))
   }
 
-  @Test
-  fun deflateRoundTripsThroughTheJdkInflater() {
+  test("deflate round trips through the jdk inflater") {
     val samples =
       listOf(
         ByteArray(0),
         byteArrayOf(7),
         "abcabcabcabcabcabcabc".encodeToByteArray(),
         ByteArray(5000) { 'x'.code.toByte() },
-        ByteArray(70_000).also(random::nextBytes),
+        ByteArray(70_000).also(Random(42)::nextBytes),
         // Pseudo-text with repeats at distances across the window.
         buildString { repeat(4000) { append("<Part x=\"${it % 37}\" y=\"${it % 11}\"/>\n") } }
           .encodeToByteArray(),
@@ -69,8 +51,7 @@ class JvmPrimitivesTest {
     assertTrue(Deflate.compress(xml).size < xml.size / 3, "repetitive markup should compress well")
   }
 
-  @Test
-  fun zipReadsBackThroughTheJdkWithEntriesAligned() {
+  test("zip reads back through the jdk with entries aligned") {
     val items =
       listOf(
         ZipItem("a.txt", "hello hello hello hello hello".encodeToByteArray(), compress = true),
@@ -103,4 +84,19 @@ class JvmPrimitivesTest {
         )
       }
   }
+}
+
+private fun inflate(data: ByteArray, size: Int): ByteArray {
+  val inf = Inflater(true)
+  inf.setInput(data)
+  val out = ByteArray(size)
+  var n = 0
+  while (!inf.finished()) {
+    val got = inf.inflate(out, n, size - n)
+    n += got
+    if (got == 0 && !inf.finished()) break
+  }
+  assertTrue(inf.finished(), "stream not terminated")
+  inf.end()
+  return out
 }

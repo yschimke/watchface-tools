@@ -4,6 +4,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 plugins {
   alias(libs.plugins.kotlin.multiplatform)
   alias(libs.plugins.ktfmt)
+  alias(libs.plugins.testballoon)
   id("watchface.maven-publishing")
 }
 
@@ -27,7 +28,10 @@ kotlin {
       // Deliberately nothing else: SHA-256, CRC-32, DEFLATE, DER and the APK container are all
       // written here, and the only platform seam is the signature primitive (see `ApkSigner`).
     }
-    commonTest.dependencies { implementation(libs.kotlin.test) }
+    commonTest.dependencies {
+      implementation(libs.kotlin.test)
+      implementation(libs.testballoon.framework.core)
+    }
     // Test-only: apksig is the reference verifier for what this module signs. Not on any POM.
     jvmTest.dependencies { implementation(libs.apksig) }
   }

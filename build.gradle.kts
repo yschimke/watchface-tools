@@ -9,11 +9,12 @@ plugins {
   alias(libs.plugins.maven.publish) apply false
   // Likewise: its checks share one build service, whose class must come from one ClassLoader.
   alias(libs.plugins.tapmoc) apply false
+  alias(libs.plugins.testballoon) apply false
 }
 
-// Every JVM and Android unit test runs on JUnit 6. `kotlin.test` maps to Jupiter in the JVM modules;
-// the Android ones are JUnit 4 (Robolectric 4.18's runner) and run on the vintage engine, without
-// which the platform leaves them out and still reports success.
+// Unit tests are written with TestBalloon and run on the JUnit 6 platform. On Android TestBalloon runs
+// through JUnit 4, so those modules need `junit:junit` and the vintage engine, without which the
+// platform leaves their tests out and still reports success.
 val junitBom = libs.junit.bom
 val junitVintageEngine = libs.junit.vintage.engine
 val junitPlatformLauncher = libs.junit.platform.launcher
@@ -22,6 +23,7 @@ subprojects {
   // Not compose-preview's own render tasks (`composePreviewRender`, ...), which are JUnit 4.
   tasks.withType<Test>().configureEach {
     if (!name.startsWith("composePreview")) useJUnitPlatform()
+    systemProperty("robolectric.graphicsMode", "NATIVE")
   }
   configurations
     .matching { it.name == "testRuntimeOnly" || it.name == "jvmTestRuntimeOnly" }

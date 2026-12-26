@@ -1,12 +1,11 @@
 package ee.schimke.watchface.wff
 
-import kotlin.test.Test
+import de.infix.testBalloon.framework.core.testSuite
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-class WffPerformanceAnalyzerTest {
-  @Test
-  fun cleanDigitalFaceWithBlackBackgroundHasNoWarnings() {
+val WffPerformanceAnalyzerTest by testSuite {
+  test("clean digital face with black background has no warnings") {
     val doc =
       WffXmlParser.parse(
         """
@@ -32,8 +31,7 @@ class WffPerformanceAnalyzerTest {
     assertTrue(report.findings.isEmpty(), "Expected no findings, got ${report.findings}")
   }
 
-  @Test
-  fun sweepSecondHandVisibleInAmbientTriggersSweepHighFpsAndAmbientFindings() {
+  test("sweep second hand visible in ambient triggers sweep high fps and ambient findings") {
     val doc =
       WffXmlParser.parse(
         """
@@ -62,8 +60,7 @@ class WffPerformanceAnalyzerTest {
     assertTrue(WffPerformanceCode.AMBIENT_ANIMATION_VISIBLE in codes)
   }
 
-  @Test
-  fun tickingSecondHandHiddenInAmbientKeepsAmbientAtMinuteCadence() {
+  test("ticking second hand hidden in ambient keeps ambient at minute cadence") {
     val doc =
       WffXmlParser.parse(
         """
@@ -89,8 +86,7 @@ class WffPerformanceAnalyzerTest {
     assertTrue(report.findings.isEmpty())
   }
 
-  @Test
-  fun detectsGyroAnimatedImageAndSubSecondExpressions() {
+  test("detects gyro animated image and sub second expressions") {
     val doc =
       WffXmlParser.parse(
         """
@@ -124,8 +120,7 @@ class WffPerformanceAnalyzerTest {
     assertTrue(WffPerformanceCode.AMBIENT_ANIMATION_VISIBLE !in codes)
   }
 
-  @Test
-  fun detectsSecondsInTimeTextFormat() {
+  test("detects seconds in time text format") {
     val doc =
       WffXmlParser.parse(
         """
@@ -150,8 +145,7 @@ class WffPerformanceAnalyzerTest {
     assertTrue(report.findings.any { it.code == WffPerformanceCode.AMBIENT_ANIMATION_VISIBLE })
   }
 
-  @Test
-  fun detectsHighFrameRateInNestedAnimatedImagesSequenceImages() {
+  test("detects high frame rate in nested animated images sequence images") {
     val doc =
       WffXmlParser.parse(
         """
@@ -178,8 +172,7 @@ class WffPerformanceAnalyzerTest {
     assertTrue(report.findings.any { it.code == WffPerformanceCode.HIGH_FPS_ANIMATION })
   }
 
-  @Test
-  fun detectsSyncToDeviceSweepFrequency() {
+  test("detects sync to device sweep frequency") {
     val doc =
       WffXmlParser.parse(
         """
@@ -206,8 +199,7 @@ class WffPerformanceAnalyzerTest {
     assertTrue(WffPerformanceCode.HIGH_FPS_ANIMATION in codes)
   }
 
-  @Test
-  fun detectsSecondsInDayAndEpochDataSources() {
+  test("detects seconds in day and epoch data sources") {
     val doc =
       WffXmlParser.parse(
         """

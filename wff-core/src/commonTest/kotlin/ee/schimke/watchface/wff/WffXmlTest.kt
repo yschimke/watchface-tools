@@ -1,13 +1,12 @@
 package ee.schimke.watchface.wff
 
-import kotlin.test.Test
+import de.infix.testBalloon.framework.core.testSuite
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
-class WffXmlTest {
-  @Test
-  fun preservesAttributeOrderAndWritesCanonicalForm() {
+val WffXmlTest by testSuite {
+  test("preserves attribute order and writes canonical form") {
     val doc =
       WffXmlParser.parse("""<?xml version="1.0"?><A z="1"  b='2'><B/><C   x="&amp;&lt;"></C></A>""")
     assertEquals(listOf("z", "b"), doc.root.attributes.map { it.name })
@@ -18,8 +17,7 @@ class WffXmlTest {
     )
   }
 
-  @Test
-  fun mixedContentIsKeptVerbatim() {
+  test("mixed content is kept verbatim") {
     val src = "<T>♡ %s<P e=\"[X]\"/>\n   </T>"
     val doc = WffXmlParser.parse(src)
     assertEquals(3, doc.root.children.size)
@@ -30,8 +28,7 @@ class WffXmlTest {
     assertEquals(once, WffXmlParser.parse(once).toXml())
   }
 
-  @Test
-  fun cdataCommentsAndProlog() {
+  test("cdata comments and prolog") {
     val src =
       "<!-- licence -->\n<R><!--c--><E name=\"n\"><![CDATA[[A] != null && [B] < 2]]></E></R>\n<!--tail-->"
     val doc = WffXmlParser.parse(src)
@@ -44,23 +41,20 @@ class WffXmlTest {
     assertEquals(once, WffXmlParser.parse(once).toXml())
   }
 
-  @Test
-  fun cdataTerminatorIsSplitAndStable() {
+  test("cdata terminator is split and stable") {
     val doc = WffDocument(WffElement("E", children = listOf(WffCData("a]]>b"))))
     val once = doc.toXml()
     assertEquals("a]]>b", WffXmlParser.parse(once).root.textContent())
     assertEquals(once, WffXmlParser.parse(once).toXml())
   }
 
-  @Test
-  fun attributeWhitespaceAndEscapesRoundTrip() {
+  test("attribute whitespace and escapes round trip") {
     val doc = WffDocument(WffElement("E", listOf(WffAttribute("v", "a\nb\t\"c\" & <d>\r"))))
     val back = WffXmlParser.parse(doc.toXml())
     assertEquals(doc, back)
   }
 
-  @Test
-  fun malformedInputFailsWithPosition() {
+  test("malformed input fails with position") {
     val ex = assertFailsWith<WffParseException> { WffXmlParser.parse("<A>\n  <B></A>") }
     assertEquals(2, ex.line)
     assertFailsWith<WffParseException> { WffXmlParser.parse("<A a=1/>") }
@@ -69,37 +63,32 @@ class WffXmlTest {
     assertFailsWith<WffParseException> { WffXmlParser.parse("<A>&bogus;</A>") }
   }
 
-  @Test
-  fun bomAndCrlfAreNormalised() {
+  test("bom and crlf are normalised") {
     val doc = WffXmlParser.parse("﻿<A>\r\n<B/>\r\n</A>")
     assertEquals(listOf("B"), doc.root.childElements.map { it.name })
   }
 
-  @Test
-  fun nonBreakingSpaceIsContentNotFormatting() {
+  test("non breaking space is content not formatting") {
     val doc = WffXmlParser.parse("<A><Template>&#160;</Template></A>")
     val template = doc.root.childElements.single()
     assertEquals("\u00A0", template.textContent())
     assertEquals(doc, WffXmlParser.parse(doc.toXml()))
   }
 
-  @Test
-  fun literalLessThanInAttributeIsRejected() {
+  test("literal less than in attribute is rejected") {
     assertFailsWith<WffParseException> { WffXmlParser.parse("<Compare expression=\"[X] < 2\"/>") }
     val ok = WffXmlParser.parse("<Compare expression=\"[X] &lt; 2\"/>")
     assertEquals("[X] < 2", ok.root.attributes.single().value)
   }
 
-  @Test
-  fun carriageReturnInCDataSurvives() {
+  test("carriage return in c data survives") {
     val doc = WffDocument(WffElement("E", children = listOf(WffCData("a\rb"))))
     val once = doc.toXml()
     assertEquals("a\rb", WffXmlParser.parse(once).root.textContent())
     assertEquals(once, WffXmlParser.parse(once).toXml())
   }
 
-  @Test
-  fun forbiddenCharacterReferencesFail() {
+  test("forbidden character references fail") {
     assertFailsWith<WffParseException> { WffXmlParser.parse("<T>&#0;</T>") }
     assertFailsWith<WffParseException> { WffXmlParser.parse("<T>&#xD800;</T>") }
     assertEquals("\uFFFD", WffXmlParser.parse("<T>&#xFFFD;</T>").root.textContent())
