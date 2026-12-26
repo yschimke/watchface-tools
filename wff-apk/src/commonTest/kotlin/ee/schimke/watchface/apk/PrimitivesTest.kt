@@ -1,13 +1,10 @@
 package ee.schimke.watchface.apk
 
-import kotlin.test.Test
+import de.infix.testBalloon.framework.core.testSuite
 import kotlin.test.assertEquals
 
-class PrimitivesTest {
-  private fun sha(s: String) = Sha256.digest(s.encodeToByteArray()).toHex()
-
-  @Test
-  fun sha256KnownVectors() {
+val PrimitivesTest by testSuite {
+  test("sha256 known vectors") {
     assertEquals("e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", sha(""))
     assertEquals("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", sha("abc"))
     assertEquals(
@@ -24,27 +21,28 @@ class PrimitivesTest {
     )
   }
 
-  @Test
-  fun crc32KnownVector() {
+  test("crc32 known vector") {
     assertEquals(0xCBF43926.toInt(), Crc32.of("123456789".encodeToByteArray()))
     assertEquals(0, Crc32.of(ByteArray(0)))
   }
 
-  @Test
-  fun derIntegerKeepsItPositive() {
+  test("der integer keeps it positive") {
     assertEquals("02020080", Der.integer(byteArrayOf(0x80.toByte())).toHex())
     assertEquals("02017f", Der.integer(byteArrayOf(0, 0, 0x7f)).toHex())
     assertEquals("06032a8648", Der.oid("1.2.840").toHex())
   }
 
-  @Test
-  fun stringPoolRoundTripsBothEncodings() {
+  testSuite("string pool round trips both encodings") {
     for (utf8 in listOf(true, false)) {
-      val pool = writeStringPool(listOf("a", "héllo", "x".repeat(200)), utf8)
-      assertEquals(0, pool.size % 4)
-      assertEquals(0x0001, pool.u16At(0))
-      assertEquals(3, pool.u32At(8))
-      assertEquals(if (utf8) 0x100 else 0, pool.u32At(16))
+      test("$utf8") {
+        val pool = writeStringPool(listOf("a", "héllo", "x".repeat(200)), utf8)
+        assertEquals(0, pool.size % 4)
+        assertEquals(0x0001, pool.u16At(0))
+        assertEquals(3, pool.u32At(8))
+        assertEquals(if (utf8) 0x100 else 0, pool.u32At(16))
+      }
     }
   }
 }
+
+private fun sha(s: String) = Sha256.digest(s.encodeToByteArray()).toHex()

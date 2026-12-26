@@ -2,11 +2,11 @@
 
 package ee.schimke.watchface.remote
 
+import de.infix.testBalloon.framework.core.testSuite
 import ee.schimke.composeai.rccreation.compose.state.rf
 import ee.schimke.composeai.rccreation.compose.state.rs
 import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
@@ -16,38 +16,8 @@ import kotlin.test.assertTrue
  * The WFF expression compiler, against constant sources: Remote Compose folds an expression of
  * constants to its value at capture, so each compiled expression can be read back as a number.
  */
-class WffExpressionsTest {
-  private val sources =
-    mapOf(
-      "SECOND" to 32f,
-      "MINUTE" to 8f,
-      "HOUR_0_23" to 10f,
-      "BATTERY_PERCENT" to 76f,
-      "STEP_COUNT" to 6420f,
-      "STEP_GOAL" to 10000f,
-    )
-
-  private val compiler = WffExpressionCompiler { name ->
-    when {
-      name in sources -> WffLive.Num(sources.getValue(name).rf)
-      name == "CONFIGURATION.theme" -> WffLive.Choice(1f.rf, listOf("light", "dark", "red"))
-      name == "CONFIGURATION.showSeconds" -> WffLive.Bool(1f.rf.isGreaterThan(0.5f.rf))
-      name == "DAY_OF_WEEK_S" -> WffLive.Text("Thu".rs, "Thu")
-      else -> null
-    }
-  }
-
-  private fun n(text: String): Float =
-    compiler.number(text).constantValueOrNull ?: error("$text did not fold to a constant")
-
-  private fun b(text: String): Boolean =
-    compiler.condition(text).constantValueOrNull ?: error("$text did not fold to a constant")
-
-  private fun close(expected: Double, actual: Float, text: String) =
-    assertTrue(abs(expected - actual) < 1e-4, "$text: expected $expected, was $actual")
-
-  @Test
-  fun numbersAndArithmetic() {
+val WffExpressionsTest by testSuite {
+  test("numbers and arithmetic") {
     assertEquals(7f, n("1 + 2 * 3"))
     assertEquals(9f, n("(1 + 2) * 3"))
     assertEquals(-4f, n("-(2 + 2)"))
@@ -59,15 +29,13 @@ class WffExpressionsTest {
     assertEquals(3f, n("1 - -2"))
   }
 
-  @Test
-  fun sourcesAreRead() {
+  test("sources are read") {
     assertEquals(192f, n("[SECOND] * 6"))
     assertEquals(304f, n("([HOUR_0_23] % 12 + [MINUTE] / 60) * 30"))
     assertEquals(0.76f, n("[BATTERY_PERCENT] / 100"))
   }
 
-  @Test
-  fun comparisonsAndLogic() {
+  test("comparisons and logic") {
     assertTrue(b("[SECOND] > 30"))
     assertTrue(!b("[SECOND] < 30"))
     assertTrue(b("[SECOND] >= 32 && [MINUTE] <= 8"))
@@ -80,15 +48,13 @@ class WffExpressionsTest {
     assertEquals(1f, n("[SECOND] > 30"))
   }
 
-  @Test
-  fun theTernaryChooses() {
+  test("the ternary chooses") {
     assertEquals(1f, n("[SECOND] > 30 ? 1 : 2"))
     assertEquals(2f, n("[SECOND] > 40 ? 1 : 2"))
     assertEquals(3f, n("false ? 1 : true ? 3 : 4"))
   }
 
-  @Test
-  fun functions() {
+  test("functions") {
     assertEquals(3f, n("round(2.5)"))
     assertEquals(2f, n("floor(2.7)"))
     assertEquals(3f, n("ceil(2.1)"))
@@ -118,8 +84,7 @@ class WffExpressionsTest {
     assertEquals(2f, n("ROUND(1.6)"))
   }
 
-  @Test
-  fun configurationsCompareByOption() {
+  test("configurations compare by option") {
     assertTrue(b("[CONFIGURATION.theme] == \"dark\""))
     assertTrue(b("'light' != [CONFIGURATION.theme]"))
     assertTrue(!b("[CONFIGURATION.theme] == \"missing\""))
@@ -129,15 +94,13 @@ class WffExpressionsTest {
     assertTrue(!b("[CONFIGURATION.showSeconds] == FALSE"))
   }
 
-  @Test
-  fun textComparesAndJoins() {
+  test("text compares and joins") {
     assertTrue(b("[DAY_OF_WEEK_S] == 'thu'"))
     val joined = compiler.value("'a' + 'b'") as WffLive.Text
     assertEquals("ab", joined.constant)
   }
 
-  @Test
-  fun unplayableExpressionsSayWhy() {
+  test("unplayable expressions say why") {
     fun problem(text: String) =
       assertFailsWith<WffExpressionException> { compiler.number(text) }.message!!
     assertTrue("UTC_TIMESTAMP" in problem("[UTC_TIMESTAMP] + 1"), problem("[UTC_TIMESTAMP] + 1"))
@@ -155,8 +118,7 @@ class WffExpressionsTest {
     assertTrue("not a function" in problem("nope(1)"))
   }
 
-  @Test
-  fun bitwiseOperatorsWorkOnWholeNumbers() {
+  test("bitwise operators work on whole numbers") {
     assertEquals(7f, n("1 | 2 | 4"))
     assertEquals(1f, n("1 | 0"))
     assertEquals(2f, n("6 & 3"))
@@ -174,8 +136,7 @@ class WffExpressionsTest {
     assertEquals(11f, n("[MINUTE] | 3"))
   }
 
-  @Test
-  fun constantTextFunctionsFold() {
+  test("constant text functions fold") {
     fun text(expression: String) = (compiler.value(expression) as WffLive.Text).constant
     assertEquals("c d", text("subText('abc def', 2, 5)"))
     assertEquals("c def", text("subText(\"abc def\", 2, 7)"))
@@ -186,8 +147,7 @@ class WffExpressionsTest {
     assertEquals(3f, n("textLength([DAY_OF_WEEK_S])"))
   }
 
-  @Test
-  fun icuSkeletonsPickEnglishPatterns() {
+  test("icu skeletons pick english patterns") {
     assertEquals("E, MMM d, yyyy, h:mm a", icuBestPattern("yyyy MMM d EE a h:mm"))
     assertEquals("HH:mm", icuBestPattern("Hm"))
     assertEquals("h:mm a", icuBestPattern("jm"))
@@ -199,8 +159,7 @@ class WffExpressionsTest {
     assertFailsWith<WffExpressionException> { icuBestPattern("Qy") }
   }
 
-  @Test
-  fun theParserKeepsPrecedence() {
+  test("the parser keeps precedence") {
     val tree = WffExpressionParser.parse("1 + 2 * 3 > 4 && !false")
     val and = tree as WffExpr.Binary
     assertEquals("&&", and.op)
@@ -208,8 +167,7 @@ class WffExpressionsTest {
     assertEquals(WffExpr.Unary("!", WffExpr.Num(0.0)), and.right)
   }
 
-  @Test
-  fun liveSourcesStayLive() {
+  test("live sources stay live") {
     // The real sources: the clock and named values are evaluated by the player, not folded.
     val live = WffExpressionCompiler { wffSource(it, null, Configurations(emptyMap())) }
     assertNull(live.number("[SECOND] * 6").constantValueOrNull)
@@ -222,8 +180,7 @@ class WffExpressionsTest {
     assertNull(inSlot.number("[COMPLICATION.RANGED_VALUE_VALUE]").constantValueOrNull)
   }
 
-  @Test
-  fun weatherFieldsAreNamedInLowerCamelCase() {
+  test("weather fields are named in lower camel case") {
     assertEquals(
       "watchface.weather.chanceOfPrecipitation",
       WatchFaceData.weather("CHANCE_OF_PRECIPITATION"),
@@ -234,3 +191,32 @@ class WffExpressionsTest {
     )
   }
 }
+
+private val sources =
+  mapOf(
+    "SECOND" to 32f,
+    "MINUTE" to 8f,
+    "HOUR_0_23" to 10f,
+    "BATTERY_PERCENT" to 76f,
+    "STEP_COUNT" to 6420f,
+    "STEP_GOAL" to 10000f,
+  )
+
+private val compiler = WffExpressionCompiler { name ->
+  when {
+    name in sources -> WffLive.Num(sources.getValue(name).rf)
+    name == "CONFIGURATION.theme" -> WffLive.Choice(1f.rf, listOf("light", "dark", "red"))
+    name == "CONFIGURATION.showSeconds" -> WffLive.Bool(1f.rf.isGreaterThan(0.5f.rf))
+    name == "DAY_OF_WEEK_S" -> WffLive.Text("Thu".rs, "Thu")
+    else -> null
+  }
+}
+
+private fun n(text: String): Float =
+  compiler.number(text).constantValueOrNull ?: error("$text did not fold to a constant")
+
+private fun b(text: String): Boolean =
+  compiler.condition(text).constantValueOrNull ?: error("$text did not fold to a constant")
+
+private fun close(expected: Double, actual: Float, text: String) =
+  assertTrue(abs(expected - actual) < 1e-4, "$text: expected $expected, was $actual")

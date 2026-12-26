@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalTestApi::class, ExperimentalComposeUiApi::class)
+
 package ee.schimke.watchface.remote
 
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -9,9 +11,9 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.unit.Density
+import de.infix.testBalloon.framework.core.testSuite
 import ee.schimke.composeai.rccreation.compose.state.RemoteFloat
 import ee.schimke.composeai.rccreation.compose.state.rf
-import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
@@ -21,40 +23,8 @@ import kotlinx.coroutines.runBlocking
  * needs to move content from a named value the host sets. A named value plays at its default here,
  * which is enough to show the expression reaches the transform.
  */
-@OptIn(ExperimentalTestApi::class, ExperimentalComposeUiApi::class)
-class GroupExpressionRenderTest {
-  private val size = 450
-
-  private fun capture(content: @androidx.compose.runtime.Composable () -> Unit): ByteArray =
-    runBlocking {
-      captureRemoteWatchFace(size) {
-        RemoteWatchFace(backgroundColor = 0xFF000000, clipCircle = false) { content() }
-      }
-    }
-
-  private fun play(bytes: ByteArray): ImageBitmap {
-    lateinit var image: ImageBitmap
-    runSkikoComposeUiTest(Size(size.toFloat(), size.toFloat()), Density(1f)) {
-      setContent { FrozenPlayer(bytes) }
-      waitForIdle()
-      image = onRoot().captureToImage()
-    }
-    return image
-  }
-
-  private fun ImageBitmap.isRed(x: Int, y: Int): Boolean {
-    val c = toPixelMap()[x, y]
-    return c.red > 0.8f && c.green < 0.2f && c.blue < 0.2f
-  }
-
-  /** A 50 x 50 red square at the group's origin. */
-  @androidx.compose.runtime.Composable
-  private fun Square() {
-    WatchFacePartDraw(WatchFaceShape.RECTANGLE, 0f, 0f, 50f, 50f, fill = WatchFacePaint.fill(RED))
-  }
-
-  @Test
-  fun aNamedValueMovesTheGroup() {
+val GroupExpressionRenderTest by testSuite {
+  test("a named value moves the group") {
     val image =
       play(
         capture {
@@ -72,8 +42,7 @@ class GroupExpressionRenderTest {
     assertTrue(!image.isRed(25, 25), "nothing is left at the origin")
   }
 
-  @Test
-  fun aNamedValueScalesTheGroupAboutItsPivot() {
+  test("a named value scales the group about its pivot") {
     val scale = RemoteFloat.createNamedRemoteFloat("test.scale", 2f)
     val image =
       play(
@@ -96,8 +65,7 @@ class GroupExpressionRenderTest {
     assertTrue(!image.isRed(170, 170), "and no further")
   }
 
-  @Test
-  fun anExpressionGroupClipsItsChildrenWhereItMoves() {
+  test("an expression group clips its children where it moves") {
     val image =
       play(
         capture {
@@ -116,8 +84,7 @@ class GroupExpressionRenderTest {
     assertTrue(!image.isRed(140, 125), "the other half is clipped")
   }
 
-  @Test
-  fun constantExpressionsDrawTheSameDocumentAsFloats() {
+  test("constant expressions draw the same document as floats") {
     val floats = capture {
       WatchFaceGroup(x = 120f, y = 80f, width = 50f, height = 50f, scaleX = 1.5f, scaleY = 1.5f) {
         Square()
@@ -137,8 +104,36 @@ class GroupExpressionRenderTest {
     }
     assertContentEquals(floats, expressions)
   }
-
-  private companion object {
-    const val RED = 0xFFFF0000
-  }
 }
+
+private val size = 450
+
+private fun capture(content: @androidx.compose.runtime.Composable () -> Unit): ByteArray =
+  runBlocking {
+    captureRemoteWatchFace(size) {
+      RemoteWatchFace(backgroundColor = 0xFF000000, clipCircle = false) { content() }
+    }
+  }
+
+private fun play(bytes: ByteArray): ImageBitmap {
+  lateinit var image: ImageBitmap
+  runSkikoComposeUiTest(Size(size.toFloat(), size.toFloat()), Density(1f)) {
+    setContent { FrozenPlayer(bytes) }
+    waitForIdle()
+    image = onRoot().captureToImage()
+  }
+  return image
+}
+
+private fun ImageBitmap.isRed(x: Int, y: Int): Boolean {
+  val c = toPixelMap()[x, y]
+  return c.red > 0.8f && c.green < 0.2f && c.blue < 0.2f
+}
+
+/** A 50 x 50 red square at the group's origin. */
+@androidx.compose.runtime.Composable
+private fun Square() {
+  WatchFacePartDraw(WatchFaceShape.RECTANGLE, 0f, 0f, 50f, 50f, fill = WatchFacePaint.fill(RED))
+}
+
+private const val RED = 0xFFFF0000
